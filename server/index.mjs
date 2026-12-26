@@ -789,6 +789,7 @@ if (fs.existsSync(distDir)) {
         `<meta name="twitter:image" content="${escapeHtmlAttr(ogImage)}" />`,
       ].join('\n    ')
       const injected = html
+        .replace(/<meta\s+(?:property="og:[^"]*"|name="twitter:[^"]*")[^>]*>\s*/gi, '')
         .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtmlAttr(ogTitle)}</title>`)
         .replace('</head>', `    ${metaTags}\n  </head>`)
       res.type('html').send(injected)
