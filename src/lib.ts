@@ -230,38 +230,38 @@ export function societyBroadcastMessage(listing: Listing, societyName: string, u
   const isDonation = listing.listingType === 'donate' || listing.pricePerDay === 0
   const categoryName = categoryBySlug[listing.category]?.name ?? listing.category
   const priceLine = isDonation
-    ? '🎁 *Free Donation (₹0)*'
-    : `💰 *${formatINR(listing.pricePerDay)}/day* (refundable deposit ${formatINR(listing.deposit)})`
+    ? '- Price: *Free Donation (₹0)*'
+    : `- Rent: *${formatINR(listing.pricePerDay)}/day* (refundable deposit ${formatINR(listing.deposit)})`
   const pickupLine = listing.owner.flat
     ? `${listing.location}, Flat ${listing.owner.flat}, ${societyName}`
     : `${listing.location}, ${societyName}`
   const contactPhone = formatIndianMobile(listing.owner.phone)
   const contactLine = contactPhone
-    ? `📞 Contact: ${listing.owner.name} (${contactPhone})`
-    : `👤 Host: ${listing.owner.name}`
+    ? `- Contact: ${listing.owner.name} (${contactPhone})`
+    : `- Host: ${listing.owner.name}`
   const descSnippet = listing.description
-    ? listing.description.trim().slice(0, 140) + (listing.description.trim().length > 140 ? '…' : '')
+    ? listing.description.trim().slice(0, 140) + (listing.description.trim().length > 140 ? '...' : '')
     : ''
 
   return [
-    `Hi ${societyName} neighbours! 👋`,
+    `Hi ${societyName} neighbours,`,
     '',
     isDonation
-      ? `I'm giving away *${listing.title}* (${categoryName} · ${listing.condition}) for free on RentHood:`
-      : `Available to rent: *${listing.title}* (${categoryName} · ${listing.condition})`,
-    descSnippet ? `📝 ${descSnippet}` : '',
+      ? `Giving away for free: *${listing.title}* (${categoryName} | ${listing.condition})`
+      : `Available to rent: *${listing.title}* (${categoryName} | ${listing.condition})`,
+    descSnippet ? `- Details: ${descSnippet}` : '',
     priceLine,
-    `📍 Pickup: ${pickupLine}`,
+    `- Pickup: ${pickupLine}`,
     contactLine,
     '',
-    `📸 View photos & book here: ${url}`,
+    `View photos & book: ${url}`,
   ]
     .filter(Boolean)
     .join('\n')
 }
 
 export function societyGroupBroadcastUrl(listing: Listing, societyName: string, url: string) {
-  return `https://wa.me/?text=${encodeURIComponent(societyBroadcastMessage(listing, societyName, url))}`
+  return `https://api.whatsapp.com/send?text=${encodeURIComponent(societyBroadcastMessage(listing, societyName, url))}`
 }
 
 function formatWhatsappNumber(raw?: string) {

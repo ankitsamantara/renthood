@@ -778,10 +778,14 @@ if (fs.existsSync(distDir)) {
         : `${origin}${listing.image?.startsWith('/') ? listing.image : '/images/hero.webp'}`
       const ogUrl = `${origin}/item/${encodeURIComponent(listing.id)}`
       const metaTags = [
+        `<meta property="og:site_name" content="RentHood" />`,
         `<meta property="og:type" content="website" />`,
         `<meta property="og:title" content="${escapeHtmlAttr(ogTitle)}" />`,
         `<meta property="og:description" content="${escapeHtmlAttr(ogDesc)}" />`,
         `<meta property="og:image" content="${escapeHtmlAttr(ogImage)}" />`,
+        `<meta property="og:image:secure_url" content="${escapeHtmlAttr(ogImage)}" />`,
+        `<meta property="og:image:width" content="1200" />`,
+        `<meta property="og:image:height" content="900" />`,
         `<meta property="og:url" content="${escapeHtmlAttr(ogUrl)}" />`,
         `<meta name="twitter:card" content="summary_large_image" />`,
         `<meta name="twitter:title" content="${escapeHtmlAttr(ogTitle)}" />`,
