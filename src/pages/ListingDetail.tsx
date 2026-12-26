@@ -328,12 +328,25 @@ export function ListingDetail() {
             <div className="booking-card">
               <div className="booking-price">
                 <div>
-                  <strong>{formatINR(listing.pricePerDay)}</strong>
-                  <span>/ day</span>
+                  {listing.listingType === 'donate' || listing.pricePerDay === 0 ? (
+                    <>
+                      <strong>Free</strong>
+                      <span>donation</span>
+                    </>
+                  ) : (
+                    <>
+                      <strong>{formatINR(listing.pricePerDay)}</strong>
+                      <span>/ day</span>
+                    </>
+                  )}
                 </div>
                 <span className="rating-inline"><Star size={13} fill="currentColor" /> {listing.rating.toFixed(1)}</span>
               </div>
-              <p className="booking-deposit">+ {formatINR(listing.deposit)} refundable deposit</p>
+              <p className="booking-deposit">
+                {listing.listingType === 'donate' || listing.pricePerDay === 0
+                  ? '₹0 — Admin-validated free giveaway'
+                  : `+ ${formatINR(listing.deposit)} refundable deposit`}
+              </p>
 
               <div className="date-fields">
                 <label>

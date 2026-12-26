@@ -296,14 +296,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
           .slice(0, 2)
           .join('')
           .toUpperCase() || currentUser.initials
+      const isDonation = draft.listingType === 'donate'
       const localListing: Listing = {
         id: newId('user'),
         societyId: targetSociety.slug,
+        listingType: isDonation ? 'donate' : 'rent',
+        approvalStatus: isDonation ? 'pending' : 'approved',
         title: draft.title,
-        subtitle: `Listed in ${targetSociety.name}`,
+        subtitle: isDonation ? `Free donation in ${targetSociety.name}` : `Listed in ${targetSociety.name}`,
         category: draft.category,
-        pricePerDay: draft.pricePerDay,
-        deposit: draft.deposit,
+        pricePerDay: isDonation ? 0 : draft.pricePerDay,
+        deposit: isDonation ? 0 : draft.deposit,
         image: draft.image || '/images/category-kids.webp',
         location: draft.location,
         distanceKm: 0,
@@ -319,17 +322,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
           superhost: false,
         },
         condition: draft.condition,
-        useCase: 'New listing',
+        useCase: isDonation ? 'Free community giveaway' : 'New listing',
         includes: 'See description',
         description: draft.description,
-        features: [`${targetSociety.name} resident`, 'Same-society pickup', 'Flexible handover'],
+        features: isDonation
+          ? ['Free donation', `${targetSociety.name} resident`, 'Admin validated']
+          : [`${targetSociety.name} resident`, 'Same-society pickup', 'Flexible handover'],
         handover: `Pickup from ${draft.location}${hostFlat ? `, Flat ${hostFlat}` : ''}, ${targetSociety.name}. Coordinate on WhatsApp after the booking.`,
-        badge: 'Resident listing',
+        badge: isDonation ? 'Free donation' : 'Resident listing',
         availableToday: draft.availableToday ?? true,
         isUserListing: true,
       }
 
-      setCustomListings((current) => [localListing, ...current])
+      if (!isDonation) {
+        setCustomListings((current) => [localListing, ...current])
+      }
 
       let apiResponded = false
       try {
@@ -354,6 +361,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const data = (await response.json()) as { listing?: Listing; error?: string }
       if (!response.ok) throw new Error(data.error || 'Could not save the listing')
       if (data.listing) {
+        if (data.listing.approvalStatus === 'pending') {
+          setCustomListings((current) => current.filter((item) => item.id !== localListing.id))
+          return { ...data.listing, isUserListing: true }
+        }
         setCustomListings((current) =>
           current.map((item) =>
             item.id === localListing.id ? { ...data.listing!, isUserListing: true } : item,

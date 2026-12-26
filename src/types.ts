@@ -1,4 +1,6 @@
 export type CategorySlug = 'kids-toys' | 'board-games' | 'diy-tools' | 'other'
+export type ListingType = 'rent' | 'donate'
+export type ApprovalStatus = 'approved' | 'pending' | 'rejected'
 
 export interface Society {
   slug: string
@@ -24,6 +26,8 @@ export interface Owner {
 export interface Listing {
   id: string
   societyId: string
+  listingType?: ListingType
+  approvalStatus?: ApprovalStatus
   title: string
   subtitle: string
   category: CategorySlug
@@ -98,6 +102,7 @@ export interface Booking {
 
 export interface ListingDraft {
   societyId?: string
+  listingType?: ListingType
   title: string
   category: CategorySlug
   pricePerDay: number

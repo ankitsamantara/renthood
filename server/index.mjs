@@ -75,6 +75,9 @@ function quoteFor(listing, start, end) {
   if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) return null
   const days = Math.round((endMs - startMs) / 86_400_000) + 1
   if (days > 60) return null
+  if (listing.listingType === 'donate' || listing.pricePerDay === 0) {
+    return { days, subtotal: 0, serviceFee: 0, deposit: 0, total: 0 }
+  }
   const subtotal = listing.pricePerDay * days
   const serviceFee = Math.max(19, round(subtotal * 0.06))
   const deposit = listing.deposit
@@ -240,16 +243,18 @@ app.get('/api/listings', async (req, res, next) => {
       req.query.radiusKm !== undefined && Number.isFinite(Number(req.query.radiusKm))
         ? Math.max(0, Number(req.query.radiusKm))
         : EXCHANGE_RADIUS_KM
-    const combined = [...seedListings, ...db.listings].map((item) => {
-      const itemSocietyId = item.societyId || DEFAULT_SOCIETY_ID
-      const itemSociety = societyBySlug[itemSocietyId]
-      const distanceKm = originSociety ? distanceKmBetween(originSociety, itemSociety) : 0
-      return {
-        ...item,
-        societyId: itemSocietyId,
-        distanceKm: Number.isFinite(distanceKm) ? distanceKm : 0,
-      }
-    })
+    const combined = [...seedListings, ...db.listings]
+      .filter((item) => item.approvalStatus !== 'pending' && item.approvalStatus !== 'rejected')
+      .map((item) => {
+        const itemSocietyId = item.societyId || DEFAULT_SOCIETY_ID
+        const itemSociety = societyBySlug[itemSocietyId]
+        const distanceKm = originSociety ? distanceKmBetween(originSociety, itemSociety) : 0
+        return {
+          ...item,
+          societyId: itemSocietyId,
+          distanceKm: Number.isFinite(distanceKm) ? distanceKm : 0,
+        }
+      })
     const filtered = originSociety
       ? combined.filter((item) => {
           const itemSociety = societyBySlug[item.societyId]
@@ -288,10 +293,12 @@ app.post('/api/listings', async (req, res, next) => {
       res.status(400).json({ error: 'Choose one of the supported categories.' })
       return
     }
+    const listingType = body.listingType === 'donate' ? 'donate' : 'rent'
+    const isDonation = listingType === 'donate'
     const title = cleanString(body.title, 80)
     const description = cleanString(body.description, 1000)
-    const pricePerDay = Number(body.pricePerDay)
-    const deposit = Number(body.deposit)
+    const pricePerDay = isDonation ? 0 : Number(body.pricePerDay)
+    const deposit = isDonation ? 0 : Number(body.deposit)
     if (title.length < 4) {
       res.status(400).json({ error: 'Give the listing a title of at least 4 characters.' })
       return
@@ -300,11 +307,11 @@ app.post('/api/listings', async (req, res, next) => {
       res.status(400).json({ error: 'Add a description of at least 10 characters.' })
       return
     }
-    if (!Number.isFinite(pricePerDay) || pricePerDay < 49 || pricePerDay > 5000) {
+    if (!isDonation && (!Number.isFinite(pricePerDay) || pricePerDay < 49 || pricePerDay > 5000)) {
       res.status(400).json({ error: 'Daily price must be between ₹49 and ₹5,000.' })
       return
     }
-    if (!Number.isFinite(deposit) || deposit < 0 || deposit > 20000) {
+    if (!isDonation && (!Number.isFinite(deposit) || deposit < 0 || deposit > 20000)) {
       res.status(400).json({ error: 'Deposit must be between ₹0 and ₹20,000.' })
       return
     }
@@ -319,8 +326,10 @@ app.post('/api/listings', async (req, res, next) => {
     const listing = {
       id: `user_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
       societyId: society.slug,
+      listingType,
+      approvalStatus: isDonation ? 'pending' : 'approved',
       title,
-      subtitle: cleanString(body.subtitle, 80) || `Listed in ${society.name}`,
+      subtitle: cleanString(body.subtitle, 80) || (isDonation ? `Free donation in ${society.name}` : `Listed in ${society.name}`),
       category,
       pricePerDay,
       deposit,
@@ -344,12 +353,14 @@ app.post('/api/listings', async (req, res, next) => {
         superhost: false,
       },
       condition: cleanString(body.condition, 40) || 'Very good',
-      useCase: 'New listing',
+      useCase: isDonation ? 'Free community giveaway' : 'New listing',
       includes: cleanString(body.includes, 120) || 'See description',
       description,
-      features: [`${society.name} resident`, 'Same-society pickup', 'Flexible handover'],
+      features: isDonation
+        ? [`Free donation`, `${society.name} resident`, 'Admin validated']
+        : [`${society.name} resident`, 'Same-society pickup', 'Flexible handover'],
       handover: `Pickup from ${pickupSpot}${ownerFlat ? `, Flat ${ownerFlat}` : ''}, ${society.name}. Coordinate on WhatsApp after booking.`,
-      badge: 'Resident listing',
+      badge: isDonation ? 'Free donation' : 'Resident listing',
       availableToday: body.availableToday !== false,
       isUserListing: true,
     }
@@ -416,6 +427,10 @@ app.post('/api/create-order', async (req, res, next) => {
       res.status(404).json({ error: 'That listing could not be found.' })
       return
     }
+    if (listing.approvalStatus === 'pending' || listing.approvalStatus === 'rejected') {
+      res.status(403).json({ error: 'This listing is still awaiting admin validation.' })
+      return
+    }
     const listingSocietyId = listing.societyId || DEFAULT_SOCIETY_ID
     const listingSociety = societyBySlug[listingSocietyId]
     if (requestedSocietyId && requestedSocietyId !== listingSocietyId) {
@@ -442,7 +457,7 @@ app.post('/api/create-order', async (req, res, next) => {
     }
 
     const id = orderId()
-    const mode = hasCashfreeKeys ? 'cashfree' : 'handover'
+    const mode = hasCashfreeKeys && quote.total > 0 ? 'cashfree' : 'handover'
     let paymentSessionId = null
     let cashfreeOrderId = null
 
@@ -626,6 +641,63 @@ app.post('/api/cashfree-webhook', async (req, res, next) => {
       }
     }
     res.status(200).json({ ok: true })
+  } catch (error) {
+    next(error)
+  }
+})
+
+app.get('/api/admin/pending-listings', async (req, res, next) => {
+  try {
+    if (!ADMIN_TOKEN || req.get('x-admin-token') !== ADMIN_TOKEN) {
+      res.status(401).json({ error: 'Admin token required.' })
+      return
+    }
+    const db = await readDb()
+    const pending = db.listings.filter((item) => item.approvalStatus === 'pending')
+    res.json({ pending })
+  } catch (error) {
+    next(error)
+  }
+})
+
+app.post('/api/admin/listings/:id/approve', async (req, res, next) => {
+  try {
+    if (!ADMIN_TOKEN || req.get('x-admin-token') !== ADMIN_TOKEN) {
+      res.status(401).json({ error: 'Admin token required.' })
+      return
+    }
+    const id = cleanString(req.params.id, 100)
+    const db = await readDb()
+    const listing = db.listings.find((item) => item.id === id)
+    if (!listing) {
+      res.status(404).json({ error: 'Listing not found.' })
+      return
+    }
+    listing.approvalStatus = 'approved'
+    listing.approvedAt = new Date().toISOString()
+    await writeDb(db)
+    res.json({ listing })
+  } catch (error) {
+    next(error)
+  }
+})
+
+app.post('/api/admin/listings/:id/reject', async (req, res, next) => {
+  try {
+    if (!ADMIN_TOKEN || req.get('x-admin-token') !== ADMIN_TOKEN) {
+      res.status(401).json({ error: 'Admin token required.' })
+      return
+    }
+    const id = cleanString(req.params.id, 100)
+    const db = await readDb()
+    const listing = db.listings.find((item) => item.id === id)
+    if (!listing) {
+      res.status(404).json({ error: 'Listing not found.' })
+      return
+    }
+    listing.approvalStatus = 'rejected'
+    await writeDb(db)
+    res.json({ listing })
   } catch (error) {
     next(error)
   }

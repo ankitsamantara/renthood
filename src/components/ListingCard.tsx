@@ -52,8 +52,17 @@ export function ListingCard({ listing, compact = false }: { listing: Listing; co
 
         <div className="listing-card-footer">
           <div className="price">
-            <strong>{formatINR(listing.pricePerDay)}</strong>
-            <span>/ day</span>
+            {listing.listingType === 'donate' || listing.pricePerDay === 0 ? (
+              <>
+                <strong>Free</strong>
+                <span>donation</span>
+              </>
+            ) : (
+              <>
+                <strong>{formatINR(listing.pricePerDay)}</strong>
+                <span>/ day</span>
+              </>
+            )}
           </div>
           <div className="owner-mini">
             <span className="avatar avatar-small">{listing.owner.initials}</span>

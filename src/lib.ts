@@ -138,14 +138,97 @@ export function formatDateRange(start: string, end: string) {
   return `${startLabel} – ${endLabel}`
 }
 
+export const CONDITIONS = [
+  'Brand new',
+  'Like new',
+  'Excellent',
+  'Very good',
+  'Good',
+  'Gently used',
+] as const
+
+export type ItemCondition = (typeof CONDITIONS)[number]
+
+/**
+ * Prefixed daily rent & refundable deposit matrix by category and condition,
+ * calibrated to ~4-6% of typical Indian retail MRP per day.
+ */
+export const PREFIXED_RATES: Record<
+  CategorySlug,
+  Record<ItemCondition, { price: number; deposit: number }>
+> = {
+  'kids-toys': {
+    'Brand new': { price: 249, deposit: 600 },
+    'Like new': { price: 219, deposit: 500 },
+    Excellent: { price: 199, deposit: 500 },
+    'Very good': { price: 179, deposit: 400 },
+    Good: { price: 149, deposit: 300 },
+    'Gently used': { price: 129, deposit: 250 },
+  },
+  'board-games': {
+    'Brand new': { price: 179, deposit: 450 },
+    'Like new': { price: 159, deposit: 400 },
+    Excellent: { price: 149, deposit: 350 },
+    'Very good': { price: 129, deposit: 300 },
+    Good: { price: 109, deposit: 250 },
+    'Gently used': { price: 99, deposit: 200 },
+  },
+  'diy-tools': {
+    'Brand new': { price: 299, deposit: 1000 },
+    'Like new': { price: 269, deposit: 900 },
+    Excellent: { price: 249, deposit: 800 },
+    'Very good': { price: 219, deposit: 700 },
+    Good: { price: 179, deposit: 500 },
+    'Gently used': { price: 149, deposit: 400 },
+  },
+  other: {
+    'Brand new': { price: 199, deposit: 500 },
+    'Like new': { price: 179, deposit: 450 },
+    Excellent: { price: 159, deposit: 400 },
+    'Very good': { price: 139, deposit: 350 },
+    Good: { price: 119, deposit: 250 },
+    'Gently used': { price: 99, deposit: 200 },
+  },
+}
+
+export function prefixedRateFor(category: CategorySlug, condition: string): { price: number; deposit: number } {
+  const table = PREFIXED_RATES[category] ?? PREFIXED_RATES.other
+  return table[condition as ItemCondition] ?? table['Very good']
+}
+
 export function quoteFor(listing: Listing, start: string, end: string): Quote {
   const days = daysBetween(start, end)
+  if (listing.listingType === 'donate' || listing.pricePerDay === 0) {
+    return { days, subtotal: 0, serviceFee: 0, deposit: 0, total: 0, ownerEarnings: 0 }
+  }
   const subtotal = listing.pricePerDay * days
   const serviceFee = Math.max(19, Math.round(subtotal * PLATFORM_FEE_RATE))
   const deposit = listing.deposit
   const total = subtotal + serviceFee + deposit
   const ownerEarnings = subtotal - Math.round(subtotal * HOST_COMMISSION_RATE)
   return { days, subtotal, serviceFee, deposit, total, ownerEarnings }
+}
+
+export function societyBroadcastMessage(listing: Listing, societyName: string, url: string) {
+  const isDonation = listing.listingType === 'donate' || listing.pricePerDay === 0
+  const priceLine = isDonation
+    ? '🎁 Free Donation (₹0)'
+    : `💰 ${formatINR(listing.pricePerDay)}/day (refundable deposit ${formatINR(listing.deposit)})`
+  return [
+    `Hi ${societyName} neighbours! 👋`,
+    '',
+    isDonation
+      ? `I'm giving away "${listing.title}" (${listing.condition}) for free on RentHood:`
+      : `I just listed "${listing.title}" (${listing.condition}) for rent on RentHood:`,
+    priceLine,
+    `📍 Pickup: ${listing.location}, ${societyName}`,
+    '',
+    `View & book here: ${url}`,
+  ].join('\n')
+}
+
+export function societyGroupBroadcastUrl(listing: Listing, societyName: string, url: string) {
+  return `https://wa.me/?text=${encodeURIComponent(societyBroadcastMessage(listing, societyName, url))}`
 }
 
 function formatWhatsappNumber(raw?: string) {

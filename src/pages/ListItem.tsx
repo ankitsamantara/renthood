@@ -25,25 +25,22 @@ import { trackEvent } from '../analytics'
 import {
   categories,
   categoryBySlug,
+  CONDITIONS,
   formatINR,
   optimizeImage,
+  prefixedRateFor,
+  societyBroadcastMessage,
+  societyGroupBroadcastUrl,
 } from '../lib'
-import type { CategorySlug, Listing, ListingDraft } from '../types'
+import type { CategorySlug, Listing, ListingDraft, ListingType } from '../types'
 
-const conditions = ['Brand new', 'Like new', 'Excellent', 'Very good', 'Good', 'Gently used']
+const conditions = [...CONDITIONS]
 
 const samplePhotos: Record<CategorySlug, string[]> = {
   'kids-toys': ['/images/kids-train.webp', '/images/kids-lego.webp', '/images/kids-car.webp', '/images/kids-play.webp'],
   'board-games': ['/images/board-catan.webp', '/images/board-chess.webp', '/images/board-night.webp'],
   'diy-tools': ['/images/diy-drill.webp', '/images/diy-hammerdrill.webp', '/images/diy-hammer.webp', '/images/diy-tools.webp'],
   other: ['/images/hero.webp', '/images/diy-tools.webp', '/images/board-night.webp'],
-}
-
-const suggestedPrices: Record<CategorySlug, { price: number; deposit: number }> = {
-  'kids-toys': { price: 199, deposit: 600 },
-  'board-games': { price: 129, deposit: 400 },
-  'diy-tools': { price: 249, deposit: 800 },
-  other: { price: 149, deposit: 500 },
 }
 
 export function ListItem() {
@@ -57,6 +54,7 @@ export function ListItem() {
   const areas = activeSociety.pickupSpots
 
   const [step, setStep] = useState(1)
+  const [listingType, setListingType] = useState<ListingType>('rent')
   const [category, setCategory] = useState<CategorySlug | null>(validInitialCategory)
   const [title, setTitle] = useState('')
   const [condition, setCondition] = useState('Very good')
@@ -70,12 +68,20 @@ export function ListItem() {
   }, [activeSociety.slug, activeSociety.towers, activeSociety.pickupSpots])
   const [description, setDescription] = useState('')
   const [image, setImage] = useState('')
-  const [price, setPrice] = useState(
-    validInitialCategory ? suggestedPrices[validInitialCategory].price : 199,
-  )
-  const [deposit, setDeposit] = useState(
-    validInitialCategory ? suggestedPrices[validInitialCategory].deposit : 600,
-  )
+  const initialRate = prefixedRateFor(validInitialCategory ?? 'kids-toys', 'Very good')
+  const [price, setPrice] = useState(initialRate.price)
+  const [deposit, setDeposit] = useState(initialRate.deposit)
+
+  useEffect(() => {
+    if (listingType === 'donate') {
+      setPrice(0)
+      setDeposit(0)
+      return
+    }
+    const rate = prefixedRateFor(category ?? 'kids-toys', condition)
+    setPrice(rate.price)
+    setDeposit(rate.deposit)
+  }, [listingType, category, condition])
   const [availability, setAvailability] = useState(true)
   const [terms, setTerms] = useState(true)
   const [uploading, setUploading] = useState(false)
@@ -94,11 +100,12 @@ export function ListItem() {
     () => ({
       id: 'preview',
       societyId: activeSociety.slug,
+      listingType,
       title: title || (selectedCategory ? `Your ${selectedCategory.shortName.toLowerCase()} listing` : 'Your item'),
-      subtitle: 'Your listing preview',
+      subtitle: listingType === 'donate' ? 'Free donation preview' : 'Your listing preview',
       category: category ?? 'kids-toys',
-      pricePerDay: price,
-      deposit,
+      pricePerDay: listingType === 'donate' ? 0 : price,
+      deposit: listingType === 'donate' ? 0 : deposit,
       image: previewImage,
       location: area,
       distanceKm: 0,
@@ -128,7 +135,7 @@ export function ListItem() {
       availableToday: availability,
       isUserListing: true,
     }),
-    [title, category, price, deposit, previewImage, area, currentUser, ownerName, ownerPhone, ownerFlat, condition, description, selectedCategory, availability, activeSociety.slug],
+    [title, listingType, category, price, deposit, previewImage, area, currentUser, ownerName, ownerPhone, ownerFlat, condition, description, selectedCategory, availability, activeSociety.slug],
   )
 
   const canContinue =
@@ -139,12 +146,15 @@ export function ListItem() {
           description.trim().length >= 20 &&
           ownerName.trim().length >= 2 &&
           ownerPhone.replace(/\D/g, '').length >= 10
-        : terms && price > 0
+        : terms && (listingType === 'donate' || price > 0)
 
   function chooseCategory(next: CategorySlug) {
     setCategory(next)
-    setPrice(suggestedPrices[next].price)
-    setDeposit(suggestedPrices[next].deposit)
+    if (listingType === 'rent') {
+      const rate = prefixedRateFor(next, condition)
+      setPrice(rate.price)
+      setDeposit(rate.deposit)
+    }
     setError('')
   }
 
@@ -179,10 +189,11 @@ export function ListItem() {
     try {
       const draft: ListingDraft = {
         societyId: activeSociety.slug,
+        listingType,
         title: title.trim(),
         category,
-        pricePerDay: price,
-        deposit,
+        pricePerDay: listingType === 'donate' ? 0 : price,
+        deposit: listingType === 'donate' ? 0 : deposit,
         location: area,
         condition,
         description: description.trim(),
@@ -196,12 +207,17 @@ export function ListItem() {
       trackEvent('list_item_published', {
         listingId: listing.id,
         societyId: listing.societyId,
+        listingType: listing.listingType ?? listingType,
         category: listing.category,
         pricePerDay: listing.pricePerDay,
       })
       setPublished(listing)
       window.scrollTo({ top: 0, behavior: 'smooth' })
-      notify('Your listing is live! Time to earn from it.')
+      notify(
+        listing.approvalStatus === 'pending'
+          ? 'Donation submitted! Our admin team will validate and publish it shortly.'
+          : 'Your listing is live! Broadcast it to your society group.',
+      )
     } catch (err) {
       setError(
         err instanceof Error && err.message
@@ -214,6 +230,8 @@ export function ListItem() {
   }
 
   if (published) {
+    const isPendingDonation = published.approvalStatus === 'pending'
+    const listingUrl = `${window.location.origin}/item/${published.id}`
     return (
       <main id="main" className="page-shell list-success-page">
         <div className="container">
@@ -222,46 +240,75 @@ export function ListItem() {
               {Array.from({ length: 16 }).map((_, index) => <i key={index} />)}
             </div>
             <span className="success-icon"><Check size={30} /></span>
-            <span className="eyebrow">You're live</span>
-            <h1>Your listing is<br /><em>ready to earn.</em></h1>
+            <span className="eyebrow">{isPendingDonation ? 'Pending admin validation' : "You're live"}</span>
+            <h1>
+              {isPendingDonation ? (
+                <>Thank you for<br /><em>donating.</em></>
+              ) : (
+                <>Your listing is<br /><em>ready to earn.</em></>
+              )}
+            </h1>
             <p>
-              “{published.title}” is now visible to neighbours in {published.location}.
-              We'll ping you on WhatsApp when someone books.
+              {isPendingDonation
+                ? `“${published.title}” has been sent to the RentHood admin team for quick quality validation. Once approved, it will go live for ${activeSociety.name} neighbours to claim for free.`
+                : `“${published.title}” is now visible to neighbours within 1 km of ${activeSociety.name}. Broadcast it in your society WhatsApp group to get your first booking faster!`}
             </p>
             <div className="publish-success-card">
               <img src={published.image} alt="" />
               <div>
                 <span className="eyebrow">{categoryBySlug[published.category].name}</span>
                 <h3>{published.title}</h3>
-                <p>{formatINR(published.pricePerDay)} / day · {formatINR(published.deposit)} deposit</p>
+                <p>
+                  {published.listingType === 'donate' || published.pricePerDay === 0
+                    ? 'Free donation · ₹0'
+                    : `${formatINR(published.pricePerDay)} / day · ${formatINR(published.deposit)} deposit`}
+                </p>
               </div>
-              <span className="live-pill"><span /> Live</span>
+              <span className="live-pill"><span /> {isPendingDonation ? 'Pending review' : 'Live'}</span>
             </div>
             <div className="publish-success-actions">
-              <Link to={`/item/${published.id}`} className="button button-primary">
-                View your listing <ArrowUpRight size={17} />
-              </Link>
-              <Link to="/dashboard" className="button button-outline">Go to dashboard</Link>
-              <button
-                type="button"
-                className="button button-ghost"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(`${window.location.origin}/item/${published.id}`)
-                    notify('Listing link copied — share it in your society group!', 'info')
-                  } catch {
-                    notify('Open your listing to copy its link', 'info')
-                  }
-                }}
-              >
-                Copy listing link
-              </button>
+              {!isPendingDonation && (
+                <>
+                  <a
+                    href={societyGroupBroadcastUrl(published, activeSociety.name, listingUrl)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="button button-whatsapp"
+                  >
+                    <MessageCircle size={17} /> Broadcast to {activeSociety.name} group
+                  </a>
+                  <Link to={`/item/${published.id}`} className="button button-primary">
+                    View your listing <ArrowUpRight size={17} />
+                  </Link>
+                  <button
+                    type="button"
+                    className="button button-outline"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(
+                          societyBroadcastMessage(published, activeSociety.name, listingUrl),
+                        )
+                        notify('Broadcast message copied — paste it into MyGate or WhatsApp!', 'info')
+                      } catch {
+                        notify('Could not copy message automatically.', 'info')
+                      }
+                    }}
+                  >
+                    Copy broadcast text
+                  </button>
+                </>
+              )}
+              {isPendingDonation && (
+                <Link to="/browse" className="button button-primary">
+                  Back to {activeSociety.name} <ArrowRight size={17} />
+                </Link>
+              )}
             </div>
             <div className="publish-success-tips">
-              <strong>Three things that help it get booked</strong>
-              <span><CircleCheck size={15} /> Reply to enquiries within an hour</span>
-              <span><CircleCheck size={15} /> Keep your weekend availability open</span>
-              <span><CircleCheck size={15} /> A clear pickup note builds trust</span>
+              <strong>{isPendingDonation ? 'What happens next' : 'Three things that help it get booked'}</strong>
+              <span><CircleCheck size={15} /> {isPendingDonation ? 'Admin checks photos & item details (usually within a few hours)' : 'Drop the broadcast message in your tower WhatsApp group'}</span>
+              <span><CircleCheck size={15} /> {isPendingDonation ? 'Once approved, neighbours within 1 km can claim it for free' : 'Keep your weekend availability open'}</span>
+              <span><CircleCheck size={15} /> {isPendingDonation ? 'Claimants contact you directly on your mobile for handover' : 'A clear pickup note builds trust'}</span>
             </div>
           </div>
         </div>
@@ -311,8 +358,30 @@ export function ListItem() {
               <div className="form-step">
                 <div className="form-step-head">
                   <span className="step-kicker">Step 1 of 3</span>
-                  <h2>What are you listing?</h2>
-                  <p>Pick a category — or choose Other Essentials for anything else neighbours can borrow.</p>
+                  <h2>Rent it out or donate it?</h2>
+                  <p>Rent items at prefixed condition-based rates, or donate old books, clothes & toys for free (validated by our admin before publishing).</p>
+                </div>
+
+                <div className="listing-type-toggle" role="radiogroup" aria-label="Listing type">
+                  <button
+                    type="button"
+                    className={listingType === 'rent' ? 'active' : ''}
+                    onClick={() => setListingType('rent')}
+                  >
+                    <strong>Rent out</strong>
+                    <span>Earn prefixed daily rent based on condition</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={listingType === 'donate' ? 'active' : ''}
+                    onClick={() => {
+                      setListingType('donate')
+                      if (!category) setCategory('other')
+                    }}
+                  >
+                    <strong>Donate for free (₹0)</strong>
+                    <span>Books, clothes, toys · Admin validated before going live</span>
+                  </button>
                 </div>
 
                 <div className="category-choice-grid">
@@ -494,55 +563,50 @@ export function ListItem() {
               <div className="form-step">
                 <div className="form-step-head">
                   <span className="step-kicker">Step 3 of 3</span>
-                  <h2>Set your price.</h2>
-                  <p>You can change this any time. Not sure? Start a little lower to get your first reviews.</p>
+                  <h2>{listingType === 'donate' ? 'Review & submit donation.' : 'Prefixed rental rate.'}</h2>
+                  <p>
+                    {listingType === 'donate'
+                      ? 'Donations are ₹0 and go through a quick admin validation before appearing on the site.'
+                      : `Pricing is standardized across ${activeSociety.name} based on category (${selectedCategory?.name}) and item condition (${condition}) so every listing is fair.`}
+                  </p>
                 </div>
 
-                <div className="price-setter">
-                  <div className="price-setter-display">
-                    <span>Your daily rent</span>
-                    <strong>{formatINR(price)}<em>/day</em></strong>
+                {listingType === 'donate' ? (
+                  <div className="price-setter">
+                    <div className="price-setter-display">
+                      <span>Community donation</span>
+                      <strong>Free<em> (₹0)</em></strong>
+                    </div>
+                    <p className="publish-fineprint">
+                      <ShieldCheck size={14} /> Our admin team validates donated books, clothes, toys & essentials before publishing them live.
+                    </p>
                   </div>
-                  <input
-                    type="range"
-                    min="49"
-                    max="499"
-                    step="10"
-                    value={price}
-                    onChange={(event) => setPrice(Number(event.target.value))}
-                    aria-label="Daily rent"
-                  />
-                  <div className="range-labels"><span>₹49</span><span>₹499</span></div>
-                  <div className="price-presets">
-                    {[99, 149, 199, 249, 299, 349].map((preset) => (
-                      <button
-                        type="button"
-                        key={preset}
-                        className={price === preset ? 'active' : ''}
-                        onClick={() => setPrice(preset)}
-                      >
-                        {formatINR(preset)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                ) : (
+                  <>
+                    <div className="price-setter">
+                      <div className="price-setter-display">
+                        <span>Prefixed daily rent ({condition})</span>
+                        <strong>{formatINR(price)}<em>/day</em></strong>
+                      </div>
+                      <p className="publish-fineprint">
+                        <Info size={13} /> Standardized at ~4–6% of retail MRP/day. Change the condition in Step 2 to adjust the tier.
+                      </p>
+                    </div>
 
-                <div className="form-grid">
-                  <label className="field">
-                    <span>Refundable deposit</span>
-                    <select value={deposit} onChange={(event) => setDeposit(Number(event.target.value))}>
-                      {[0, 200, 300, 400, 500, 600, 800, 1000, 1200, 1500].map((value) => (
-                        <option key={value} value={value}>{value === 0 ? 'No deposit' : formatINR(value)}</option>
-                      ))}
-                    </select>
-                    <small>A higher deposit is common for power tools.</small>
-                  </label>
-                  <div className="earn-preview">
-                    <span>Estimated monthly earnings</span>
-                    <strong>{formatINR(estimatedEarnings)}</strong>
-                    <small>If rented 8 days a month, after 10% fee</small>
-                  </div>
-                </div>
+                    <div className="form-grid">
+                      <div className="earn-preview">
+                        <span>Prefixed refundable deposit</span>
+                        <strong>{formatINR(deposit)}</strong>
+                        <small>Held safely and returned after item handover back</small>
+                      </div>
+                      <div className="earn-preview">
+                        <span>Estimated monthly earnings</span>
+                        <strong>{formatINR(estimatedEarnings)}</strong>
+                        <small>If rented 8 days a month, after 10% fee</small>
+                      </div>
+                    </div>
+                  </>
+                )}
 
                 <label className="availability-toggle">
                   <div>
@@ -561,8 +625,9 @@ export function ListItem() {
                   <input type="checkbox" checked={terms} onChange={(event) => setTerms(event.target.checked)} />
                   <span className="fake-check"><Check size={12} /></span>
                   <span>
-                    I own this item, it's in the condition described, and I agree to the
-                    host terms and the 10% success fee.
+                    {listingType === 'donate'
+                      ? "I own this item, it's clean and usable, and I'm happy to donate it once approved by the admin."
+                      : "I own this item, it's in the condition described, and I agree to the prefixed host rate and 10% success fee."}
                   </span>
                 </label>
 
@@ -573,7 +638,11 @@ export function ListItem() {
                     onClick={publish}
                     disabled={!canContinue || publishing}
                   >
-                    {publishing ? <><LoaderCircle size={18} className="spin" /> Publishing…</> : <>Publish listing <ArrowUpRight size={18} /></>}
+                    {publishing ? (
+                      <><LoaderCircle size={18} className="spin" /> {listingType === 'donate' ? 'Submitting…' : 'Publishing…'}</>
+                    ) : (
+                      <>{listingType === 'donate' ? 'Submit donation for review' : 'Publish listing'} <ArrowUpRight size={18} /></>
+                    )}
                   </button>
                 </div>
                 {error && <p className="form-error" role="alert">{error}</p>}
