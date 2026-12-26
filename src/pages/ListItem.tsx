@@ -27,6 +27,8 @@ import {
   categoryBySlug,
   CONDITIONS,
   formatINR,
+  isValidIndianMobile,
+  normalizeIndianMobile,
   optimizeImage,
   prefixedRateFor,
   societyBroadcastMessage,
@@ -59,7 +61,7 @@ export function ListItem() {
   const [title, setTitle] = useState('')
   const [condition, setCondition] = useState('Very good')
   const [area, setArea] = useState(activeSociety.towers[0] || 'Tower A')
-  const [ownerName, setOwnerName] = useState(currentUser.name)
+  const [ownerName, setOwnerName] = useState('')
   const [ownerPhone, setOwnerPhone] = useState('')
   const [ownerFlat, setOwnerFlat] = useState('')
 
@@ -138,6 +140,8 @@ export function ListItem() {
     [title, listingType, category, price, deposit, previewImage, area, currentUser, ownerName, ownerPhone, ownerFlat, condition, description, selectedCategory, availability, activeSociety.slug],
   )
 
+  const phoneValid = isValidIndianMobile(ownerPhone)
+
   const canContinue =
     step === 1
       ? Boolean(category)
@@ -145,7 +149,7 @@ export function ListItem() {
         ? title.trim().length >= 4 &&
           description.trim().length >= 20 &&
           ownerName.trim().length >= 2 &&
-          ownerPhone.replace(/\D/g, '').length >= 10
+          phoneValid
         : terms && (listingType === 'donate' || price > 0)
 
   function chooseCategory(next: CategorySlug) {
@@ -200,7 +204,7 @@ export function ListItem() {
         image: previewImage,
         availableToday: availability,
         ownerName: ownerName.trim(),
-        ownerPhone: ownerPhone.replace(/\D/g, ''),
+        ownerPhone: normalizeIndianMobile(ownerPhone),
         ownerFlat: ownerFlat.trim(),
       }
       const listing = await addListing(draft)
@@ -227,6 +231,29 @@ export function ListItem() {
     } finally {
       setPublishing(false)
     }
+  }
+
+  async function broadcastWithPhoto(listing: Listing, listingUrl: string) {
+    const text = societyBroadcastMessage(listing, activeSociety.name, listingUrl)
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {
+        const response = await fetch(listing.image)
+        const blob = await response.blob()
+        const ext = blob.type.includes('png') ? 'png' : blob.type.includes('webp') ? 'webp' : 'jpg'
+        const file = new File([blob], `renthood-${listing.id}.${ext}`, { type: blob.type || 'image/jpeg' })
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: listing.title,
+            text,
+            files: [file],
+          })
+          return
+        }
+      }
+    } catch {
+      // User cancelled or browser blocked file share — fall back to WhatsApp web/app link.
+    }
+    window.open(societyGroupBroadcastUrl(listing, activeSociety.name, listingUrl), '_blank', 'noopener,noreferrer')
   }
 
   if (published) {
@@ -269,14 +296,13 @@ export function ListItem() {
             <div className="publish-success-actions">
               {!isPendingDonation && (
                 <>
-                  <a
-                    href={societyGroupBroadcastUrl(published, activeSociety.name, listingUrl)}
-                    target="_blank"
-                    rel="noreferrer"
+                  <button
+                    type="button"
                     className="button button-whatsapp"
+                    onClick={() => broadcastWithPhoto(published, listingUrl)}
                   >
-                    <MessageCircle size={17} /> Broadcast to {activeSociety.name} group
-                  </a>
+                    <MessageCircle size={17} /> Broadcast with photo to {activeSociety.name} group
+                  </button>
                   <Link to={`/item/${published.id}`} className="button button-primary">
                     View your listing <ArrowUpRight size={17} />
                   </Link>
@@ -444,22 +470,30 @@ export function ListItem() {
                     <input
                       value={ownerName}
                       onChange={(event) => setOwnerName(event.target.value)}
-                      placeholder="Your name"
+                      placeholder="Your full name"
                       maxLength={60}
+                      required
                     />
                   </label>
                   <label className="field">
-                    <span>Mobile number (for handover)</span>
+                    <span>Mobile number (10 digits, for handover)</span>
                     <div className="phone-field">
                       <span>+91</span>
                       <input
                         value={ownerPhone}
-                        onChange={(event) => setOwnerPhone(event.target.value.replace(/[^\d\s]/g, ''))}
-                        inputMode="tel"
-                        placeholder="98765 43210"
-                        maxLength={14}
+                        onChange={(event) => setOwnerPhone(normalizeIndianMobile(event.target.value))}
+                        inputMode="numeric"
+                        pattern="[6-9][0-9]{9}"
+                        placeholder="9876543210"
+                        maxLength={10}
+                        required
                       />
                     </div>
+                    {ownerPhone.length > 0 && !phoneValid && (
+                      <small style={{ color: '#c43e2f' }}>
+                        Enter a valid 10-digit Indian mobile number (starts with 6–9)
+                      </small>
+                    )}
                   </label>
                   <label className="field">
                     <span>Condition</span>

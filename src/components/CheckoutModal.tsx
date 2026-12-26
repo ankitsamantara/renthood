@@ -24,7 +24,9 @@ import {
   formatDate,
   formatDateRange,
   formatINR,
+  isValidIndianMobile,
   newId,
+  normalizeIndianMobile,
   quoteFor,
   shortOrderId,
   toISODate,
@@ -101,14 +103,14 @@ interface CheckoutModalProps {
 }
 
 export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalProps) {
-  const { currentUser, addBooking, activeSociety, config } = useApp()
+  const { addBooking, activeSociety, config } = useApp()
   const quote = useMemo(() => quoteFor(listing, start, end), [listing, start, end])
   const [stage, setStage] = useState<'details' | 'payment' | 'processing' | 'success' | 'error'>(
     'details',
   )
-  const [name, setName] = useState(currentUser.name)
-  const [email, setEmail] = useState(currentUser.email)
-  const [phone, setPhone] = useState(currentUser.phone.replace(/\s/g, ''))
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
   const [tower, setTower] = useState<string>(activeSociety.towers[0] || 'Tower A')
   const [flat, setFlat] = useState('')
   const [agreed, setAgreed] = useState(true)
@@ -121,10 +123,12 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
   const [booking, setBooking] = useState<Booking | null>(null)
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'card'>('upi')
 
+  const phoneValid = isValidIndianMobile(phone)
+
   const formValid =
     name.trim().length > 1 &&
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) &&
-    phone.replace(/\D/g, '').length >= 10 &&
+    phoneValid &&
     flat.trim().length >= 1 &&
     agreed
 
@@ -365,17 +369,24 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
                         />
                       </label>
                       <label className="field">
-                        <span>Phone number</span>
+                        <span>Phone number (10 digits)</span>
                         <div className="phone-field">
                           <span>+91</span>
                           <input
                             value={phone}
-                            onChange={(event) => setPhone(event.target.value.replace(/[^\d\s]/g, ''))}
+                            onChange={(event) => setPhone(normalizeIndianMobile(event.target.value))}
                             autoComplete="tel"
-                            inputMode="tel"
-                            placeholder="98765 43210"
+                            inputMode="numeric"
+                            pattern="[6-9][0-9]{9}"
+                            maxLength={10}
+                            placeholder="9876543210"
                           />
                         </div>
+                        {phone.length > 0 && !phoneValid && (
+                          <small style={{ color: '#c43e2f' }}>
+                            Enter a valid 10-digit Indian mobile number (starts with 6–9)
+                          </small>
+                        )}
                       </label>
                       <label className="field">
                         <span>Tower / Block ({activeSociety.name})</span>

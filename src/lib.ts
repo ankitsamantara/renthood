@@ -209,22 +209,55 @@ export function quoteFor(listing: Listing, start: string, end: string): Quote {
   return { days, subtotal, serviceFee, deposit, total, ownerEarnings }
 }
 
+export function normalizeIndianMobile(raw: string) {
+  const digits = raw.replace(/\D/g, '')
+  if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2)
+  if (digits.length === 11 && digits.startsWith('0')) return digits.slice(1)
+  return digits.slice(0, 10)
+}
+
+export function isValidIndianMobile(raw: string) {
+  return /^[6-9]\d{9}$/.test(normalizeIndianMobile(raw))
+}
+
+export function formatIndianMobile(raw?: string) {
+  const digits = normalizeIndianMobile(raw || '')
+  if (digits.length !== 10) return ''
+  return `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`
+}
+
 export function societyBroadcastMessage(listing: Listing, societyName: string, url: string) {
   const isDonation = listing.listingType === 'donate' || listing.pricePerDay === 0
+  const categoryName = categoryBySlug[listing.category]?.name ?? listing.category
   const priceLine = isDonation
-    ? '🎁 Free Donation (₹0)'
-    : `💰 ${formatINR(listing.pricePerDay)}/day (refundable deposit ${formatINR(listing.deposit)})`
+    ? '🎁 *Free Donation (₹0)*'
+    : `💰 *${formatINR(listing.pricePerDay)}/day* (refundable deposit ${formatINR(listing.deposit)})`
+  const pickupLine = listing.owner.flat
+    ? `${listing.location}, Flat ${listing.owner.flat}, ${societyName}`
+    : `${listing.location}, ${societyName}`
+  const contactPhone = formatIndianMobile(listing.owner.phone)
+  const contactLine = contactPhone
+    ? `📞 Contact: ${listing.owner.name} (${contactPhone})`
+    : `👤 Host: ${listing.owner.name}`
+  const descSnippet = listing.description
+    ? listing.description.trim().slice(0, 140) + (listing.description.trim().length > 140 ? '…' : '')
+    : ''
+
   return [
     `Hi ${societyName} neighbours! 👋`,
     '',
     isDonation
-      ? `I'm giving away "${listing.title}" (${listing.condition}) for free on RentHood:`
-      : `I just listed "${listing.title}" (${listing.condition}) for rent on RentHood:`,
+      ? `I'm giving away *${listing.title}* (${categoryName} · ${listing.condition}) for free on RentHood:`
+      : `Available to rent: *${listing.title}* (${categoryName} · ${listing.condition})`,
+    descSnippet ? `📝 ${descSnippet}` : '',
     priceLine,
-    `📍 Pickup: ${listing.location}, ${societyName}`,
+    `📍 Pickup: ${pickupLine}`,
+    contactLine,
     '',
-    `View & book here: ${url}`,
-  ].join('\n')
+    `📸 View photos & book here: ${url}`,
+  ]
+    .filter(Boolean)
+    .join('\n')
 }
 
 export function societyGroupBroadcastUrl(listing: Listing, societyName: string, url: string) {

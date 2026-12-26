@@ -61,6 +61,25 @@ async function allListings() {
   return [...seedListings, ...db.listings]
 }
 
+function normalizeIndianMobile(raw) {
+  const digits = cleanString(raw, 20).replace(/\D/g, '')
+  if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2)
+  if (digits.length === 11 && digits.startsWith('0')) return digits.slice(1)
+  return digits
+}
+
+function isValidIndianMobile(raw) {
+  return /^[6-9]\d{9}$/.test(normalizeIndianMobile(raw))
+}
+
+function escapeHtmlAttr(value) {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
+
 function cleanString(value, max = 500) {
   return typeof value === 'string' ? value.trim().slice(0, max) : ''
 }
@@ -315,11 +334,15 @@ app.post('/api/listings', async (req, res, next) => {
       res.status(400).json({ error: 'Deposit must be between ₹0 and ₹20,000.' })
       return
     }
-    const ownerName = cleanString(body.owner?.name, 60) || 'RentHood host'
-    const ownerPhone = cleanString(body.owner?.phone, 20).replace(/\D/g, '')
+    const ownerName = cleanString(body.owner?.name, 60)
+    const ownerPhone = normalizeIndianMobile(body.owner?.phone || '')
     const ownerFlat = cleanString(body.owner?.flat, 20)
-    if (ownerPhone && ownerPhone.length < 10) {
-      res.status(400).json({ error: 'Enter a valid 10-digit mobile number.' })
+    if (ownerName.length < 2) {
+      res.status(400).json({ error: 'Enter your name (at least 2 characters).' })
+      return
+    }
+    if (!isValidIndianMobile(ownerPhone)) {
+      res.status(400).json({ error: 'Enter a valid 10-digit Indian mobile number (starting with 6–9).' })
       return
     }
     const pickupSpot = cleanString(body.location, 80) || society.towers[0]
@@ -398,7 +421,7 @@ app.post('/api/create-order', async (req, res, next) => {
     const customer = {
       name: cleanString(body.customer?.name, 80),
       email: cleanString(body.customer?.email, 120),
-      phone: cleanString(body.customer?.phone, 20).replace(/\D/g, ''),
+      phone: normalizeIndianMobile(body.customer?.phone || ''),
       tower: cleanString(body.customer?.tower, 30),
       flat: cleanString(body.customer?.flat, 20),
     }
@@ -415,9 +438,9 @@ app.post('/api/create-order', async (req, res, next) => {
     if (
       customer.name.length < 2 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email) ||
-      customer.phone.length < 10
+      !isValidIndianMobile(customer.phone)
     ) {
-      res.status(400).json({ error: 'Add a valid name, email and 10-digit phone number.' })
+      res.status(400).json({ error: 'Add a valid name, email and 10-digit Indian mobile number (starting with 6–9).' })
       return
     }
 
@@ -732,10 +755,50 @@ app.use((error, _req, res, _next) => {
 })
 
 if (fs.existsSync(distDir)) {
+  const indexHtmlPath = path.join(distDir, 'index.html')
   app.use(express.static(distDir, { maxAge: '1h', index: false }))
+  app.get('/item/:id', async (req, res) => {
+    try {
+      const html = await fs.promises.readFile(indexHtmlPath, 'utf8')
+      const listing = (await allListings()).find((item) => item.id === req.params.id)
+      if (!listing) {
+        res.send(html)
+        return
+      }
+      const origin = appOrigin(req)
+      const society = societyBySlug[listing.societyId || DEFAULT_SOCIETY_ID]
+      const priceLabel =
+        listing.listingType === 'donate' || listing.pricePerDay === 0
+          ? 'Free donation (₹0)'
+          : `₹${listing.pricePerDay}/day`
+      const ogTitle = `${listing.title} — ${priceLabel} · ${society?.name || 'RentHood'}`
+      const ogDesc = `${listing.condition} · Pickup: ${listing.location}${society ? `, ${society.name}` : ''}. ${listing.description || ''}`.slice(0, 200)
+      const ogImage = listing.image?.startsWith('http')
+        ? listing.image
+        : `${origin}${listing.image?.startsWith('/') ? listing.image : '/images/hero.webp'}`
+      const ogUrl = `${origin}/item/${encodeURIComponent(listing.id)}`
+      const metaTags = [
+        `<meta property="og:type" content="website" />`,
+        `<meta property="og:title" content="${escapeHtmlAttr(ogTitle)}" />`,
+        `<meta property="og:description" content="${escapeHtmlAttr(ogDesc)}" />`,
+        `<meta property="og:image" content="${escapeHtmlAttr(ogImage)}" />`,
+        `<meta property="og:url" content="${escapeHtmlAttr(ogUrl)}" />`,
+        `<meta name="twitter:card" content="summary_large_image" />`,
+        `<meta name="twitter:title" content="${escapeHtmlAttr(ogTitle)}" />`,
+        `<meta name="twitter:description" content="${escapeHtmlAttr(ogDesc)}" />`,
+        `<meta name="twitter:image" content="${escapeHtmlAttr(ogImage)}" />`,
+      ].join('\n    ')
+      const injected = html
+        .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtmlAttr(ogTitle)}</title>`)
+        .replace('</head>', `    ${metaTags}\n  </head>`)
+      res.type('html').send(injected)
+    } catch {
+      res.sendFile(indexHtmlPath)
+    }
+  })
   app.use((req, res, next) => {
     if (req.method === 'GET' && !req.path.startsWith('/api/') && req.accepts('html')) {
-      res.sendFile(path.join(distDir, 'index.html'))
+      res.sendFile(indexHtmlPath)
       return
     }
     next()
