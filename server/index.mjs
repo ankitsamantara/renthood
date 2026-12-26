@@ -35,6 +35,9 @@ const SOCIETY_ACCESS_CODE = (process.env.SOCIETY_ACCESS_CODE || '').trim()
 const ADMIN_TOKEN = (process.env.ADMIN_TOKEN || '').trim()
 const UPI_ID = (process.env.UPI_ID || '').trim()
 const UPI_PAYEE_NAME = (process.env.UPI_PAYEE_NAME || 'RentHood').trim()
+const CLARITY_PROJECT_ID = (process.env.CLARITY_PROJECT_ID || process.env.VITE_CLARITY_ID || '').trim()
+const POSTHOG_KEY = (process.env.POSTHOG_KEY || process.env.VITE_POSTHOG_KEY || '').trim()
+const POSTHOG_HOST = (process.env.POSTHOG_HOST || process.env.VITE_POSTHOG_HOST || 'https://us.i.posthog.com').trim()
 
 const app = express()
 app.disable('x-powered-by')
@@ -205,6 +208,9 @@ app.get('/api/config', (_req, res) => {
     paymentMode: hasCashfreeKeys ? 'cashfree' : 'handover',
     upiId: UPI_ID || null,
     upiPayeeName: UPI_PAYEE_NAME,
+    clarityId: CLARITY_PROJECT_ID || null,
+    posthogKey: POSTHOG_KEY || null,
+    posthogHost: POSTHOG_HOST,
     whatsappNumber: process.env.VITE_WHATSAPP_NUMBER || '919148738996',
     storage: persistenceInfo(),
   })
@@ -471,11 +477,15 @@ app.post('/api/confirm-order', async (req, res, next) => {
   try {
     const body = req.body || {}
     const id = cleanString(body.orderId, 100)
+    const fallbackToHandover = Boolean(body.fallbackToHandover)
     const db = await readDb()
     const order = db.orders.find((item) => item.orderId === id)
     if (!order) {
       res.status(404).json({ error: 'Order not found.' })
       return
+    }
+    if (order.mode === 'cashfree' && fallbackToHandover) {
+      order.mode = 'handover'
     }
     if (order.mode !== 'demo' && order.mode !== 'handover') {
       res.status(400).json({ error: 'Live orders must be confirmed by Cashfree.' })

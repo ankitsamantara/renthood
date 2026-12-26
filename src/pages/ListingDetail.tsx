@@ -22,6 +22,7 @@ import {
 import { CheckoutModal } from '../components/CheckoutModal'
 import { ListingCard } from '../components/ListingCard'
 import { useApp } from '../store'
+import { trackEvent } from '../analytics'
 import {
   categoryBySlug,
   cn,
@@ -70,7 +71,16 @@ export function ListingDetail() {
 
   useEffect(() => {
     window.scrollTo({ top: 0 })
-  }, [id])
+    if (listing) {
+      trackEvent('listing_viewed', {
+        listingId: listing.id,
+        societyId: listing.societyId,
+        category: listing.category,
+        pricePerDay: listing.pricePerDay,
+        deposit: listing.deposit,
+      })
+    }
+  }, [id, listing])
 
   const validDates = isValidDateRange(dates.start, dates.end)
   const quote = useMemo(
@@ -352,7 +362,15 @@ export function ListingDetail() {
                   type="button"
                   className="button button-primary booking-cta"
                   disabled={!validDates}
-                  onClick={() => setCheckoutOpen(true)}
+                  onClick={() => {
+                    trackEvent('checkout_opened', {
+                      listingId: listing.id,
+                      societyId: listing.societyId,
+                      category: listing.category,
+                      total: quote?.total ?? listing.pricePerDay,
+                    })
+                    setCheckoutOpen(true)
+                  }}
                 >
                   Reserve & pay <ArrowRight size={17} />
                 </button>
@@ -371,6 +389,13 @@ export function ListingDetail() {
                 target="_blank"
                 rel="noreferrer"
                 className="button button-whatsapp booking-whatsapp"
+                onClick={() =>
+                  trackEvent('whatsapp_clicked', {
+                    context: 'listing_inquiry',
+                    listingId: listing.id,
+                    societyId: listing.societyId,
+                  })
+                }
               >
                 <MessageCircle size={17} /> Ask on WhatsApp
               </a>

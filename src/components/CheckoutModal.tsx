@@ -30,6 +30,7 @@ import {
   toISODate,
 } from '../lib'
 import { useApp } from '../store'
+import { trackEvent } from '../analytics'
 
 interface CashfreeCheckout {
   checkout(options: { paymentSessionId: string; redirectTarget: '_self' | '_blank' }): Promise<void>
@@ -115,6 +116,7 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
   const [paying, setPaying] = useState(false)
   const [error, setError] = useState('')
   const [offlineDemo, setOfflineDemo] = useState(false)
+  const [usedFallback, setUsedFallback] = useState(false)
   const [order, setOrder] = useState<OrderResponse | null>(null)
   const [booking, setBooking] = useState<Booking | null>(null)
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'card'>('upi')
@@ -229,7 +231,10 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
         const response = await fetch('/api/confirm-order', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ orderId: order.orderId }),
+          body: JSON.stringify({
+            orderId: order.orderId,
+            fallbackToHandover: usedFallback || order.mode === 'cashfree',
+          }),
         })
         const data = (await response.json().catch(() => ({}))) as {
           booking?: Booking
@@ -276,6 +281,13 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
     }
 
     addBooking(newBooking)
+    trackEvent('booking_confirmed', {
+      listingId: listing.id,
+      societyId: activeSociety.slug,
+      mode: newBooking.mode,
+      total: newBooking.total,
+      days: newBooking.days,
+    })
     setBooking(newBooking)
     setPaying(false)
     setStage('success')
@@ -460,6 +472,13 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
                       <a
                         className="button button-outline"
                         href={`upi://pay?pa=${encodeURIComponent(config.upiId)}&pn=${encodeURIComponent(config.upiPayeeName)}&am=${encodeURIComponent(String(order?.amount ?? quote.total))}&cu=INR&tn=${encodeURIComponent(`RentHood ${shortOrderId(order?.orderId ?? '')}`)}`}
+                        onClick={() =>
+                          trackEvent('upi_app_clicked', {
+                            listingId: listing.id,
+                            societyId: activeSociety.slug,
+                            amount: order?.amount ?? quote.total,
+                          })
+                        }
                       >
                         <Smartphone size={16} /> Open UPI App ({formatINR(order?.amount ?? quote.total)})
                       </a>
@@ -532,17 +551,21 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
                       type="button"
                       className="button button-outline"
                       onClick={() => {
-                        setOrder({
-                          mode: 'demo',
-                          orderId: newId('local'),
-                          amount: quote.total,
-                          quote,
-                        })
-                        setOfflineDemo(true)
+                        setError('')
+                        setUsedFallback(true)
+                        if (!order) {
+                          setOrder({
+                            mode: 'handover',
+                            orderId: newId('local'),
+                            amount: quote.total,
+                            quote,
+                          })
+                          setOfflineDemo(true)
+                        }
                         setStage('payment')
                       }}
                     >
-                      Use demo checkout
+                      Pay via UPI / Cash at pickup
                     </button>
                   </div>
                 </div>

@@ -11,6 +11,7 @@ import {
 import seedData from '../shared/listings.json'
 import type { Booking, Listing, ListingDraft, Society } from './types'
 import { DEFAULT_SOCIETY_ID, newId, societies, societyBySlug } from './lib'
+import { initAnalytics, trackEvent } from './analytics'
 import {
   fetchSharedListings,
   saveSharedBooking,
@@ -124,16 +125,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
       try {
         const response = await fetch('/api/config')
         if (!response.ok) return
-        const data = (await response.json()) as Partial<AppConfig>
+        const data = (await response.json()) as Partial<AppConfig> & {
+          clarityId?: string | null
+          posthogKey?: string | null
+          posthogHost?: string | null
+        }
         if (!cancelled) {
           setConfig({
             paymentMode: data.paymentMode === 'cashfree' ? 'cashfree' : 'handover',
             upiId: typeof data.upiId === 'string' && data.upiId ? data.upiId : null,
             upiPayeeName: data.upiPayeeName || 'RentHood',
           })
+          initAnalytics({
+            clarityId: data.clarityId,
+            posthogKey: data.posthogKey,
+            posthogHost: data.posthogHost,
+          })
         }
       } catch {
-        // Offline/static fallback keeps handover defaults.
+        // Offline/static fallback keeps handover defaults and Vite env analytics if present.
+        initAnalytics({})
       }
     }
 
@@ -222,6 +233,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // Ignore storage errors.
       }
       notify(`Switched to ${societyBySlug[slug].name} — showing same-society rentals only`, 'info')
+      trackEvent('society_selected', { societyId: slug, societyName: societyBySlug[slug].name })
     },
     [notify],
   )

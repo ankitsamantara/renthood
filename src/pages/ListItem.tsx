@@ -21,6 +21,7 @@ import {
 import { CategoryIcon } from '../components/CategoryIcon'
 import { ListingCard } from '../components/ListingCard'
 import { useApp } from '../store'
+import { trackEvent } from '../analytics'
 import {
   categories,
   categoryBySlug,
@@ -191,6 +192,12 @@ export function ListItem() {
         availableToday: availability,
       }
       const listing = await addListing(draft)
+      trackEvent('list_item_published', {
+        listingId: listing.id,
+        societyId: listing.societyId,
+        category: listing.category,
+        pricePerDay: listing.pricePerDay,
+      })
       setPublished(listing)
       window.scrollTo({ top: 0, behavior: 'smooth' })
       notify('Your listing is live! Time to earn from it.')

@@ -13,6 +13,7 @@ import {
 import type { Booking } from '../types'
 import { formatDateRange, formatINR } from '../lib'
 import { useApp } from '../store'
+import { trackEvent } from '../analytics'
 
 type Status = 'loading' | 'paid' | 'failed' | 'pending' | 'error'
 
@@ -44,6 +45,13 @@ export function CheckoutReturn() {
           if (data.booking) {
             setBooking(data.booking)
             addBooking(data.booking)
+            trackEvent('booking_confirmed', {
+              listingId: data.booking.listingId,
+              societyId: data.booking.societyId,
+              mode: 'cashfree',
+              total: data.booking.total,
+              days: data.booking.days,
+            })
           } else {
             setBooking(null)
           }
