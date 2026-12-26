@@ -1,6 +1,7 @@
 [
   {
     "id": "kids-wooden-train-set",
+    "societyId": "godrej-24",
     "title": "Wooden train set",
     "subtitle": "42-piece Bigjigs railway",
     "category": "kids-toys",
@@ -23,12 +24,13 @@
     "includes": "42 pieces + drawstring bag",
     "description": "Smooth beechwood tracks, a little bridge and a soft drawstring bag for easy carry across towers. Great for a weekend or grandparent visit.",
     "features": ["Age 3+", "42 pieces", "Wipe-clean wood", "Carry bag included"],
-    "handover": "Tower A lift lobby or flat handover, Godrej 24. Exact flat shared after booking.",
+    "handover": "Tower A lift lobby or flat handover. Exact flat shared after booking.",
     "badge": "Society pilot",
     "availableToday": true
   },
   {
     "id": "kids-lego-creative-box",
+    "societyId": "godrej-24",
     "title": "LEGO creative box",
     "subtitle": "790 bricks + idea cards",
     "category": "kids-toys",
@@ -51,12 +53,13 @@
     "includes": "790 bricks + 6 idea cards",
     "description": "A big mixed box of classic LEGO with wheels, windows and minifigures. Sorted into two trays so it packs away quickly.",
     "features": ["790 bricks", "Wheels & windows", "Two sorting trays", "Idea cards"],
-    "handover": "Tower C lobby or Clubhouse handover, Godrej 24.",
+    "handover": "Tower C lobby or Clubhouse handover.",
     "badge": "Popular",
     "availableToday": true
   },
   {
     "id": "board-catan-family",
+    "societyId": "godrej-24",
     "title": "Catan — family edition",
     "subtitle": "The settle-and-trade classic",
     "category": "board-games",
@@ -79,12 +82,13 @@
     "includes": "Base game + 5–6 player extension",
     "description": "The family-friendly edition with the 5–6 player extension, so no one has to sit out. All cards counted, tiles sorted and rulebook included.",
     "features": ["3–6 players", "Extension included", "Pieces counted", "40–60 min"],
-    "handover": "Tower B lobby pickup, Godrej 24. Easy evening handover.",
+    "handover": "Tower B lobby pickup. Easy evening handover.",
     "badge": "Weekend pick",
     "availableToday": true
   },
   {
     "id": "board-game-night-box",
+    "societyId": "godrej-24",
     "title": "Game night box",
     "subtitle": "Five games in one bag",
     "category": "board-games",
@@ -107,12 +111,13 @@
     "includes": "Ludo, cards, Uno, Jenga, Pictionary",
     "description": "Our go-to box for house gatherings: Ludo, a fresh deck of cards, Uno, Jenga and Pictionary. Packed in one canvas tote.",
     "features": ["5 games", "2–8 players", "Party-friendly", "Tote included"],
-    "handover": "Tower D lobby or Clubhouse pickup, Godrej 24.",
+    "handover": "Tower D lobby or Clubhouse pickup.",
     "badge": "Party pick",
     "availableToday": true
   },
   {
     "id": "diy-dewalt-drill",
+    "societyId": "godrej-24",
     "title": "DeWalt cordless drill",
     "subtitle": "With 24-piece bit set",
     "category": "diy-tools",
@@ -135,12 +140,13 @@
     "includes": "Drill + 24 bits + 2 batteries",
     "description": "A reliable 18V cordless drill for hanging shelves, curtain rods and frames. Comes with a full bit set and two charged batteries.",
     "features": ["18V cordless", "2 batteries", "24-piece bit set", "Carry case"],
-    "handover": "Tower A pickup, Godrej 24. Quick 2-minute demo at handover.",
+    "handover": "Tower A pickup. Quick 2-minute demo at handover.",
     "badge": "Most requested",
     "availableToday": true
   },
   {
     "id": "diy-home-tool-kit",
+    "societyId": "godrej-24",
     "title": "Home DIY tool kit",
     "subtitle": "24 pieces for small jobs",
     "category": "diy-tools",
@@ -163,8 +169,66 @@
     "includes": "Hammer, screwdrivers, pliers, tape",
     "description": "Everything you need for quick flat fixes: claw hammer, screwdriver set, pliers, measuring tape, spirit level and assorted screws.",
     "features": ["24 pieces", "Compact case", "Nails & screws", "Beginner friendly"],
-    "handover": "Tower E lift lobby pickup, Godrej 24. Available after 5pm.",
+    "handover": "Tower E lift lobby pickup. Available after 5pm.",
     "badge": "Beginner pick",
+    "availableToday": true
+  },
+  {
+    "id": "pl-board-chess-sheesham",
+    "societyId": "prestige-lakeside",
+    "title": "Sheesham chess set",
+    "subtitle": "Weighted tournament pieces",
+    "category": "board-games",
+    "pricePerDay": 99,
+    "deposit": 300,
+    "image": "/images/board-chess.webp",
+    "location": "Block 2",
+    "distanceKm": 0,
+    "rating": 4.8,
+    "reviewCount": 2,
+    "owner": {
+      "name": "Dev A.",
+      "initials": "DA",
+      "since": "2026",
+      "responseTime": "~30 min",
+      "superhost": false
+    },
+    "condition": "Very good",
+    "useCase": "2 players",
+    "includes": "Board + weighted pieces + cloth bag",
+    "description": "A wooden tournament chess set with weighted pieces and a roll-up mat. Easy pickup from Block 2 lobby.",
+    "features": ["Wooden pieces", "Roll-up board", "Storage bag", "All ages"],
+    "handover": "Block 2 lift lobby or Clubhouse handover.",
+    "badge": "Society listing",
+    "availableToday": true
+  },
+  {
+    "id": "pl-diy-hammer-drill",
+    "societyId": "prestige-lakeside",
+    "title": "Hammer drill kit",
+    "subtitle": "For brick & concrete walls",
+    "category": "diy-tools",
+    "pricePerDay": 299,
+    "deposit": 1000,
+    "image": "/images/diy-hammerdrill.webp",
+    "location": "Block 1",
+    "distanceKm": 0,
+    "rating": 4.9,
+    "reviewCount": 3,
+    "owner": {
+      "name": "Vikram J.",
+      "initials": "VJ",
+      "since": "2026",
+      "responseTime": "~20 min",
+      "superhost": true
+    },
+    "condition": "Very good",
+    "useCase": "Masonry & concrete",
+    "includes": "Drill + 8 masonry bits + goggles",
+    "description": "Heavy-duty hammer drill for concrete walls and TV mounts. Includes masonry bits, depth gauge and safety goggles.",
+    "features": ["Hammer mode", "8 masonry bits", "Safety goggles", "Corded 750W"],
+    "handover": "Block 1 lobby pickup. Quick walkthrough at handover.",
+    "badge": "Heavy duty",
     "availableToday": true
   }
 ]

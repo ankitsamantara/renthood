@@ -19,22 +19,11 @@ import { CategoryIcon } from '../components/CategoryIcon'
 import { ListingCard } from '../components/ListingCard'
 import { EarningsCalculator } from '../components/EarningsCalculator'
 import { useApp } from '../store'
-import { categories, formatINR, SOCIETY_NAME, whatsappLink } from '../lib'
-
-const featuredIds = [
-  'diy-dewalt-drill',
-  'board-catan-family',
-  'kids-wooden-train-set',
-  'board-game-night-box',
-  'kids-lego-creative-box',
-  'diy-home-tool-kit',
-]
+import { categories, formatINR, whatsappLink } from '../lib'
 
 export function Home() {
-  const { listings } = useApp()
-  const featured = featuredIds
-    .map((id) => listings.find((listing) => listing.id === id))
-    .filter((listing): listing is NonNullable<typeof listing> => Boolean(listing))
+  const { listings, activeSociety } = useApp()
+  const featured = listings.slice(0, 6)
 
   return (
     <>
@@ -45,21 +34,21 @@ export function Home() {
             <div className="hero-copy">
               <div className="eyebrow-pill fade-up">
                 <span className="live-dot" />
-                {SOCIETY_NAME} · Towers A–E rental library
+                Society rental library · {activeSociety.name}
               </div>
               <h1 className="fade-up delay-1">
                 Good things,
                 <br />
-                <em>shared</em> in {SOCIETY_NAME}.
+                <em>shared</em> in your society.
               </h1>
               <p className="hero-lede fade-up delay-2">
-                Borrow toys, board games and DIY tools from neighbours right inside
-                {` ${SOCIETY_NAME}`}. Or earn from the things your flat has outgrown —
-                without buying another shelf.
+                Borrow toys, board games and DIY tools from neighbours inside your own
+                residential community. Exchanges stay strictly within {activeSociety.name} —
+                no strangers, no shipping.
               </p>
               <div className="hero-actions fade-up delay-3">
                 <Link to="/browse" className="button button-primary button-lg">
-                  Explore {SOCIETY_NAME} <ArrowRight size={18} />
+                  Explore {activeSociety.name} <ArrowRight size={18} />
                 </Link>
                 <Link to="/list" className="button button-ghost button-lg">
                   <PlusBadge /> Earn from your things
@@ -77,9 +66,9 @@ export function Home() {
                     {Array.from({ length: 5 }).map((_, index) => (
                       <Star key={index} size={12} fill="currentColor" />
                     ))}
-                    <strong>Pilot</strong>
+                    <strong>Community-first</strong>
                   </div>
-                  <p>Built exclusively for Towers A–E residents</p>
+                  <p>Same-society rentals only · currently viewing {activeSociety.name}</p>
                 </div>
               </div>
             </div>
@@ -102,7 +91,7 @@ export function Home() {
                   alt="A child playing with colourful toys at home"
                 />
                 <figcaption>
-                  <MapPin size={13} /> {SOCIETY_NAME} · Towers A–E
+                  <MapPin size={13} /> {activeSociety.name} · Same-society only
                 </figcaption>
               </figure>
 
@@ -135,10 +124,10 @@ export function Home() {
           </div>
 
           <div className="container trust-strip">
-            <span><ShieldCheck size={17} /> {SOCIETY_NAME} residents only</span>
-            <span><Lock size={17} /> Pay via UPI or cash at pickup</span>
-            <span><HeartHandshake size={17} /> Same-society lobby handover</span>
-            <span><Check size={17} /> Curated pilot SKUs</span>
+            <span><ShieldCheck size={17} /> Same-society exchanges only</span>
+            <span><Lock size={17} /> Cashfree or UPI at pickup</span>
+            <span><HeartHandshake size={17} /> Lobby handover, no shipping</span>
+            <span><Check size={17} /> Curated resident listings</span>
           </div>
         </section>
 
@@ -189,8 +178,8 @@ export function Home() {
           <div className="container">
             <div className="section-head section-head-row">
               <div>
-                <span className="eyebrow">Inside {SOCIETY_NAME}</span>
-                <h2>Available across Towers A–E.</h2>
+                <span className="eyebrow">Inside {activeSociety.name}</span>
+                <h2>Available in your society.</h2>
               </div>
               <Link to="/browse" className="text-link">
                 Browse all {listings.length} rentals <ArrowRight size={16} />

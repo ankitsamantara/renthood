@@ -1,5 +1,14 @@
 export type CategorySlug = 'kids-toys' | 'board-games' | 'diy-tools'
 
+export interface Society {
+  slug: string
+  name: string
+  city: string
+  towers: string[]
+  pickupSpots: string[]
+  status: 'pilot' | 'preview'
+}
+
 export interface Owner {
   name: string
   initials: string
@@ -10,6 +19,7 @@ export interface Owner {
 
 export interface Listing {
   id: string
+  societyId: string
   title: string
   subtitle: string
   category: CategorySlug
@@ -65,6 +75,7 @@ export interface Quote {
 export interface Booking {
   id: string
   orderId: string
+  societyId?: string
   listingId: string
   listingTitle: string
   listingImage: string
@@ -82,6 +93,7 @@ export interface Booking {
 }
 
 export interface ListingDraft {
+  societyId?: string
   title: string
   category: CategorySlug
   pricePerDay: number

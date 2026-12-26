@@ -30,7 +30,7 @@ import {
   inquiryWhatsappLink,
   isValidDateRange,
   quoteFor,
-  SOCIETY_NAME,
+  societyBySlug,
   toISODate,
 } from '../lib'
 
@@ -62,7 +62,7 @@ function nextWeekend() {
 
 export function ListingDetail() {
   const { id } = useParams()
-  const { getListing, listings, wishlist, toggleWishlist, notify } = useApp()
+  const { getListing, listings, wishlist, toggleWishlist, activeSociety, setSociety, config, notify } = useApp()
   const listing = id ? getListing(id) : undefined
   const [dates, setDates] = useState(defaultDates)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
@@ -92,6 +92,8 @@ export function ListingDetail() {
   }
 
   const category = categoryBySlug[listing.category]
+  const listingSociety = societyBySlug[listing.societyId] ?? activeSociety
+  const isSameSociety = listing.societyId === activeSociety.slug
   const saved = wishlist.includes(listing.id)
   const similar = listings
     .filter((item) => item.category === listing.category && item.id !== listing.id)
@@ -135,7 +137,7 @@ export function ListingDetail() {
                 <Star size={14} fill="currentColor" /> {listing.rating.toFixed(1)}
                 <em>({listing.reviewCount} reviews)</em>
               </span>
-              <span><MapPin size={14} /> {SOCIETY_NAME} · {listing.location}</span>
+              <span><MapPin size={14} /> {listingSociety.name} · {listing.location}</span>
               <span><BadgeCheck size={14} /> {listing.condition}</span>
             </div>
           </div>
@@ -345,17 +347,27 @@ export function ListingDetail() {
                 </div>
               )}
 
-              <button
-                type="button"
-                className="button button-primary booking-cta"
-                disabled={!validDates}
-                onClick={() => setCheckoutOpen(true)}
-              >
-                Reserve & pay <ArrowRight size={17} />
-              </button>
+              {isSameSociety ? (
+                <button
+                  type="button"
+                  className="button button-primary booking-cta"
+                  disabled={!validDates}
+                  onClick={() => setCheckoutOpen(true)}
+                >
+                  Reserve & pay <ArrowRight size={17} />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="button button-primary booking-cta"
+                  onClick={() => setSociety(listing.societyId)}
+                >
+                  Switch to {listingSociety.name} to book <ArrowRight size={17} />
+                </button>
+              )}
 
               <a
-                href={inquiryWhatsappLink(listing, dates.start, dates.end)}
+                href={inquiryWhatsappLink(listing, dates.start, dates.end, listingSociety.name)}
                 target="_blank"
                 rel="noreferrer"
                 className="button button-whatsapp booking-whatsapp"
@@ -364,7 +376,12 @@ export function ListingDetail() {
               </a>
 
               <p className="booking-note">
-                <Lock size={13} /> Pay via UPI or cash at handover in {SOCIETY_NAME} (no online charge now).
+                <Lock size={13} />{' '}
+                {!isSameSociety
+                  ? `Exchanges are strictly within ${listingSociety.name}. Switch society above to book.`
+                  : config.paymentMode === 'cashfree'
+                    ? `Secure payment via Cashfree · ${listingSociety.name} residents only.`
+                    : `Pay via UPI or cash at handover in ${listingSociety.name} (no online charge now).`}
               </p>
               <p className="booking-cancel">
                 <CalendarDays size={13} /> Free cancellation up to 48 hours before pickup

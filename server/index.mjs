@@ -19,6 +19,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(__dirname, '..')
 const seedListings = JSON.parse(fs.readFileSync(path.join(root, 'shared/listings.json'), 'utf8'))
 const categories = JSON.parse(fs.readFileSync(path.join(root, 'shared/categories.json'), 'utf8'))
+const societies = JSON.parse(fs.readFileSync(path.join(root, 'shared/societies.json'), 'utf8'))
+const societyBySlug = Object.fromEntries(societies.map((society) => [society.slug, society]))
+const DEFAULT_SOCIETY_ID = societies[0].slug
 const categorySlugs = new Set(categories.map((category) => category.slug))
 const distDir = path.join(root, 'dist')
 
@@ -30,6 +33,8 @@ const hasCashfreeKeys = Boolean(process.env.CASHFREE_APP_ID && process.env.CASHF
 const API_VERSION = process.env.CASHFREE_API_VERSION || '2023-08-01'
 const SOCIETY_ACCESS_CODE = (process.env.SOCIETY_ACCESS_CODE || '').trim()
 const ADMIN_TOKEN = (process.env.ADMIN_TOKEN || '').trim()
+const UPI_ID = (process.env.UPI_ID || '').trim()
+const UPI_PAYEE_NAME = (process.env.UPI_PAYEE_NAME || 'RentHood').trim()
 
 const app = express()
 app.disable('x-powered-by')
@@ -154,6 +159,7 @@ function makeBooking(order) {
   return {
     id: bookingId(),
     orderId: order.orderId,
+    societyId: order.societyId || DEFAULT_SOCIETY_ID,
     listingId: order.listingId,
     listingTitle: order.listingTitle,
     listingImage: order.listingImage,
@@ -191,28 +197,39 @@ app.get('/api/health', async (_req, res) => {
 
 app.get('/api/config', (_req, res) => {
   res.json({
-    society: 'Godrej 24',
-    towers: ['Tower A', 'Tower B', 'Tower C', 'Tower D', 'Tower E'],
+    defaultSocietyId: DEFAULT_SOCIETY_ID,
+    societies,
     requiresAccessCode: Boolean(SOCIETY_ACCESS_CODE),
     cashfreeConfigured: hasCashfreeKeys,
     cashfreeEnvironment: CASHFREE_ENV,
     paymentMode: hasCashfreeKeys ? 'cashfree' : 'handover',
+    upiId: UPI_ID || null,
+    upiPayeeName: UPI_PAYEE_NAME,
     whatsappNumber: process.env.VITE_WHATSAPP_NUMBER || '919148738996',
     storage: persistenceInfo(),
   })
 })
 
-app.get('/api/listings', async (_req, res, next) => {
+app.get('/api/listings', async (req, res, next) => {
   try {
     const db = await readDb()
+    const societyFilter = cleanString(req.query.society, 80)
+    const combined = [...seedListings, ...db.listings].map((item) => ({
+      ...item,
+      societyId: item.societyId || DEFAULT_SOCIETY_ID,
+    }))
+    const filtered = societyFilter
+      ? combined.filter((item) => item.societyId === societyFilter)
+      : combined
+    const allowedListingIds = new Set(filtered.map((item) => item.id))
     const bookedRanges = db.bookings
-      .filter((booking) => booking.status !== 'cancelled')
+      .filter((booking) => booking.status !== 'cancelled' && allowedListingIds.has(booking.listingId))
       .map((booking) => ({
         listingId: booking.listingId,
         start: booking.start,
         end: booking.end,
       }))
-    res.json({ listings: [...seedListings, ...db.listings], bookedRanges })
+    res.json({ listings: filtered, bookedRanges })
   } catch (error) {
     next(error)
   }
@@ -222,7 +239,13 @@ app.post('/api/listings', async (req, res, next) => {
   try {
     const body = req.body || {}
     if (SOCIETY_ACCESS_CODE && cleanString(body.societyCode, 60) !== SOCIETY_ACCESS_CODE) {
-      res.status(403).json({ error: 'Invalid Godrej 24 resident access code.' })
+      res.status(403).json({ error: 'Invalid society resident access code.' })
+      return
+    }
+    const requestedSocietyId = cleanString(body.societyId, 80) || DEFAULT_SOCIETY_ID
+    const society = societyBySlug[requestedSocietyId]
+    if (!society) {
+      res.status(400).json({ error: 'Choose a supported residential society.' })
       return
     }
     const category = cleanString(body.category, 40)
@@ -251,15 +274,17 @@ app.post('/api/listings', async (req, res, next) => {
       return
     }
     const ownerName = cleanString(body.owner?.name, 60) || 'RentHood host'
+    const pickupSpot = cleanString(body.location, 80) || society.towers[0]
     const listing = {
       id: `user_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+      societyId: society.slug,
       title,
-      subtitle: cleanString(body.subtitle, 80) || 'Listed by a neighbour',
+      subtitle: cleanString(body.subtitle, 80) || `Listed in ${society.name}`,
       category,
       pricePerDay,
       deposit,
       image: cleanString(body.image, 6_000_000) || categories.find((item) => item.slug === category).image,
-      location: cleanString(body.location, 80) || 'Tower A',
+      location: pickupSpot,
       distanceKm: 0,
       rating: 5,
       reviewCount: 0,
@@ -279,8 +304,8 @@ app.post('/api/listings', async (req, res, next) => {
       useCase: 'New listing',
       includes: cleanString(body.includes, 120) || 'See description',
       description,
-      features: ['Godrej 24 resident', 'Tower pickup', 'Flexible handover'],
-      handover: `Pickup from ${cleanString(body.location, 80) || 'Tower A'}, Godrej 24. Coordinate on WhatsApp after booking.`,
+      features: [`${society.name} resident`, 'Same-society pickup', 'Flexible handover'],
+      handover: `Pickup from ${pickupSpot}, ${society.name}. Coordinate on WhatsApp after booking.`,
       badge: 'Resident listing',
       availableToday: body.availableToday !== false,
       isUserListing: true,
@@ -309,10 +334,11 @@ app.post('/api/create-order', async (req, res, next) => {
   try {
     const body = req.body || {}
     if (SOCIETY_ACCESS_CODE && cleanString(body.societyCode, 60) !== SOCIETY_ACCESS_CODE) {
-      res.status(403).json({ error: 'Invalid Godrej 24 resident access code.' })
+      res.status(403).json({ error: 'Invalid society resident access code.' })
       return
     }
     const listingId = cleanString(body.listingId, 100)
+    const requestedSocietyId = cleanString(body.societyId, 80)
     const start = cleanString(body.start, 10)
     const end = cleanString(body.end, 10)
     const customer = {
@@ -345,6 +371,13 @@ app.post('/api/create-order', async (req, res, next) => {
     const listing = [...seedListings, ...db.listings].find((item) => item.id === listingId)
     if (!listing) {
       res.status(404).json({ error: 'That listing could not be found.' })
+      return
+    }
+    const listingSocietyId = listing.societyId || DEFAULT_SOCIETY_ID
+    if (requestedSocietyId && requestedSocietyId !== listingSocietyId) {
+      res.status(403).json({
+        error: 'Exchanges are only allowed within the same society. Switch to this item’s society to book.',
+      })
       return
     }
     const conflict = findConflictingBooking(db.bookings, listing.id, start, end)
@@ -401,6 +434,7 @@ app.post('/api/create-order', async (req, res, next) => {
 
     const order = {
       orderId: id,
+      societyId: listingSocietyId,
       cashfreeOrderId,
       listingId: listing.id,
       listingTitle: listing.title,

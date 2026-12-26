@@ -9,8 +9,8 @@ import {
   type ReactNode,
 } from 'react'
 import seedData from '../shared/listings.json'
-import type { Booking, Listing, ListingDraft } from './types'
-import { newId } from './lib'
+import type { Booking, Listing, ListingDraft, Society } from './types'
+import { DEFAULT_SOCIETY_ID, newId, societies, societyBySlug } from './lib'
 import {
   fetchSharedListings,
   saveSharedBooking,
@@ -22,6 +22,22 @@ const seedListings = seedData as unknown as Listing[]
 const LISTINGS_KEY = 'renthood:user-listings'
 const WISHLIST_KEY = 'renthood:wishlist'
 const BOOKINGS_KEY = 'renthood:bookings'
+const SOCIETY_KEY = 'renthood:society'
+
+function resolveInitialSociety(): string {
+  try {
+    const param = new URLSearchParams(window.location.search).get('society')
+    if (param && societyBySlug[param]) {
+      localStorage.setItem(SOCIETY_KEY, param)
+      return param
+    }
+    const saved = localStorage.getItem(SOCIETY_KEY)
+    if (saved && societyBySlug[saved]) return saved
+  } catch {
+    // Ignore storage/URL errors.
+  }
+  return DEFAULT_SOCIETY_ID
+}
 
 function readStorage<T>(key: string, fallback: T): T {
   try {
@@ -46,7 +62,17 @@ interface Toast {
   tone: 'success' | 'info'
 }
 
+interface AppConfig {
+  paymentMode: 'cashfree' | 'handover'
+  upiId: string | null
+  upiPayeeName: string
+}
+
 interface AppContextValue {
+  societies: Society[]
+  activeSociety: Society
+  setSociety: (slug: string) => void
+  config: AppConfig
   listings: Listing[]
   wishlist: string[]
   bookings: Booking[]
@@ -70,6 +96,12 @@ const currentUser = {
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
+  const [societyId, setSocietyId] = useState<string>(resolveInitialSociety)
+  const [config, setConfig] = useState<AppConfig>({
+    paymentMode: 'handover',
+    upiId: null,
+    upiPayeeName: 'RentHood',
+  })
   const [customListings, setCustomListings] = useState<Listing[]>(() =>
     readStorage<Listing[]>(LISTINGS_KEY, []),
   )
@@ -82,6 +114,34 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
   const [toast, setToast] = useState<Toast | null>(null)
   const toastTimer = useRef<number | null>(null)
+
+  const activeSociety = societyBySlug[societyId] ?? societies[0]
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadConfig() {
+      try {
+        const response = await fetch('/api/config')
+        if (!response.ok) return
+        const data = (await response.json()) as Partial<AppConfig>
+        if (!cancelled) {
+          setConfig({
+            paymentMode: data.paymentMode === 'cashfree' ? 'cashfree' : 'handover',
+            upiId: typeof data.upiId === 'string' && data.upiId ? data.upiId : null,
+            upiPayeeName: data.upiPayeeName || 'RentHood',
+          })
+        }
+      } catch {
+        // Offline/static fallback keeps handover defaults.
+      }
+    }
+
+    loadConfig()
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -133,13 +193,38 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setToast(null)
   }, [])
 
-  const listings = useMemo(() => {
+  const allListings = useMemo(() => {
     const map = new Map<string, Listing>()
-    for (const listing of seedListings) map.set(listing.id, listing)
-    for (const listing of remoteListings) map.set(listing.id, listing)
-    for (const listing of customListings) map.set(listing.id, listing)
+    for (const listing of seedListings) {
+      map.set(listing.id, { ...listing, societyId: listing.societyId || DEFAULT_SOCIETY_ID })
+    }
+    for (const listing of remoteListings) {
+      map.set(listing.id, { ...listing, societyId: listing.societyId || DEFAULT_SOCIETY_ID })
+    }
+    for (const listing of customListings) {
+      map.set(listing.id, { ...listing, societyId: listing.societyId || DEFAULT_SOCIETY_ID })
+    }
     return [...map.values()]
   }, [customListings, remoteListings])
+
+  const listings = useMemo(
+    () => allListings.filter((listing) => listing.societyId === activeSociety.slug),
+    [allListings, activeSociety.slug],
+  )
+
+  const setSociety = useCallback(
+    (slug: string) => {
+      if (!societyBySlug[slug]) return
+      setSocietyId(slug)
+      try {
+        localStorage.setItem(SOCIETY_KEY, slug)
+      } catch {
+        // Ignore storage errors.
+      }
+      notify(`Switched to ${societyBySlug[slug].name} — showing same-society rentals only`, 'info')
+    },
+    [notify],
+  )
 
   const toggleWishlist = useCallback(
     (id: string) => {
@@ -152,46 +237,50 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [notify],
   )
 
-  const addListing = useCallback(async (draft: ListingDraft) => {
-    const localListing: Listing = {
-      id: newId('user'),
-      title: draft.title,
-      subtitle: 'Listed by you',
-      category: draft.category,
-      pricePerDay: draft.pricePerDay,
-      deposit: draft.deposit,
-      image: draft.image || '/images/category-kids.webp',
-      location: draft.location,
-      distanceKm: 0,
-      rating: 5,
-      reviewCount: 0,
-      owner: {
-        name: currentUser.name,
-        initials: currentUser.initials,
-        since: '2026',
-        responseTime: '~5 min',
-        superhost: false,
-      },
-      condition: draft.condition,
-      useCase: 'New listing',
-      includes: 'See description',
-      description: draft.description,
-      features: ['New listing', 'Locally owned', 'Handover nearby'],
-      handover: `Pickup from ${draft.location}. Coordinate on WhatsApp after the booking.`,
-      badge: 'New listing',
-      availableToday: draft.availableToday ?? true,
-      isUserListing: true,
-    }
+  const addListing = useCallback(
+    async (draft: ListingDraft) => {
+      const targetSocietyId = draft.societyId || activeSociety.slug
+      const targetSociety = societyBySlug[targetSocietyId] ?? activeSociety
+      const localListing: Listing = {
+        id: newId('user'),
+        societyId: targetSociety.slug,
+        title: draft.title,
+        subtitle: `Listed in ${targetSociety.name}`,
+        category: draft.category,
+        pricePerDay: draft.pricePerDay,
+        deposit: draft.deposit,
+        image: draft.image || '/images/category-kids.webp',
+        location: draft.location,
+        distanceKm: 0,
+        rating: 5,
+        reviewCount: 0,
+        owner: {
+          name: currentUser.name,
+          initials: currentUser.initials,
+          since: '2026',
+          responseTime: '~5 min',
+          superhost: false,
+        },
+        condition: draft.condition,
+        useCase: 'New listing',
+        includes: 'See description',
+        description: draft.description,
+        features: [`${targetSociety.name} resident`, 'Same-society pickup', 'Flexible handover'],
+        handover: `Pickup from ${draft.location}, ${targetSociety.name}. Coordinate on WhatsApp after the booking.`,
+        badge: 'Resident listing',
+        availableToday: draft.availableToday ?? true,
+        isUserListing: true,
+      }
 
-    setCustomListings((current) => [localListing, ...current])
+      setCustomListings((current) => [localListing, ...current])
 
-    let apiResponded = false
-    try {
-      const response = await fetch('/api/listings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...draft, owner: currentUser }),
-      })
+      let apiResponded = false
+      try {
+        const response = await fetch('/api/listings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...draft, societyId: targetSociety.slug, owner: currentUser }),
+        })
       const contentType = response.headers.get('content-type') || ''
       // On a static-only host, /api/* often returns index.html. Treat that as
       // an unavailable API and fall through to local/shared storage.
@@ -226,7 +315,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
 
     return localListing
-  }, [])
+  }, [activeSociety])
 
   const addBooking = useCallback((booking: Booking) => {
     setBookings((current) => [booking, ...current.filter((item) => item.id !== booking.id)])
@@ -236,12 +325,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const getListing = useCallback(
-    (id: string) => listings.find((listing) => listing.id === id),
-    [listings],
+    (id: string) => allListings.find((listing) => listing.id === id),
+    [allListings],
   )
 
   const value = useMemo<AppContextValue>(
     () => ({
+      societies,
+      activeSociety,
+      setSociety,
+      config,
       listings,
       wishlist,
       bookings,
@@ -255,6 +348,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       getListing,
     }),
     [
+      activeSociety,
+      setSociety,
+      config,
       listings,
       wishlist,
       bookings,

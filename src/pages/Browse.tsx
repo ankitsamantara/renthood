@@ -14,13 +14,13 @@ import {
 import { ListingCard } from '../components/ListingCard'
 import { CategoryIcon } from '../components/CategoryIcon'
 import { useApp } from '../store'
-import { categories, categoryBySlug, formatINR, SOCIETY_NAME, SOCIETY_TOWERS } from '../lib'
+import { categories, categoryBySlug, formatINR } from '../lib'
 import type { CategorySlug } from '../types'
 
 type SortOption = 'recommended' | 'price-low' | 'price-high' | 'rating'
 
 export function Browse() {
-  const { listings } = useApp()
+  const { listings, activeSociety } = useApp()
   const [params, setParams] = useSearchParams()
   const categoryParam = params.get('category') as CategorySlug | null
   const locationParam = params.get('location') ?? ''
@@ -42,9 +42,9 @@ export function Browse() {
   }, [categoryParam, locationParam])
 
   const areas = useMemo(() => {
-    const merged = new Set<string>([...SOCIETY_TOWERS, ...listings.map((listing) => listing.location)])
+    const merged = new Set<string>([...activeSociety.towers, ...listings.map((listing) => listing.location)])
     return [...merged]
-  }, [listings])
+  }, [activeSociety.towers, listings])
 
   const filtered = useMemo(() => {
     const search = query.trim().toLowerCase()
@@ -102,17 +102,17 @@ export function Browse() {
 
         <div className="browse-head">
           <div>
-            <span className="eyebrow">{SOCIETY_NAME} library</span>
-            <h1>{activeCategory ? activeCategory.name : `Rent inside ${SOCIETY_NAME}.`}</h1>
+            <span className="eyebrow">{activeSociety.name} library</span>
+            <h1>{activeCategory ? activeCategory.name : `Rent inside ${activeSociety.name}.`}</h1>
             <p>
               {activeCategory
                 ? activeCategory.description
-                : 'Curated toys, board games and DIY tools shared across Towers A–E. Pick up from a neighbour, return when done.'}
+                : `Curated toys, board games and DIY tools shared exclusively within ${activeSociety.name}. Pick up from a neighbour, return when done.`}
             </p>
           </div>
           <div className="browse-head-mark">
             <Compass size={28} />
-            <span>{listings.length} rentals<br />in Towers A–E</span>
+            <span>{listings.length} rentals<br />in {activeSociety.name}</span>
           </div>
         </div>
 
@@ -218,7 +218,7 @@ export function Browse() {
 
             <div className="filter-block">
               <div className="filter-title">
-                <span>Pickup tower</span>
+                <span>Pickup tower / block</span>
               </div>
               <div className="filter-area-list">
                 <button
@@ -226,7 +226,7 @@ export function Browse() {
                   className={selectedArea === '' ? 'active' : ''}
                   onClick={() => setSelectedArea('')}
                 >
-                  All Towers (A–E)
+                  All of {activeSociety.name}
                 </button>
                 {areas.map((area) => (
                   <button
@@ -281,7 +281,7 @@ export function Browse() {
 
           <div className="browse-results">
             <div className="results-meta">
-              <p><strong>{filtered.length}</strong> {filtered.length === 1 ? 'item' : 'items'} in {SOCIETY_NAME}</p>
+              <p><strong>{filtered.length}</strong> {filtered.length === 1 ? 'item' : 'items'} in {activeSociety.name}</p>
               {selectedArea && (
                 <button type="button" className="active-pill" onClick={() => setSelectedArea('')}>
                   {selectedArea} <X size={12} />

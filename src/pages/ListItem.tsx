@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -27,14 +27,11 @@ import {
   formatINR,
   listingWhatsappLink,
   optimizeImage,
-  SOCIETY_NAME,
-  SOCIETY_PICKUP_SPOTS,
   whatsappLink,
 } from '../lib'
 import type { CategorySlug, Listing, ListingDraft } from '../types'
 
 const conditions = ['Like new', 'Excellent', 'Very good', 'Good', 'Gently used']
-const areas = [...SOCIETY_PICKUP_SPOTS]
 
 const samplePhotos: Record<CategorySlug, string[]> = {
   'kids-toys': ['/images/kids-train.webp', '/images/kids-lego.webp', '/images/kids-car.webp', '/images/kids-play.webp'],
@@ -49,18 +46,24 @@ const suggestedPrices: Record<CategorySlug, { price: number; deposit: number }> 
 }
 
 export function ListItem() {
-  const { addListing, currentUser, notify } = useApp()
+  const { addListing, currentUser, activeSociety, notify } = useApp()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const initialCategory = params.get('category') as CategorySlug | null
   const validInitialCategory =
     initialCategory && categoryBySlug[initialCategory] ? initialCategory : null
 
+  const areas = activeSociety.pickupSpots
+
   const [step, setStep] = useState(1)
   const [category, setCategory] = useState<CategorySlug | null>(validInitialCategory)
   const [title, setTitle] = useState('')
   const [condition, setCondition] = useState('Very good')
-  const [area, setArea] = useState('Tower A')
+  const [area, setArea] = useState(activeSociety.towers[0] || 'Tower A')
+
+  useEffect(() => {
+    setArea(activeSociety.towers[0] || activeSociety.pickupSpots[0] || 'Tower A')
+  }, [activeSociety.slug, activeSociety.towers, activeSociety.pickupSpots])
   const [description, setDescription] = useState('')
   const [image, setImage] = useState('')
   const [price, setPrice] = useState(
@@ -86,6 +89,7 @@ export function ListItem() {
   const previewListing = useMemo<Listing>(
     () => ({
       id: 'preview',
+      societyId: activeSociety.slug,
       title: title || (selectedCategory ? `Your ${selectedCategory.shortName.toLowerCase()} listing` : 'Your item'),
       subtitle: 'Your listing preview',
       category: category ?? 'kids-toys',
@@ -113,7 +117,7 @@ export function ListItem() {
       availableToday: availability,
       isUserListing: true,
     }),
-    [title, category, price, deposit, previewImage, area, currentUser, condition, description, selectedCategory, availability],
+    [title, category, price, deposit, previewImage, area, currentUser, condition, description, selectedCategory, availability, activeSociety.slug],
   )
 
   const canContinue =
@@ -175,6 +179,7 @@ export function ListItem() {
     setError('')
     try {
       const draft: ListingDraft = {
+        societyId: activeSociety.slug,
         title: title.trim(),
         category,
         pricePerDay: price,
@@ -350,7 +355,7 @@ export function ListItem() {
                     </select>
                   </label>
                   <label className="field">
-                    <span>Pickup tower ({SOCIETY_NAME})</span>
+                    <span>Pickup in {activeSociety.name}</span>
                     <select value={area} onChange={(event) => setArea(event.target.value)}>
                       {areas.map((item) => <option key={item}>{item}</option>)}
                     </select>

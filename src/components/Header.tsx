@@ -13,20 +13,12 @@ import {
 } from 'lucide-react'
 import { Logo } from './Logo'
 import { useApp } from '../store'
-import { SOCIETY_NAME, SOCIETY_TOWERS, whatsappLink } from '../lib'
-
-const towers = ['All Towers', ...SOCIETY_TOWERS]
+import { whatsappLink } from '../lib'
 
 export function Header() {
-  const { wishlist, currentUser } = useApp()
+  const { wishlist, currentUser, societies, activeSociety, setSociety } = useApp()
   const [menuOpen, setMenuOpen] = useState(false)
   const [locationOpen, setLocationOpen] = useState(false)
-  const [area, setArea] = useState(() => {
-    const saved = localStorage.getItem('renthood:area')
-    return saved && SOCIETY_TOWERS.includes(saved as (typeof SOCIETY_TOWERS)[number])
-      ? saved
-      : SOCIETY_NAME
-  })
   const locationRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const route = useLocation()
@@ -53,13 +45,12 @@ export function Header() {
     return () => document.removeEventListener('mousedown', closeLocation)
   }, [])
 
-  function chooseArea(nextArea: string) {
-    const isAll = nextArea === 'All Towers'
-    const label = isAll ? SOCIETY_NAME : nextArea
-    setArea(label)
-    localStorage.setItem('renthood:area', label)
+  function chooseSociety(slug: string) {
+    setSociety(slug)
     setLocationOpen(false)
-    navigate(isAll ? '/browse' : `/browse?location=${encodeURIComponent(nextArea)}`)
+    if (route.pathname.startsWith('/browse')) {
+      navigate('/browse', { replace: true })
+    }
   }
 
   return (
@@ -68,10 +59,10 @@ export function Header() {
         <div className="container announcement-inner">
           <p>
             <Sparkles size={14} />
-            <span>{SOCIETY_NAME} Resident Pilot · Towers A–E · Pay via UPI or cash at pickup.</span>
+            <span>Society Rental Library · Viewing {activeSociety.name} · Exchanges stay within your society.</span>
           </p>
           <a
-            href={whatsappLink(`Hi RentHood! I am a ${SOCIETY_NAME} resident testing the pilot and want to share feedback.`)}
+            href={whatsappLink(`Hi RentHood! I am a ${activeSociety.name} resident testing the platform and want to share feedback.`)}
             target="_blank"
             rel="noreferrer"
           >
@@ -99,27 +90,23 @@ export function Header() {
                 onClick={() => setLocationOpen((open) => !open)}
               >
                 <MapPin size={15} />
-                <span>{area}</span>
+                <span>{activeSociety.name}</span>
                 <ChevronDown size={13} />
               </button>
               {locationOpen && (
                 <div className="location-popover">
-                  <p className="popover-label">Pick a tower in {SOCIETY_NAME}</p>
-                  {towers.map((place) => (
+                  <p className="popover-label">Select your society</p>
+                  {societies.map((society) => (
                     <button
                       type="button"
-                      key={place}
-                      className={
-                        (place === 'All Towers' && area === SOCIETY_NAME) || place === area
-                          ? 'active'
-                          : ''
-                      }
-                      onClick={() => chooseArea(place)}
+                      key={society.slug}
+                      className={society.slug === activeSociety.slug ? 'active' : ''}
+                      onClick={() => chooseSociety(society.slug)}
                     >
-                      {place}
+                      {society.name}
                     </button>
                   ))}
-                  <span className="popover-note">Exclusive to {SOCIETY_NAME} residents.</span>
+                  <span className="popover-note">Exchanges are strictly within your selected society.</span>
                 </div>
               )}
             </div>
@@ -174,11 +161,18 @@ export function Header() {
             <div className="mobile-drawer-location">
               <MapPin size={17} />
               <div>
-                <span>Society tower</span>
-                <strong>{area}</strong>
+                <span>Your society</span>
+                <strong>{activeSociety.name}</strong>
               </div>
-              <button type="button" onClick={() => chooseArea('All Towers')}>
-                All towers
+              <button
+                type="button"
+                onClick={() => {
+                  const index = societies.findIndex((s) => s.slug === activeSociety.slug)
+                  const next = societies[(index + 1) % societies.length]
+                  chooseSociety(next.slug)
+                }}
+              >
+                Switch
               </button>
             </div>
             <Link to="/list" className="button button-primary mobile-drawer-cta">

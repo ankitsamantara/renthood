@@ -27,8 +27,6 @@ import {
   newId,
   quoteFor,
   shortOrderId,
-  SOCIETY_NAME,
-  SOCIETY_TOWERS,
   toISODate,
 } from '../lib'
 import { useApp } from '../store'
@@ -71,7 +69,7 @@ function wait(ms: number) {
   return new Promise((resolve) => window.setTimeout(resolve, ms))
 }
 
-function makeIcsFile(listing: Listing, start: string, end: string) {
+function makeIcsFile(listing: Listing, start: string, end: string, societyName: string) {
   const stamp = (value: string) => value.replaceAll('-', '')
   const endDate = new Date(`${end}T23:59:00`)
   endDate.setDate(endDate.getDate() + 1)
@@ -86,7 +84,7 @@ function makeIcsFile(listing: Listing, start: string, end: string) {
     `DTSTART;VALUE=DATE:${stamp(start)}`,
     `DTEND;VALUE=DATE:${endStamp}`,
     `SUMMARY:RentHood pickup — ${listing.title}`,
-    `LOCATION:${listing.location}, ${SOCIETY_NAME}`,
+    `LOCATION:${listing.location}, ${societyName}`,
     `DESCRIPTION:Pickup from ${listing.owner.name}. ${listing.handover}`,
     'END:VEVENT',
     'END:VCALENDAR',
@@ -102,7 +100,7 @@ interface CheckoutModalProps {
 }
 
 export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalProps) {
-  const { currentUser, addBooking } = useApp()
+  const { currentUser, addBooking, activeSociety, config } = useApp()
   const quote = useMemo(() => quoteFor(listing, start, end), [listing, start, end])
   const [stage, setStage] = useState<'details' | 'payment' | 'processing' | 'success' | 'error'>(
     'details',
@@ -110,7 +108,7 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
   const [name, setName] = useState(currentUser.name)
   const [email, setEmail] = useState(currentUser.email)
   const [phone, setPhone] = useState(currentUser.phone.replace(/\s/g, ''))
-  const [tower, setTower] = useState<string>(SOCIETY_TOWERS[0])
+  const [tower, setTower] = useState<string>(activeSociety.towers[0] || 'Tower A')
   const [flat, setFlat] = useState('')
   const [agreed, setAgreed] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -174,6 +172,7 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           listingId: listing.id,
+          societyId: activeSociety.slug,
           start,
           end,
           customer: {
@@ -308,14 +307,21 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
             booking={booking}
             start={start}
             end={end}
+            societyName={activeSociety.name}
             onClose={onClose}
           />
         ) : (
           <div className="checkout-grid">
             <div className="checkout-main">
               <div className="checkout-brandbar">
-                <span className="checkout-secure"><Lock size={13} /> {SOCIETY_NAME} Booking</span>
-                <span className="checkout-powered">Pay at handover · <strong>UPI / Cash</strong></span>
+                <span className="checkout-secure"><Lock size={13} /> {activeSociety.name} Booking</span>
+                <span className="checkout-powered">
+                  {config.paymentMode === 'cashfree' ? (
+                    <>Payments by <strong>cashfree</strong></>
+                  ) : (
+                    <>Pay at handover · <strong>UPI / Cash</strong></>
+                  )}
+                </span>
               </div>
 
               {stage === 'details' && (
@@ -360,9 +366,9 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
                         </div>
                       </label>
                       <label className="field">
-                        <span>Tower ({SOCIETY_NAME})</span>
+                        <span>Tower / Block ({activeSociety.name})</span>
                         <select value={tower} onChange={(event) => setTower(event.target.value)}>
-                          {SOCIETY_TOWERS.map((item) => (
+                          {activeSociety.towers.map((item) => (
                             <option key={item} value={item}>
                               {item}
                             </option>
@@ -425,7 +431,9 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
                       <Sparkles size={13} />
                       {offlineDemo
                         ? 'Offline mode — booking saved on this device.'
-                        : `${SOCIETY_NAME} pilot — pay via UPI or cash when you pick up the item.`}
+                        : config.paymentMode === 'cashfree'
+                          ? 'Cashfree checkout will open in the next step.'
+                          : `${activeSociety.name} — pay via UPI or cash when you pick up the item.`}
                     </p>
                   </form>
                 </>
@@ -437,7 +445,7 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
                     <ArrowLeft size={15} /> Back to details
                   </button>
                   <div className="payment-head">
-                    <span className="cashfree-wordmark">{SOCIETY_NAME}<span> pilot</span></span>
+                    <span className="cashfree-wordmark">{activeSociety.name}<span> rental</span></span>
                     <span className="sandbox-pill">Pay at pickup</span>
                   </div>
                   <h2 id="checkout-title">Confirm your society booking</h2>
@@ -445,6 +453,18 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
                     Total due at handover: <strong>{formatINR(order?.amount ?? quote.total)}</strong> for{' '}
                     {listing.title}. Pay via UPI or cash when you meet in {listing.location}.
                   </p>
+
+                  {config.upiId && (
+                    <div className="upi-apps">
+                      <p className="payment-small-label">Or pay now via UPI ({config.upiId})</p>
+                      <a
+                        className="button button-outline"
+                        href={`upi://pay?pa=${encodeURIComponent(config.upiId)}&pn=${encodeURIComponent(config.upiPayeeName)}&am=${encodeURIComponent(String(order?.amount ?? quote.total))}&cu=INR&tn=${encodeURIComponent(`RentHood ${shortOrderId(order?.orderId ?? '')}`)}`}
+                      >
+                        <Smartphone size={16} /> Open UPI App ({formatINR(order?.amount ?? quote.total)})
+                      </a>
+                    </div>
+                  )}
 
                   <div className="payment-methods">
                     <button
@@ -591,12 +611,14 @@ function SuccessPanel({
   booking,
   start,
   end,
+  societyName,
   onClose,
 }: {
   listing: Listing
   booking: Booking
   start: string
   end: string
+  societyName: string
   onClose: () => void
 }) {
   return (
@@ -647,6 +669,7 @@ function SuccessPanel({
             booking.customer.tower && booking.customer.flat
               ? `${booking.customer.tower}, Flat ${booking.customer.flat}`
               : undefined,
+            societyName,
           )}
           target="_blank"
           rel="noreferrer"
@@ -656,7 +679,7 @@ function SuccessPanel({
         </a>
         <a
           className="button button-outline"
-          href={makeIcsFile(listing, start, end)}
+          href={makeIcsFile(listing, start, end, societyName)}
           download="renthood-pickup.ics"
         >
           <Download size={16} /> Add to calendar

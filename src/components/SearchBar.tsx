@@ -1,20 +1,21 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight, MapPin, Search, Sparkles } from 'lucide-react'
-import { categories, SOCIETY_NAME, SOCIETY_TOWERS } from '../lib'
+import { categories } from '../lib'
+import { useApp } from '../store'
 import { CategoryIcon } from './CategoryIcon'
 
-const areas = ['All Towers', ...SOCIETY_TOWERS]
-
 export function SearchBar() {
+  const { activeSociety } = useApp()
   const navigate = useNavigate()
   const [category, setCategory] = useState('')
-  const [area, setArea] = useState(() => {
-    const saved = localStorage.getItem('renthood:area')
-    return saved && SOCIETY_TOWERS.includes(saved as (typeof SOCIETY_TOWERS)[number])
-      ? saved
-      : 'All Towers'
-  })
+  const [area, setArea] = useState('All Towers')
+
+  const areas = ['All Towers', ...activeSociety.towers]
+
+  useEffect(() => {
+    setArea('All Towers')
+  }, [activeSociety.slug])
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -36,7 +37,7 @@ export function SearchBar() {
               value={category}
               onChange={(event) => setCategory(event.target.value)}
             >
-              <option value="">Anything in {SOCIETY_NAME}</option>
+              <option value="">Anything in {activeSociety.name}</option>
               {categories.map((item) => (
                 <option key={item.slug} value={item.slug}>
                   {item.name}
@@ -49,7 +50,7 @@ export function SearchBar() {
         <div className="search-divider" />
 
         <div className="search-field">
-          <label htmlFor="search-area">Pickup tower</label>
+          <label htmlFor="search-area">Pickup in {activeSociety.name}</label>
           <div className="search-control">
             <MapPin size={18} />
             <select id="search-area" value={area} onChange={(event) => setArea(event.target.value)}>
@@ -64,7 +65,7 @@ export function SearchBar() {
 
         <button type="submit" className="search-submit" aria-label="Search listings">
           <Search size={20} />
-          <span>Find in {SOCIETY_NAME}</span>
+          <span>Find in {activeSociety.name}</span>
         </button>
       </form>
 

@@ -1,21 +1,17 @@
-import type { Category, CategorySlug, Listing, Quote } from './types'
+import type { Category, CategorySlug, Listing, Quote, Society } from './types'
 import categoriesData from '../shared/categories.json'
+import societiesData from '../shared/societies.json'
 
 export const categories = categoriesData as Category[]
+export const societies = societiesData as Society[]
+export const societyBySlug = Object.fromEntries(
+  societies.map((society) => [society.slug, society]),
+) as Record<string, Society>
+export const DEFAULT_SOCIETY_ID = societies[0].slug
 
 export const categoryBySlug = Object.fromEntries(
   categories.map((category) => [category.slug, category]),
 ) as Record<CategorySlug, Category>
-
-export const SOCIETY_NAME = 'Godrej 24'
-export const SOCIETY_TOWERS = [
-  'Tower A',
-  'Tower B',
-  'Tower C',
-  'Tower D',
-  'Tower E',
-] as const
-export const SOCIETY_PICKUP_SPOTS = [...SOCIETY_TOWERS, 'Clubhouse'] as const
 
 export const DEMO_WHATSAPP_NUMBER = (
   import.meta.env.VITE_WHATSAPP_NUMBER || '919148738996'
@@ -112,23 +108,32 @@ export function whatsappLink(message: string) {
   return `https://wa.me/${DEMO_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
 }
 
-export function listingWhatsappLink(listing: Listing) {
+export function listingWhatsappLink(listing: Listing, societyName?: string) {
   const category = categoryBySlug[listing.category]?.name ?? listing.category
+  const society = societyName || societyBySlug[listing.societyId]?.name || 'my society'
   return whatsappLink(
-    `Hi RentHood (${SOCIETY_NAME})! I'd like to list my item for society residents.\n\nItem: ${listing.title}\nCategory: ${category}\nRent: ${formatINR(listing.pricePerDay)}/day\nDeposit: ${formatINR(listing.deposit)}\nPickup: ${listing.location}\n\nCan you help me get it live?`,
+    `Hi RentHood (${society})! I'd like to list my item for society residents.\n\nItem: ${listing.title}\nCategory: ${category}\nRent: ${formatINR(listing.pricePerDay)}/day\nDeposit: ${formatINR(listing.deposit)}\nPickup: ${listing.location}\n\nCan you help me get it live?`,
   )
 }
 
-export function inquiryWhatsappLink(listing: Listing, start: string, end: string) {
+export function inquiryWhatsappLink(listing: Listing, start: string, end: string, societyName?: string) {
+  const society = societyName || societyBySlug[listing.societyId]?.name || 'my society'
   return whatsappLink(
-    `Hi RentHood (${SOCIETY_NAME})! I have a question about "${listing.title}" (${formatINR(listing.pricePerDay)}/day) in ${listing.location}.\n\nDates: ${formatDateRange(start, end)}\n\nIs it available?`,
+    `Hi RentHood (${society})! I have a question about "${listing.title}" (${formatINR(listing.pricePerDay)}/day) in ${listing.location}.\n\nDates: ${formatDateRange(start, end)}\n\nIs it available?`,
   )
 }
 
-export function bookingWhatsappLink(listing: Listing, start: string, end: string, flatInfo?: string) {
+export function bookingWhatsappLink(
+  listing: Listing,
+  start: string,
+  end: string,
+  flatInfo?: string,
+  societyName?: string,
+) {
+  const society = societyName || societyBySlug[listing.societyId]?.name || 'my society'
   const flatLine = flatInfo ? `\nMy flat: ${flatInfo}` : ''
   return whatsappLink(
-    `Hi ${listing.owner.name}! I just booked "${listing.title}" on RentHood (${SOCIETY_NAME}).\n\nDates: ${formatDateRange(start, end)}\nPickup: ${listing.location}${flatLine}\n\nCan we coordinate handover?`,
+    `Hi ${listing.owner.name}! I just booked "${listing.title}" on RentHood (${society}).\n\nDates: ${formatDateRange(start, end)}\nPickup: ${listing.location}${flatLine}\n\nCan we coordinate handover?`,
   )
 }
 
