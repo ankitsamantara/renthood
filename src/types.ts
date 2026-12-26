@@ -63,6 +63,14 @@ export interface Category {
   icon: 'toy' | 'dice' | 'hammer' | 'package'
 }
 
+export interface AccountUser {
+  name: string
+  phone: string
+  email?: string
+  flat?: string
+  initials: string
+}
+
 export interface Customer {
   name: string
   email: string

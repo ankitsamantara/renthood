@@ -33,6 +33,7 @@ import {
 } from '../lib'
 import { useApp } from '../store'
 import { trackEvent } from '../analytics'
+import { PaymentTrustSeal } from './PaymentTrustSeal'
 
 interface CashfreeCheckout {
   checkout(options: { paymentSessionId: string; redirectTarget: '_self' | '_blank' }): Promise<void>
@@ -103,16 +104,16 @@ interface CheckoutModalProps {
 }
 
 export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalProps) {
-  const { addBooking, activeSociety, config } = useApp()
+  const { addBooking, accountUser, activeSociety, config } = useApp()
   const quote = useMemo(() => quoteFor(listing, start, end), [listing, start, end])
   const [stage, setStage] = useState<'details' | 'payment' | 'processing' | 'success' | 'error'>(
     'details',
   )
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [phone, setPhone] = useState('')
+  const [name, setName] = useState(accountUser?.name || '')
+  const [email, setEmail] = useState(accountUser?.email || '')
+  const [phone, setPhone] = useState(accountUser?.phone || '')
   const [tower, setTower] = useState<string>(activeSociety.towers[0] || 'Tower A')
-  const [flat, setFlat] = useState('')
+  const [flat, setFlat] = useState(accountUser?.flat || '')
   const [agreed, setAgreed] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [paying, setPaying] = useState(false)
@@ -629,7 +630,7 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
                 <span>Mastercard</span>
                 <span>RuPay</span>
               </div>
-              <p className="summary-secure"><Lock size={12} /> 256-bit encrypted · PCI-DSS compliant</p>
+              <PaymentTrustSeal compact />
             </aside>
           </div>
         )}

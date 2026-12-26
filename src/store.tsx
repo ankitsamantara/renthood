@@ -9,12 +9,13 @@ import {
   type ReactNode,
 } from 'react'
 import seedData from '../shared/listings.json'
-import type { Booking, Listing, ListingDraft, Society } from './types'
+import type { AccountUser, Booking, Listing, ListingDraft, Society } from './types'
 import {
   DEFAULT_EXCHANGE_RADIUS_KM,
   DEFAULT_SOCIETY_ID,
   distanceKmBetween,
   newId,
+  normalizeIndianMobile,
   societies,
   societiesWithinRadius,
   societyBySlug,
@@ -32,6 +33,7 @@ const LISTINGS_KEY = 'renthood:user-listings'
 const WISHLIST_KEY = 'renthood:wishlist'
 const BOOKINGS_KEY = 'renthood:bookings'
 const SOCIETY_KEY = 'renthood:society'
+const ACCOUNT_KEY = 'renthood:account'
 
 function resolveInitialSociety(): string {
   try {
@@ -88,6 +90,9 @@ interface AppContextValue {
   listings: Listing[]
   wishlist: string[]
   bookings: Booking[]
+  accountUser: AccountUser | null
+  loginWithPhone: (input: { name: string; phone: string; email?: string; flat?: string }) => AccountUser
+  logout: () => void
   currentUser: { name: string; email: string; phone: string; initials: string }
   toast: Toast | null
   notify: (message: string, tone?: Toast['tone']) => void
@@ -100,15 +105,30 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null)
 
-const currentUser = {
-  name: 'Aarav Mehta',
-  email: 'aarav.mehta@example.com',
-  phone: '98765 43210',
-  initials: 'AM',
+function initialsFrom(name: string) {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .map((part) => part[0])
+      .slice(0, 2)
+      .join('')
+      .toUpperCase() || 'RH'
+  )
+}
+
+const guestUser = {
+  name: 'Resident',
+  email: '',
+  phone: '',
+  initials: 'RH',
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [societyId, setSocietyId] = useState<string>(resolveInitialSociety)
+  const [accountUser, setAccountUser] = useState<AccountUser | null>(() =>
+    readStorage<AccountUser | null>(ACCOUNT_KEY, null),
+  )
   const [config, setConfig] = useState<AppConfig>({
     paymentMode: 'handover',
     exchangeRadiusKm: DEFAULT_EXCHANGE_RADIUS_KM,
@@ -198,6 +218,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => writeStorage(LISTINGS_KEY, customListings), [customListings])
   useEffect(() => writeStorage(WISHLIST_KEY, wishlist), [wishlist])
   useEffect(() => writeStorage(BOOKINGS_KEY, bookings), [bookings])
+  useEffect(() => {
+    try {
+      if (accountUser) localStorage.setItem(ACCOUNT_KEY, JSON.stringify(accountUser))
+      else localStorage.removeItem(ACCOUNT_KEY)
+    } catch {
+      // Ignore storage errors.
+    }
+  }, [accountUser])
 
   useEffect(
     () => () => {
@@ -220,15 +248,53 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setToast(null)
   }, [])
 
+  const currentUser = useMemo(
+    () =>
+      accountUser
+        ? {
+            name: accountUser.name,
+            email: accountUser.email || '',
+            phone: accountUser.phone,
+            initials: accountUser.initials,
+          }
+        : guestUser,
+    [accountUser],
+  )
+
+  const loginWithPhone = useCallback(
+    (input: { name: string; phone: string; email?: string; flat?: string }): AccountUser => {
+      const cleanName = input.name.trim()
+      const cleanPhone = normalizeIndianMobile(input.phone)
+      const next: AccountUser = {
+        name: cleanName,
+        phone: cleanPhone,
+        email: input.email?.trim() || undefined,
+        flat: input.flat?.trim() || undefined,
+        initials: initialsFrom(cleanName),
+      }
+      setAccountUser(next)
+      notify(`Signed in as ${next.name} (+91 ${next.phone})`)
+      return next
+    },
+    [notify],
+  )
+
+  const logout = useCallback(() => {
+    setAccountUser(null)
+    notify('Signed out of your account', 'info')
+  }, [notify])
+
   const allListings = useMemo(() => {
     const map = new Map<string, Listing>()
     for (const listing of seedListings) {
       map.set(listing.id, { ...listing, societyId: listing.societyId || DEFAULT_SOCIETY_ID })
     }
     for (const listing of remoteListings) {
+      if (listing.approvalStatus === 'pending' || listing.approvalStatus === 'rejected') continue
       map.set(listing.id, { ...listing, societyId: listing.societyId || DEFAULT_SOCIETY_ID })
     }
     for (const listing of customListings) {
+      if (listing.approvalStatus === 'pending' || listing.approvalStatus === 'rejected') continue
       map.set(listing.id, { ...listing, societyId: listing.societyId || DEFAULT_SOCIETY_ID })
     }
     return [...map.values()]
@@ -301,7 +367,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         id: newId('user'),
         societyId: targetSociety.slug,
         listingType: isDonation ? 'donate' : 'rent',
-        approvalStatus: isDonation ? 'pending' : 'approved',
+        approvalStatus: 'pending',
         title: draft.title,
         subtitle: isDonation ? `Free donation in ${targetSociety.name}` : `Listed in ${targetSociety.name}`,
         category: draft.category,
@@ -334,10 +400,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         isUserListing: true,
       }
 
-      if (!isDonation) {
-        setCustomListings((current) => [localListing, ...current])
-      }
-
+      // Every new user listing goes through admin verification before appearing publicly.
       let apiResponded = false
       try {
         const response = await fetch('/api/listings', {
@@ -391,7 +454,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
 
     return localListing
-  }, [activeSociety])
+  }, [activeSociety, currentUser])
 
   const addBooking = useCallback((booking: Booking) => {
     setBookings((current) => [booking, ...current.filter((item) => item.id !== booking.id)])
@@ -416,6 +479,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       listings,
       wishlist,
       bookings,
+      accountUser,
+      loginWithPhone,
+      logout,
       currentUser,
       toast,
       notify,
@@ -433,6 +499,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       listings,
       wishlist,
       bookings,
+      accountUser,
+      loginWithPhone,
+      logout,
+      currentUser,
       toast,
       notify,
       dismissToast,

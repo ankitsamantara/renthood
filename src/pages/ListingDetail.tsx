@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 import { CheckoutModal } from '../components/CheckoutModal'
 import { ListingCard } from '../components/ListingCard'
+import { PaymentTrustSeal } from '../components/PaymentTrustSeal'
 import { useApp } from '../store'
 import { trackEvent } from '../analytics'
 import {
@@ -467,13 +468,7 @@ export function ListingDetail() {
               </p>
             </div>
 
-            <div className="booking-trust">
-              <span><ShieldCheck size={17} /></span>
-              <div>
-                <strong>Deposit protection, included</strong>
-                <p>Your deposit is held by RentHood and returned after the host confirms the return.</p>
-              </div>
-            </div>
+            <PaymentTrustSeal />
           </aside>
         </div>
 

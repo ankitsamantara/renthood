@@ -322,8 +322,8 @@ app.post('/api/listings', async (req, res, next) => {
       res.status(400).json({ error: 'Give the listing a title of at least 4 characters.' })
       return
     }
-    if (description.length < 10) {
-      res.status(400).json({ error: 'Add a description of at least 10 characters.' })
+    if (description.length < 4) {
+      res.status(400).json({ error: 'Add a description of at least 4 characters.' })
       return
     }
     if (!isDonation && (!Number.isFinite(pricePerDay) || pricePerDay < 49 || pricePerDay > 5000)) {
@@ -350,7 +350,7 @@ app.post('/api/listings', async (req, res, next) => {
       id: `user_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
       societyId: society.slug,
       listingType,
-      approvalStatus: isDonation ? 'pending' : 'approved',
+      approvalStatus: 'pending',
       title,
       subtitle: cleanString(body.subtitle, 80) || (isDonation ? `Free donation in ${society.name}` : `Listed in ${society.name}`),
       category,
@@ -664,6 +664,30 @@ app.post('/api/cashfree-webhook', async (req, res, next) => {
       }
     }
     res.status(200).json({ ok: true })
+  } catch (error) {
+    next(error)
+  }
+})
+
+app.get('/api/account', async (req, res, next) => {
+  try {
+    const phone = normalizeIndianMobile(req.query.phone || '')
+    if (!isValidIndianMobile(phone)) {
+      res.status(400).json({ error: 'Enter a valid 10-digit Indian mobile number (starting with 6–9).' })
+      return
+    }
+    const db = await readDb()
+    const myListings = db.listings.filter(
+      (item) => normalizeIndianMobile(item.owner?.phone || '') === phone,
+    )
+    const myBookings = db.bookings.filter(
+      (booking) => normalizeIndianMobile(booking.customer?.phone || '') === phone,
+    )
+    res.json({
+      phone,
+      listings: myListings,
+      bookings: myBookings,
+    })
   } catch (error) {
     next(error)
   }

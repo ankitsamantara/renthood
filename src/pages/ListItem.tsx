@@ -46,7 +46,7 @@ const samplePhotos: Record<CategorySlug, string[]> = {
 }
 
 export function ListItem() {
-  const { addListing, currentUser, activeSociety, notify } = useApp()
+  const { addListing, currentUser, accountUser, loginWithPhone, activeSociety, notify } = useApp()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const initialCategory = params.get('category') as CategorySlug | null
@@ -61,9 +61,9 @@ export function ListItem() {
   const [title, setTitle] = useState('')
   const [condition, setCondition] = useState('Very good')
   const [area, setArea] = useState(activeSociety.towers[0] || 'Tower A')
-  const [ownerName, setOwnerName] = useState('')
-  const [ownerPhone, setOwnerPhone] = useState('')
-  const [ownerFlat, setOwnerFlat] = useState('')
+  const [ownerName, setOwnerName] = useState(accountUser?.name || '')
+  const [ownerPhone, setOwnerPhone] = useState(accountUser?.phone || '')
+  const [ownerFlat, setOwnerFlat] = useState(accountUser?.flat || '')
 
   useEffect(() => {
     setArea(activeSociety.towers[0] || activeSociety.pickupSpots[0] || 'Tower A')
@@ -147,7 +147,7 @@ export function ListItem() {
       ? Boolean(category)
       : step === 2
         ? title.trim().length >= 4 &&
-          description.trim().length >= 20 &&
+          description.trim().length >= 4 &&
           ownerName.trim().length >= 2 &&
           phoneValid
         : terms && (listingType === 'donate' || price > 0)
@@ -208,6 +208,13 @@ export function ListItem() {
         ownerFlat: ownerFlat.trim(),
       }
       const listing = await addListing(draft)
+      if (!accountUser) {
+        loginWithPhone({
+          name: ownerName.trim(),
+          phone: normalizeIndianMobile(ownerPhone),
+          flat: ownerFlat.trim() || undefined,
+        })
+      }
       trackEvent('list_item_published', {
         listingId: listing.id,
         societyId: listing.societyId,
@@ -218,9 +225,7 @@ export function ListItem() {
       setPublished(listing)
       window.scrollTo({ top: 0, behavior: 'smooth' })
       notify(
-        listing.approvalStatus === 'pending'
-          ? 'Donation submitted! Our admin team will validate and publish it shortly.'
-          : 'Your listing is live! Broadcast it to your society group.',
+        'Listing submitted for admin verification! Track its status in your account.',
       )
     } catch (err) {
       setError(
@@ -257,7 +262,8 @@ export function ListItem() {
   }
 
   if (published) {
-    const isPendingDonation = published.approvalStatus === 'pending'
+    const isPending = published.approvalStatus === 'pending'
+    const isDonation = published.listingType === 'donate' || published.pricePerDay === 0
     const listingUrl = `${window.location.origin}/item/${published.id}`
     return (
       <main id="main" className="page-shell list-success-page">
@@ -267,17 +273,17 @@ export function ListItem() {
               {Array.from({ length: 16 }).map((_, index) => <i key={index} />)}
             </div>
             <span className="success-icon"><Check size={30} /></span>
-            <span className="eyebrow">{isPendingDonation ? 'Pending admin validation' : "You're live"}</span>
+            <span className="eyebrow">{isPending ? 'Sent for admin verification' : "You're live"}</span>
             <h1>
-              {isPendingDonation ? (
-                <>Thank you for<br /><em>donating.</em></>
+              {isPending ? (
+                <>Submitted for<br /><em>verification.</em></>
               ) : (
                 <>Your listing is<br /><em>ready to earn.</em></>
               )}
             </h1>
             <p>
-              {isPendingDonation
-                ? `“${published.title}” has been sent to the RentHood admin team for quick quality validation. Once approved, it will go live for ${activeSociety.name} neighbours to claim for free.`
+              {isPending
+                ? `“${published.title}” has been sent to our admin team for validation. Once approved, it will appear publicly in ${activeSociety.name} listings and you can broadcast it from your account.`
                 : `“${published.title}” is now visible to neighbours within 1 km of ${activeSociety.name}. Broadcast it in your society WhatsApp group to get your first booking faster!`}
             </p>
             <div className="publish-success-card">
@@ -286,15 +292,24 @@ export function ListItem() {
                 <span className="eyebrow">{categoryBySlug[published.category].name}</span>
                 <h3>{published.title}</h3>
                 <p>
-                  {published.listingType === 'donate' || published.pricePerDay === 0
+                  {isDonation
                     ? 'Free donation · ₹0'
                     : `${formatINR(published.pricePerDay)} / day · ${formatINR(published.deposit)} deposit`}
                 </p>
               </div>
-              <span className="live-pill"><span /> {isPendingDonation ? 'Pending review' : 'Live'}</span>
+              <span className="live-pill"><span /> {isPending ? 'Pending verification' : 'Live'}</span>
             </div>
             <div className="publish-success-actions">
-              {!isPendingDonation && (
+              {isPending ? (
+                <>
+                  <Link to="/dashboard" className="button button-primary">
+                    Track status in My Account <ArrowRight size={17} />
+                  </Link>
+                  <Link to="/browse" className="button button-outline">
+                    Browse {activeSociety.name}
+                  </Link>
+                </>
+              ) : (
                 <>
                   <button
                     type="button"
@@ -324,17 +339,12 @@ export function ListItem() {
                   </button>
                 </>
               )}
-              {isPendingDonation && (
-                <Link to="/browse" className="button button-primary">
-                  Back to {activeSociety.name} <ArrowRight size={17} />
-                </Link>
-              )}
             </div>
             <div className="publish-success-tips">
-              <strong>{isPendingDonation ? 'What happens next' : 'Three things that help it get booked'}</strong>
-              <span><CircleCheck size={15} /> {isPendingDonation ? 'Admin checks photos & item details (usually within a few hours)' : 'Drop the broadcast message in your tower WhatsApp group'}</span>
-              <span><CircleCheck size={15} /> {isPendingDonation ? 'Once approved, neighbours within 1 km can claim it for free' : 'Keep your weekend availability open'}</span>
-              <span><CircleCheck size={15} /> {isPendingDonation ? 'Claimants contact you directly on your mobile for handover' : 'A clear pickup note builds trust'}</span>
+              <strong>{isPending ? 'What happens next' : 'Three things that help it get booked'}</strong>
+              <span><CircleCheck size={15} /> {isPending ? 'Our admin team validates photos & details (usually within a few hours)' : 'Drop the broadcast message in your tower WhatsApp group'}</span>
+              <span><CircleCheck size={15} /> {isPending ? 'Once approved, it appears live in listings & details automatically' : 'Keep your weekend availability open'}</span>
+              <span><CircleCheck size={15} /> {isPending ? 'Check My Account anytime using your mobile number to see status & broadcast' : 'A clear pickup note builds trust'}</span>
             </div>
           </div>
         </div>
@@ -517,12 +527,12 @@ export function ListItem() {
                     />
                   </label>
                   <label className="field field-full">
-                    <span>Description</span>
+                    <span>Description (min 4 characters)</span>
                     <textarea
                       rows={4}
                       value={description}
                       onChange={(event) => setDescription(event.target.value)}
-                      placeholder="What's included, how it's been looked after, and anything a borrower should know."
+                      placeholder="What's included, condition, or pickup notes."
                       maxLength={500}
                     />
                     <em>{description.length}/500</em>
@@ -673,9 +683,9 @@ export function ListItem() {
                     disabled={!canContinue || publishing}
                   >
                     {publishing ? (
-                      <><LoaderCircle size={18} className="spin" /> {listingType === 'donate' ? 'Submitting…' : 'Publishing…'}</>
+                      <><LoaderCircle size={18} className="spin" /> Submitting…</>
                     ) : (
-                      <>{listingType === 'donate' ? 'Submit donation for review' : 'Publish listing'} <ArrowUpRight size={18} /></>
+                      <>{listingType === 'donate' ? 'Submit donation for verification' : 'Submit listing for verification'} <ArrowUpRight size={18} /></>
                     )}
                   </button>
                 </div>

@@ -10,6 +10,7 @@ import {
   Plus,
   Search,
   Sparkles,
+  User,
   X,
 } from 'lucide-react'
 import { Logo } from './Logo'
@@ -17,7 +18,7 @@ import { useApp } from '../store'
 import { distanceKmBetween, findNearestSociety, whatsappLink } from '../lib'
 
 export function Header() {
-  const { wishlist, currentUser, societies, activeSociety, exchangeRadiusKm, setSociety, notify } = useApp()
+  const { wishlist, accountUser, societies, activeSociety, exchangeRadiusKm, setSociety, notify } = useApp()
   const [menuOpen, setMenuOpen] = useState(false)
   const [locationOpen, setLocationOpen] = useState(false)
   const [locating, setLocating] = useState(false)
@@ -174,8 +175,18 @@ export function Header() {
               List an item
             </Link>
 
-            <Link to="/dashboard" className="avatar avatar-header" aria-label="Your account">
-              {currentUser.initials}
+            <Link to="/dashboard" className="account-header-btn" aria-label="Your account">
+              {accountUser ? (
+                <>
+                  <span className="avatar avatar-tiny">{accountUser.initials}</span>
+                  <span>{accountUser.name.split(' ')[0]}</span>
+                </>
+              ) : (
+                <>
+                  <User size={16} />
+                  <span>Sign in</span>
+                </>
+              )}
             </Link>
 
             <button
@@ -205,7 +216,7 @@ export function Header() {
               List an item <ArrowUpRight size={18} />
             </NavLink>
             <NavLink to="/dashboard">
-              Your dashboard <ArrowUpRight size={18} />
+              {accountUser ? `My account (${accountUser.name.split(' ')[0]})` : 'Sign in with mobile'} <ArrowUpRight size={18} />
             </NavLink>
             <div className="mobile-drawer-location">
               <MapPin size={17} />
