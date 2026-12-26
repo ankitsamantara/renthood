@@ -22,8 +22,11 @@ import { useApp } from '../store'
 import { categories, formatINR, whatsappLink } from '../lib'
 
 export function Home() {
-  const { listings, activeSociety } = useApp()
-  const featured = listings.slice(0, 6)
+  const { listings, activeSociety, nearbySocieties, exchangeRadiusKm } = useApp()
+  const featured = listings.slice(0, 8)
+  const partnerNames = nearbySocieties
+    .filter((society) => society.slug !== activeSociety.slug)
+    .map((society) => society.name)
 
   return (
     <>
@@ -42,9 +45,9 @@ export function Home() {
                 <em>shared</em> in your society.
               </h1>
               <p className="hero-lede fade-up delay-2">
-                Borrow toys, board games and DIY tools from neighbours inside your own
-                residential community. Exchanges stay strictly within {activeSociety.name} —
-                no strangers, no shipping.
+                Borrow toys, board games and DIY tools from neighbours in {activeSociety.name}
+                {partnerNames.length > 0 ? ` and ${partnerNames.join(', ')}` : ''} — strictly
+                within {exchangeRadiusKm} km of your gate.
               </p>
               <div className="hero-actions fade-up delay-3">
                 <Link to="/browse" className="button button-primary button-lg">
@@ -68,7 +71,10 @@ export function Home() {
                     ))}
                     <strong>Community-first</strong>
                   </div>
-                  <p>Same-society rentals only · currently viewing {activeSociety.name}</p>
+                  <p>
+                    Exchanges within {exchangeRadiusKm} km · {activeSociety.name}
+                    {partnerNames.length > 0 ? ` + ${partnerNames.join(', ')}` : ''}
+                  </p>
                 </div>
               </div>
             </div>
@@ -91,7 +97,7 @@ export function Home() {
                   alt="A child playing with colourful toys at home"
                 />
                 <figcaption>
-                  <MapPin size={13} /> {activeSociety.name} · Same-society only
+                  <MapPin size={13} /> {activeSociety.name} · Within {exchangeRadiusKm} km
                 </figcaption>
               </figure>
 
@@ -124,9 +130,9 @@ export function Home() {
           </div>
 
           <div className="container trust-strip">
-            <span><ShieldCheck size={17} /> Same-society exchanges only</span>
+            <span><ShieldCheck size={17} /> Verified societies within {exchangeRadiusKm} km</span>
             <span><Lock size={17} /> Cashfree or UPI at pickup</span>
-            <span><HeartHandshake size={17} /> Lobby handover, no shipping</span>
+            <span><HeartHandshake size={17} /> Gate / lobby handover, no shipping</span>
             <span><Check size={17} /> Curated resident listings</span>
           </div>
         </section>
@@ -178,8 +184,8 @@ export function Home() {
           <div className="container">
             <div className="section-head section-head-row">
               <div>
-                <span className="eyebrow">Inside {activeSociety.name}</span>
-                <h2>Available in your society.</h2>
+                <span className="eyebrow">Within {exchangeRadiusKm} km of {activeSociety.name}</span>
+                <h2>Available in your community.</h2>
               </div>
               <Link to="/browse" className="text-link">
                 Browse all {listings.length} rentals <ArrowRight size={16} />

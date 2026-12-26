@@ -207,15 +207,15 @@ export const seedListings = [
     "availableToday": true
   },
   {
-    "id": "pl-board-chess-sheesham",
-    "societyId": "prestige-lakeside",
+    "id": "pc-board-chess-sheesham",
+    "societyId": "prestige-city",
     "title": "Sheesham chess set",
     "subtitle": "Weighted tournament pieces",
     "category": "board-games",
     "pricePerDay": 99,
     "deposit": 300,
     "image": "/images/board-chess.webp",
-    "location": "Block 2",
+    "location": "Avalon Park",
     "distanceKm": 0,
     "rating": 4.8,
     "reviewCount": 2,
@@ -229,27 +229,27 @@ export const seedListings = [
     "condition": "Very good",
     "useCase": "2 players",
     "includes": "Board + weighted pieces + cloth bag",
-    "description": "A wooden tournament chess set with weighted pieces and a roll-up mat. Easy pickup from Block 2 lobby.",
+    "description": "A wooden tournament chess set with weighted pieces and a roll-up mat. Easy pickup from Avalon Park lobby.",
     "features": [
       "Wooden pieces",
       "Roll-up board",
       "Storage bag",
       "All ages"
     ],
-    "handover": "Block 2 lift lobby or Clubhouse handover.",
+    "handover": "Avalon Park lift lobby or Clubhouse handover, The Prestige City.",
     "badge": "Society listing",
     "availableToday": true
   },
   {
-    "id": "pl-diy-hammer-drill",
-    "societyId": "prestige-lakeside",
+    "id": "pc-diy-hammer-drill",
+    "societyId": "prestige-city",
     "title": "Hammer drill kit",
     "subtitle": "For brick & concrete walls",
     "category": "diy-tools",
     "pricePerDay": 299,
     "deposit": 1000,
     "image": "/images/diy-hammerdrill.webp",
-    "location": "Block 1",
+    "location": "Eden Park",
     "distanceKm": 0,
     "rating": 4.9,
     "reviewCount": 3,
@@ -270,7 +270,7 @@ export const seedListings = [
       "Safety goggles",
       "Corded 750W"
     ],
-    "handover": "Block 1 lobby pickup. Quick walkthrough at handover.",
+    "handover": "Eden Park lobby pickup, The Prestige City. Quick walkthrough at handover.",
     "badge": "Heavy duty",
     "availableToday": true
   }
@@ -320,6 +320,8 @@ export const societies = [
     "slug": "godrej-24",
     "name": "Godrej 24",
     "city": "Bengaluru",
+    "lat": 12.8625,
+    "lng": 77.7524,
     "towers": [
       "Tower A",
       "Tower B",
@@ -338,28 +340,32 @@ export const societies = [
     "status": "pilot"
   },
   {
-    "slug": "prestige-lakeside",
-    "name": "Prestige Lakeside",
+    "slug": "prestige-city",
+    "name": "The Prestige City",
     "city": "Bengaluru",
+    "lat": 12.87,
+    "lng": 77.753,
     "towers": [
-      "Block 1",
-      "Block 2",
-      "Block 3",
-      "Block 4"
+      "Avalon Park",
+      "Eden Park",
+      "Meridian Park",
+      "Aston Park"
     ],
     "pickupSpots": [
-      "Block 1",
-      "Block 2",
-      "Block 3",
-      "Block 4",
+      "Avalon Park",
+      "Eden Park",
+      "Meridian Park",
+      "Aston Park",
       "Clubhouse"
     ],
-    "status": "preview"
+    "status": "pilot"
   },
   {
     "slug": "sobha-dream-acres",
     "name": "Sobha Dream Acres",
     "city": "Bengaluru",
+    "lat": 12.9345,
+    "lng": 77.734,
     "towers": [
       "Wing 1",
       "Wing 2",

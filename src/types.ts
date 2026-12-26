@@ -4,6 +4,8 @@ export interface Society {
   slug: string
   name: string
   city: string
+  lat: number
+  lng: number
   towers: string[]
   pickupSpots: string[]
   status: 'pilot' | 'preview'

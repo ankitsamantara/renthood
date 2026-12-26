@@ -8,6 +8,25 @@ export const societyBySlug = Object.fromEntries(
   societies.map((society) => [society.slug, society]),
 ) as Record<string, Society>
 export const DEFAULT_SOCIETY_ID = societies[0].slug
+export const DEFAULT_EXCHANGE_RADIUS_KM = 1
+
+export function distanceKmBetween(a: Pick<Society, 'lat' | 'lng'>, b: Pick<Society, 'lat' | 'lng'>): number {
+  if (a.lat === b.lat && a.lng === b.lng) return 0
+  const toRad = (deg: number) => (deg * Math.PI) / 180
+  const dLat = toRad(b.lat - a.lat)
+  const dLng = toRad(b.lng - a.lng)
+  const sinLat = Math.sin(dLat / 2)
+  const sinLng = Math.sin(dLng / 2)
+  const h =
+    sinLat * sinLat +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * sinLng * sinLng
+  const km = 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h))
+  return Math.round(km * 10) / 10
+}
+
+export function societiesWithinRadius(origin: Society, radiusKm = DEFAULT_EXCHANGE_RADIUS_KM): Society[] {
+  return societies.filter((candidate) => distanceKmBetween(origin, candidate) <= radiusKm)
+}
 
 export const categoryBySlug = Object.fromEntries(
   categories.map((category) => [category.slug, category]),

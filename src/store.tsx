@@ -10,7 +10,15 @@ import {
 } from 'react'
 import seedData from '../shared/listings.json'
 import type { Booking, Listing, ListingDraft, Society } from './types'
-import { DEFAULT_SOCIETY_ID, newId, societies, societyBySlug } from './lib'
+import {
+  DEFAULT_EXCHANGE_RADIUS_KM,
+  DEFAULT_SOCIETY_ID,
+  distanceKmBetween,
+  newId,
+  societies,
+  societiesWithinRadius,
+  societyBySlug,
+} from './lib'
 import { initAnalytics, trackEvent } from './analytics'
 import {
   fetchSharedListings,
@@ -65,6 +73,7 @@ interface Toast {
 
 interface AppConfig {
   paymentMode: 'cashfree' | 'handover'
+  exchangeRadiusKm: number
   upiId: string | null
   upiPayeeName: string
 }
@@ -72,6 +81,8 @@ interface AppConfig {
 interface AppContextValue {
   societies: Society[]
   activeSociety: Society
+  nearbySocieties: Society[]
+  exchangeRadiusKm: number
   setSociety: (slug: string) => void
   config: AppConfig
   listings: Listing[]
@@ -100,6 +111,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [societyId, setSocietyId] = useState<string>(resolveInitialSociety)
   const [config, setConfig] = useState<AppConfig>({
     paymentMode: 'handover',
+    exchangeRadiusKm: DEFAULT_EXCHANGE_RADIUS_KM,
     upiId: null,
     upiPayeeName: 'RentHood',
   })
@@ -133,6 +145,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (!cancelled) {
           setConfig({
             paymentMode: data.paymentMode === 'cashfree' ? 'cashfree' : 'handover',
+            exchangeRadiusKm:
+              typeof data.exchangeRadiusKm === 'number' && Number.isFinite(data.exchangeRadiusKm)
+                ? data.exchangeRadiusKm
+                : DEFAULT_EXCHANGE_RADIUS_KM,
             upiId: typeof data.upiId === 'string' && data.upiId ? data.upiId : null,
             upiPayeeName: data.upiPayeeName || 'RentHood',
           })
@@ -218,10 +234,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return [...map.values()]
   }, [customListings, remoteListings])
 
-  const listings = useMemo(
-    () => allListings.filter((listing) => listing.societyId === activeSociety.slug),
-    [allListings, activeSociety.slug],
+  const nearbySocieties = useMemo(
+    () => societiesWithinRadius(activeSociety, config.exchangeRadiusKm),
+    [activeSociety, config.exchangeRadiusKm],
   )
+
+  const listings = useMemo(() => {
+    const allowedSlugs = new Set(nearbySocieties.map((society) => society.slug))
+    return allListings
+      .filter((listing) => allowedSlugs.has(listing.societyId))
+      .map((listing) => {
+        const listingSociety = societyBySlug[listing.societyId]
+        const km = listingSociety ? distanceKmBetween(activeSociety, listingSociety) : 0
+        return { ...listing, distanceKm: km }
+      })
+  }, [allListings, nearbySocieties, activeSociety])
 
   const setSociety = useCallback(
     (slug: string) => {
@@ -232,10 +259,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
       } catch {
         // Ignore storage errors.
       }
-      notify(`Switched to ${societyBySlug[slug].name} — showing same-society rentals only`, 'info')
-      trackEvent('society_selected', { societyId: slug, societyName: societyBySlug[slug].name })
+      const nextSociety = societyBySlug[slug]
+      const nearby = societiesWithinRadius(nextSociety, config.exchangeRadiusKm)
+      const label =
+        nearby.length > 1
+          ? `Switched to ${nextSociety.name} (+${nearby.length - 1} society within ${config.exchangeRadiusKm} km)`
+          : `Switched to ${nextSociety.name} (within ${config.exchangeRadiusKm} km)`
+      notify(label, 'info')
+      trackEvent('society_selected', { societyId: slug, societyName: nextSociety.name })
     },
-    [notify],
+    [notify, config.exchangeRadiusKm],
   )
 
   const toggleWishlist = useCallback(
@@ -345,6 +378,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     () => ({
       societies,
       activeSociety,
+      nearbySocieties,
+      exchangeRadiusKm: config.exchangeRadiusKm,
       setSociety,
       config,
       listings,
@@ -361,6 +396,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }),
     [
       activeSociety,
+      nearbySocieties,
       setSociety,
       config,
       listings,

@@ -27,6 +27,7 @@ import {
   categoryBySlug,
   cn,
   defaultDates,
+  distanceKmBetween,
   formatINR,
   inquiryWhatsappLink,
   isValidDateRange,
@@ -63,7 +64,18 @@ function nextWeekend() {
 
 export function ListingDetail() {
   const { id } = useParams()
-  const { getListing, listings, wishlist, toggleWishlist, activeSociety, setSociety, config, notify } = useApp()
+  const {
+    getListing,
+    listings,
+    wishlist,
+    toggleWishlist,
+    activeSociety,
+    nearbySocieties,
+    exchangeRadiusKm,
+    setSociety,
+    config,
+    notify,
+  } = useApp()
   const listing = id ? getListing(id) : undefined
   const [dates, setDates] = useState(defaultDates)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
@@ -103,7 +115,8 @@ export function ListingDetail() {
 
   const category = categoryBySlug[listing.category]
   const listingSociety = societyBySlug[listing.societyId] ?? activeSociety
-  const isSameSociety = listing.societyId === activeSociety.slug
+  const distanceKm = distanceKmBetween(activeSociety, listingSociety)
+  const isWithinRadius = nearbySocieties.some((society) => society.slug === listing.societyId)
   const saved = wishlist.includes(listing.id)
   const similar = listings
     .filter((item) => item.category === listing.category && item.id !== listing.id)
@@ -147,7 +160,10 @@ export function ListingDetail() {
                 <Star size={14} fill="currentColor" /> {listing.rating.toFixed(1)}
                 <em>({listing.reviewCount} reviews)</em>
               </span>
-              <span><MapPin size={14} /> {listingSociety.name} · {listing.location}</span>
+              <span>
+                <MapPin size={14} /> {listingSociety.name} · {listing.location}
+                {distanceKm > 0 ? ` · ${distanceKm} km away` : ' · Your society'}
+              </span>
               <span><BadgeCheck size={14} /> {listing.condition}</span>
             </div>
           </div>
@@ -357,7 +373,7 @@ export function ListingDetail() {
                 </div>
               )}
 
-              {isSameSociety ? (
+              {isWithinRadius ? (
                 <button
                   type="button"
                   className="button button-primary booking-cta"
@@ -402,11 +418,11 @@ export function ListingDetail() {
 
               <p className="booking-note">
                 <Lock size={13} />{' '}
-                {!isSameSociety
-                  ? `Exchanges are strictly within ${listingSociety.name}. Switch society above to book.`
+                {!isWithinRadius
+                  ? `Exchanges are only allowed within ${exchangeRadiusKm} km (${distanceKm} km away). Switch society above to book.`
                   : config.paymentMode === 'cashfree'
-                    ? `Secure payment via Cashfree · ${listingSociety.name} residents only.`
-                    : `Pay via UPI or cash at handover in ${listingSociety.name} (no online charge now).`}
+                    ? `Secure payment via Cashfree · verified societies within ${exchangeRadiusKm} km.`
+                    : `Pay via UPI or cash at handover · ${listingSociety.name} (${distanceKm > 0 ? `${distanceKm} km` : 'same society'}).`}
               </p>
               <p className="booking-cancel">
                 <CalendarDays size={13} /> Free cancellation up to 48 hours before pickup

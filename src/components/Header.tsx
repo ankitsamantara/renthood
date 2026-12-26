@@ -16,7 +16,7 @@ import { useApp } from '../store'
 import { whatsappLink } from '../lib'
 
 export function Header() {
-  const { wishlist, currentUser, societies, activeSociety, setSociety } = useApp()
+  const { wishlist, currentUser, societies, activeSociety, exchangeRadiusKm, setSociety } = useApp()
   const [menuOpen, setMenuOpen] = useState(false)
   const [locationOpen, setLocationOpen] = useState(false)
   const locationRef = useRef<HTMLDivElement>(null)
@@ -59,7 +59,7 @@ export function Header() {
         <div className="container announcement-inner">
           <p>
             <Sparkles size={14} />
-            <span>Society Rental Library · Viewing {activeSociety.name} · Exchanges stay within your society.</span>
+            <span>Society Rental Library · {activeSociety.name} · Exchanges within {exchangeRadiusKm} km.</span>
           </p>
           <a
             href={whatsappLink(`Hi RentHood! I am a ${activeSociety.name} resident testing the platform and want to share feedback.`)}
@@ -106,7 +106,7 @@ export function Header() {
                       {society.name}
                     </button>
                   ))}
-                  <span className="popover-note">Exchanges are strictly within your selected society.</span>
+                  <span className="popover-note">Exchanges allowed within {exchangeRadiusKm} km of your society.</span>
                 </div>
               )}
             </div>

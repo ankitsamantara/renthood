@@ -1,13 +1,14 @@
 import { Link } from 'react-router-dom'
 import { Heart, MapPin, Star } from 'lucide-react'
 import type { Listing } from '../types'
-import { categoryBySlug, cn, formatINR } from '../lib'
+import { categoryBySlug, cn, formatINR, societyBySlug } from '../lib'
 import { useApp } from '../store'
 
 export function ListingCard({ listing, compact = false }: { listing: Listing; compact?: boolean }) {
   const { wishlist, toggleWishlist } = useApp()
   const saved = wishlist.includes(listing.id)
   const category = categoryBySlug[listing.category]
+  const listingSociety = societyBySlug[listing.societyId]
 
   return (
     <article className={cn('listing-card', compact && 'listing-card-compact')}>
@@ -29,7 +30,10 @@ export function ListingCard({ listing, compact = false }: { listing: Listing; co
           <Heart size={17} fill={saved ? 'currentColor' : 'none'} />
         </button>
         <span className="listing-distance">
-          <MapPin size={12} /> {listing.location}
+          <MapPin size={12} />{' '}
+          {listing.distanceKm > 0 && listingSociety
+            ? `${listingSociety.name} · ${listing.distanceKm} km`
+            : listing.location}
         </span>
       </div>
 

@@ -30,6 +30,7 @@ const CASHFREE_BASE =
 const hasCashfreeKeys = Boolean(process.env.CASHFREE_APP_ID && process.env.CASHFREE_SECRET_KEY)
 const API_VERSION = process.env.CASHFREE_API_VERSION || '2023-08-01'
 const SOCIETY_ACCESS_CODE = (process.env.SOCIETY_ACCESS_CODE || '').trim()
+const EXCHANGE_RADIUS_KM = Math.max(0, Number(process.env.EXCHANGE_RADIUS_KM || 1))
 const ADMIN_TOKEN = (process.env.ADMIN_TOKEN || '').trim()
 const UPI_ID = (process.env.UPI_ID || '').trim()
 const UPI_PAYEE_NAME = (process.env.UPI_PAYEE_NAME || 'RentHood').trim()
@@ -88,6 +89,21 @@ function quoteFor(listing, start, end) {
 
 function isDate(value) {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(`${value}T00:00:00Z`))
+}
+
+function distanceKmBetween(a, b) {
+  if (!a || !b) return Infinity
+  if (a.slug === b.slug || (a.lat === b.lat && a.lng === b.lng)) return 0
+  const toRad = (deg) => (deg * Math.PI) / 180
+  const dLat = toRad(b.lat - a.lat)
+  const dLng = toRad(b.lng - a.lng)
+  const sinLat = Math.sin(dLat / 2)
+  const sinLng = Math.sin(dLng / 2)
+  const h =
+    sinLat * sinLat +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * sinLng * sinLng
+  const km = 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h))
+  return Math.round(km * 10) / 10
 }
 
 function datesOverlap(startA, endA, startB, endB) {
@@ -199,6 +215,7 @@ app.get('/api/health', async (_req, res) => {
 app.get('/api/config', (_req, res) => {
   res.json({
     defaultSocietyId: DEFAULT_SOCIETY_ID,
+    exchangeRadiusKm: EXCHANGE_RADIUS_KM,
     societies,
     requiresAccessCode: Boolean(SOCIETY_ACCESS_CODE),
     cashfreeConfigured: hasCashfreeKeys,
@@ -218,12 +235,26 @@ app.get('/api/listings', async (req, res, next) => {
   try {
     const db = await readDb()
     const societyFilter = cleanString(req.query.society, 80)
-    const combined = [...seedListings, ...db.listings].map((item) => ({
-      ...item,
-      societyId: item.societyId || DEFAULT_SOCIETY_ID,
-    }))
-    const filtered = societyFilter
-      ? combined.filter((item) => item.societyId === societyFilter)
+    const originSociety = societyFilter ? societyBySlug[societyFilter] : null
+    const radiusKm =
+      req.query.radiusKm !== undefined && Number.isFinite(Number(req.query.radiusKm))
+        ? Math.max(0, Number(req.query.radiusKm))
+        : EXCHANGE_RADIUS_KM
+    const combined = [...seedListings, ...db.listings].map((item) => {
+      const itemSocietyId = item.societyId || DEFAULT_SOCIETY_ID
+      const itemSociety = societyBySlug[itemSocietyId]
+      const distanceKm = originSociety ? distanceKmBetween(originSociety, itemSociety) : 0
+      return {
+        ...item,
+        societyId: itemSocietyId,
+        distanceKm: Number.isFinite(distanceKm) ? distanceKm : 0,
+      }
+    })
+    const filtered = originSociety
+      ? combined.filter((item) => {
+          const itemSociety = societyBySlug[item.societyId]
+          return distanceKmBetween(originSociety, itemSociety) <= radiusKm
+        })
       : combined
     const allowedListingIds = new Set(filtered.map((item) => item.id))
     const bookedRanges = db.bookings
@@ -233,7 +264,7 @@ app.get('/api/listings', async (req, res, next) => {
         start: booking.start,
         end: booking.end,
       }))
-    res.json({ listings: filtered, bookedRanges })
+    res.json({ listings: filtered, bookedRanges, exchangeRadiusKm: radiusKm })
   } catch (error) {
     next(error)
   }
@@ -378,11 +409,16 @@ app.post('/api/create-order', async (req, res, next) => {
       return
     }
     const listingSocietyId = listing.societyId || DEFAULT_SOCIETY_ID
+    const listingSociety = societyBySlug[listingSocietyId]
     if (requestedSocietyId && requestedSocietyId !== listingSocietyId) {
-      res.status(403).json({
-        error: 'Exchanges are only allowed within the same society. Switch to this item’s society to book.',
-      })
-      return
+      const requestedSociety = societyBySlug[requestedSocietyId]
+      const distance = distanceKmBetween(requestedSociety, listingSociety)
+      if (!requestedSociety || distance > EXCHANGE_RADIUS_KM) {
+        res.status(403).json({
+          error: `Exchanges are only allowed within ${EXCHANGE_RADIUS_KM} km of your society. This item is in ${listingSociety?.name || 'another society'} (${Number.isFinite(distance) ? `${distance} km` : 'out of range'}).`,
+        })
+        return
+      }
     }
     const conflict = findConflictingBooking(db.bookings, listing.id, start, end)
     if (conflict) {

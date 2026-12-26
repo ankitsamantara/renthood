@@ -3,22 +3,28 @@
     "slug": "godrej-24",
     "name": "Godrej 24",
     "city": "Bengaluru",
+    "lat": 12.8625,
+    "lng": 77.7524,
     "towers": ["Tower A", "Tower B", "Tower C", "Tower D", "Tower E"],
     "pickupSpots": ["Tower A", "Tower B", "Tower C", "Tower D", "Tower E", "Clubhouse"],
     "status": "pilot"
   },
   {
-    "slug": "prestige-lakeside",
-    "name": "Prestige Lakeside",
+    "slug": "prestige-city",
+    "name": "The Prestige City",
     "city": "Bengaluru",
-    "towers": ["Block 1", "Block 2", "Block 3", "Block 4"],
-    "pickupSpots": ["Block 1", "Block 2", "Block 3", "Block 4", "Clubhouse"],
-    "status": "preview"
+    "lat": 12.87,
+    "lng": 77.753,
+    "towers": ["Avalon Park", "Eden Park", "Meridian Park", "Aston Park"],
+    "pickupSpots": ["Avalon Park", "Eden Park", "Meridian Park", "Aston Park", "Clubhouse"],
+    "status": "pilot"
   },
   {
     "slug": "sobha-dream-acres",
     "name": "Sobha Dream Acres",
     "city": "Bengaluru",
+    "lat": 12.9345,
+    "lng": 77.734,
     "towers": ["Wing 1", "Wing 2", "Wing 3", "Wing 4"],
     "pickupSpots": ["Wing 1", "Wing 2", "Wing 3", "Wing 4", "Clubhouse"],
     "status": "preview"

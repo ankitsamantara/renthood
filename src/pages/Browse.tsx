@@ -20,7 +20,7 @@ import type { CategorySlug } from '../types'
 type SortOption = 'recommended' | 'price-low' | 'price-high' | 'rating'
 
 export function Browse() {
-  const { listings, activeSociety } = useApp()
+  const { listings, activeSociety, nearbySocieties, exchangeRadiusKm } = useApp()
   const [params, setParams] = useSearchParams()
   const categoryParam = params.get('category') as CategorySlug | null
   const locationParam = params.get('location') ?? ''
@@ -29,6 +29,7 @@ export function Browse() {
   const [selectedCategory, setSelectedCategory] = useState<'all' | CategorySlug>(
     categoryParam && categoryBySlug[categoryParam] ? categoryParam : 'all',
   )
+  const [selectedSociety, setSelectedSociety] = useState<'all' | string>('all')
   const [selectedArea, setSelectedArea] = useState(locationParam)
   const [query, setQuery] = useState(initialQuery)
   const [maxPrice, setMaxPrice] = useState(1000)
@@ -41,6 +42,11 @@ export function Browse() {
     setSelectedArea(locationParam)
   }, [categoryParam, locationParam])
 
+  useEffect(() => {
+    setSelectedSociety('all')
+    setSelectedArea('')
+  }, [activeSociety.slug])
+
   const areas = useMemo(() => {
     const merged = new Set<string>([...activeSociety.towers, ...listings.map((listing) => listing.location)])
     return [...merged]
@@ -50,6 +56,7 @@ export function Browse() {
     const search = query.trim().toLowerCase()
     const result = listings.filter((listing) => {
       if (selectedCategory !== 'all' && listing.category !== selectedCategory) return false
+      if (selectedSociety !== 'all' && listing.societyId !== selectedSociety) return false
       if (selectedArea && listing.location !== selectedArea) return false
       if (listing.pricePerDay > maxPrice) return false
       if (availableToday && !listing.availableToday) return false
@@ -64,11 +71,12 @@ export function Browse() {
       if (sort === 'price-low') return a.pricePerDay - b.pricePerDay
       if (sort === 'price-high') return b.pricePerDay - a.pricePerDay
       if (sort === 'rating') return b.rating - a.rating
-      return Number(b.availableToday) - Number(a.availableToday) || b.rating - a.rating
+      return a.distanceKm - b.distanceKm || Number(b.availableToday) - Number(a.availableToday) || b.rating - a.rating
     })
-  }, [listings, selectedCategory, selectedArea, maxPrice, availableToday, query, sort])
+  }, [listings, selectedCategory, selectedSociety, selectedArea, maxPrice, availableToday, query, sort])
 
   const activeFilterCount =
+    Number(selectedSociety !== 'all') +
     Number(selectedArea !== '') +
     Number(maxPrice < 1000) +
     Number(availableToday)
@@ -83,6 +91,7 @@ export function Browse() {
 
   function resetFilters() {
     setSelectedCategory('all')
+    setSelectedSociety('all')
     setSelectedArea('')
     setQuery('')
     setMaxPrice(1000)
@@ -215,6 +224,33 @@ export function Browse() {
                 ))}
               </div>
             </div>
+
+            {nearbySocieties.length > 1 && (
+              <div className="filter-block">
+                <div className="filter-title">
+                  <span>Societies within {exchangeRadiusKm} km</span>
+                </div>
+                <div className="filter-area-list">
+                  <button
+                    type="button"
+                    className={selectedSociety === 'all' ? 'active' : ''}
+                    onClick={() => setSelectedSociety('all')}
+                  >
+                    All within {exchangeRadiusKm} km
+                  </button>
+                  {nearbySocieties.map((society) => (
+                    <button
+                      type="button"
+                      key={society.slug}
+                      className={selectedSociety === society.slug ? 'active' : ''}
+                      onClick={() => setSelectedSociety(society.slug)}
+                    >
+                      {society.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="filter-block">
               <div className="filter-title">
