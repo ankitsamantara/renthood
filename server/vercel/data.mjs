@@ -373,24 +373,54 @@ export const societies = [
     "status": "pilot"
   },
   {
-    "slug": "sobha-dream-acres",
-    "name": "Sobha Dream Acres",
+    "slug": "srinis-urbane",
+    "name": "Srinis Urbane",
     "city": "Bengaluru",
-    "lat": 12.9345,
-    "lng": 77.734,
+    "lat": 12.8648,
+    "lng": 77.755,
     "towers": [
-      "Wing 1",
-      "Wing 2",
-      "Wing 3",
-      "Wing 4"
+      "Tower A",
+      "Tower B"
     ],
     "pickupSpots": [
-      "Wing 1",
-      "Wing 2",
-      "Wing 3",
-      "Wing 4",
+      "Tower A",
+      "Tower B",
       "Clubhouse"
     ],
-    "status": "preview"
+    "status": "pilot"
+  },
+  {
+    "slug": "saiven-silver-oaks",
+    "name": "Saiven Silver Oaks",
+    "city": "Bengaluru",
+    "lat": 12.8655,
+    "lng": 77.75,
+    "towers": [
+      "Block A",
+      "Block B"
+    ],
+    "pickupSpots": [
+      "Block A",
+      "Block B",
+      "Main Gate"
+    ],
+    "status": "pilot"
+  },
+  {
+    "slug": "abhee-kings-court",
+    "name": "Abhee King's Court",
+    "city": "Bengaluru",
+    "lat": 12.8602,
+    "lng": 77.757,
+    "towers": [
+      "Tower A",
+      "Tower B"
+    ],
+    "pickupSpots": [
+      "Tower A",
+      "Tower B",
+      "Clubhouse"
+    ],
+    "status": "pilot"
   }
 ]

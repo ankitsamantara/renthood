@@ -136,7 +136,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     upiPayeeName: 'RentHood',
   })
   const [customListings, setCustomListings] = useState<Listing[]>(() =>
-    readStorage<Listing[]>(LISTINGS_KEY, []),
+    readStorage<Listing[]>(LISTINGS_KEY, []).filter(
+      (listing) => listing.approvalStatus === 'approved',
+    ),
   )
   const [remoteListings, setRemoteListings] = useState<Listing[]>([])
   const [wishlist, setWishlist] = useState<string[]>(() =>
@@ -290,11 +292,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       map.set(listing.id, { ...listing, societyId: listing.societyId || DEFAULT_SOCIETY_ID })
     }
     for (const listing of remoteListings) {
-      if (listing.approvalStatus === 'pending' || listing.approvalStatus === 'rejected') continue
+      if (listing.approvalStatus !== 'approved') continue
       map.set(listing.id, { ...listing, societyId: listing.societyId || DEFAULT_SOCIETY_ID })
     }
     for (const listing of customListings) {
-      if (listing.approvalStatus === 'pending' || listing.approvalStatus === 'rejected') continue
+      if (listing.approvalStatus !== 'approved') continue
       map.set(listing.id, { ...listing, societyId: listing.societyId || DEFAULT_SOCIETY_ID })
     }
     return [...map.values()]

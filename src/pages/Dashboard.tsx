@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -53,6 +53,7 @@ export function Dashboard() {
     notify,
   } = useApp()
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
   const initialTab = params.get('tab') as Tab | null
   const [tab, setTab] = useState<Tab>(
     initialTab && tabs.some((item) => item.id === initialTab) ? initialTab : 'listings',
@@ -118,6 +119,7 @@ export function Dashboard() {
       phone: cleanPhone,
       flat: loginFlat.trim() || undefined,
     })
+    navigate('/')
   }
 
   const savedListings = listings.filter((listing) => wishlist.includes(listing.id))

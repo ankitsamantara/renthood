@@ -262,8 +262,10 @@ app.get('/api/listings', async (req, res, next) => {
       req.query.radiusKm !== undefined && Number.isFinite(Number(req.query.radiusKm))
         ? Math.max(0, Number(req.query.radiusKm))
         : EXCHANGE_RADIUS_KM
-    const combined = [...seedListings, ...db.listings]
-      .filter((item) => item.approvalStatus !== 'pending' && item.approvalStatus !== 'rejected')
+    const approvedUserListings = db.listings.filter(
+      (item) => item.approvalStatus === 'approved',
+    )
+    const combined = [...seedListings, ...approvedUserListings]
       .map((item) => {
         const itemSocietyId = item.societyId || DEFAULT_SOCIETY_ID
         const itemSociety = societyBySlug[itemSocietyId]
