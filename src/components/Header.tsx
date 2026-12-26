@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   ChevronDown,
   Heart,
+  LocateFixed,
   MapPin,
   Menu,
   Plus,
@@ -13,12 +14,13 @@ import {
 } from 'lucide-react'
 import { Logo } from './Logo'
 import { useApp } from '../store'
-import { whatsappLink } from '../lib'
+import { distanceKmBetween, findNearestSociety, whatsappLink } from '../lib'
 
 export function Header() {
-  const { wishlist, currentUser, societies, activeSociety, exchangeRadiusKm, setSociety } = useApp()
+  const { wishlist, currentUser, societies, activeSociety, exchangeRadiusKm, setSociety, notify } = useApp()
   const [menuOpen, setMenuOpen] = useState(false)
   const [locationOpen, setLocationOpen] = useState(false)
+  const [locating, setLocating] = useState(false)
   const locationRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const route = useLocation()
@@ -51,6 +53,35 @@ export function Header() {
     if (route.pathname.startsWith('/browse')) {
       navigate('/browse', { replace: true })
     }
+  }
+
+  function detectMyLocation() {
+    if (!navigator.geolocation) {
+      notify('Location detection is not supported in this browser.', 'info')
+      return
+    }
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocating(false)
+        const { society, distanceKm } = findNearestSociety({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        })
+        setSociety(society.slug)
+        setLocationOpen(false)
+        if (distanceKm <= exchangeRadiusKm) {
+          notify(`Located near ${society.name} (${distanceKm} km away) — showing rentals within ${exchangeRadiusKm} km`, 'success')
+        } else {
+          notify(`Nearest serviceable society is ${society.name} (${distanceKm} km away). Showing its ${exchangeRadiusKm} km zone.`, 'info')
+        }
+      },
+      () => {
+        setLocating(false)
+        notify('Could not access GPS location — please pick your society from the list.', 'info')
+      },
+      { enableHighAccuracy: false, timeout: 8000 },
+    )
   }
 
   return (
@@ -96,16 +127,34 @@ export function Header() {
               {locationOpen && (
                 <div className="location-popover">
                   <p className="popover-label">Select your society</p>
-                  {societies.map((society) => (
-                    <button
-                      type="button"
-                      key={society.slug}
-                      className={society.slug === activeSociety.slug ? 'active' : ''}
-                      onClick={() => chooseSociety(society.slug)}
-                    >
-                      {society.name}
-                    </button>
-                  ))}
+                  <button
+                    type="button"
+                    className="location-detect-btn"
+                    onClick={detectMyLocation}
+                    disabled={locating}
+                  >
+                    <LocateFixed size={14} /> {locating ? 'Detecting location…' : 'Use my current location'}
+                  </button>
+                  {societies.map((society) => {
+                    const km = distanceKmBetween(activeSociety, society)
+                    const tag =
+                      society.slug === activeSociety.slug
+                        ? 'Selected'
+                        : km <= exchangeRadiusKm
+                          ? `${km} km · within ${exchangeRadiusKm} km`
+                          : `${km} km`
+                    return (
+                      <button
+                        type="button"
+                        key={society.slug}
+                        className={society.slug === activeSociety.slug ? 'active' : ''}
+                        onClick={() => chooseSociety(society.slug)}
+                      >
+                        <span>{society.name}</span>
+                        <small>{tag}</small>
+                      </button>
+                    )
+                  })}
                   <span className="popover-note">Exchanges allowed within {exchangeRadiusKm} km of your society.</span>
                 </div>
               )}

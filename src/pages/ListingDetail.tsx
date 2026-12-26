@@ -29,6 +29,8 @@ import {
   defaultDates,
   distanceKmBetween,
   formatINR,
+  googleMapsEmbedUrl,
+  googleMapsLink,
   inquiryWhatsappLink,
   isValidDateRange,
   quoteFor,
@@ -224,6 +226,29 @@ export function ListingDetail() {
                 <div><Clock3 size={16} /><span><strong>Flexible pickup</strong>Coordinate a time that works after booking.</span></div>
                 <div><ShieldCheck size={16} /><span><strong>Deposit protected</strong>{formatINR(listing.deposit)} held and refunded after return.</span></div>
                 <div><Info size={16} /><span><strong>Return window</strong>Return by the last day of your booking.</span></div>
+              </div>
+              <div className="pickup-map-card">
+                <div className="pickup-map-head">
+                  <span>
+                    <MapPin size={15} /> <strong>{listingSociety.name}</strong> · {listing.location}
+                    {distanceKm > 0 ? ` (${distanceKm} km from ${activeSociety.name})` : ' (Your society)'}
+                  </span>
+                  <a
+                    href={googleMapsLink(listingSociety, listing.location)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-link"
+                  >
+                    Open in Google Maps
+                  </a>
+                </div>
+                <iframe
+                  title={`Map of ${listingSociety.name}`}
+                  src={googleMapsEmbedUrl(listingSociety)}
+                  className="pickup-map-frame"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                />
               </div>
             </section>
 

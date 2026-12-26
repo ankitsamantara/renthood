@@ -28,6 +28,31 @@ export function societiesWithinRadius(origin: Society, radiusKm = DEFAULT_EXCHAN
   return societies.filter((candidate) => distanceKmBetween(origin, candidate) <= radiusKm)
 }
 
+export function findNearestSociety(coords: { lat: number; lng: number }): {
+  society: Society
+  distanceKm: number
+} {
+  let best = societies[0]
+  let bestKm = distanceKmBetween(coords, best)
+  for (const candidate of societies.slice(1)) {
+    const km = distanceKmBetween(coords, candidate)
+    if (km < bestKm) {
+      best = candidate
+      bestKm = km
+    }
+  }
+  return { society: best, distanceKm: bestKm }
+}
+
+export function googleMapsEmbedUrl(society: Pick<Society, 'lat' | 'lng' | 'name'>) {
+  return `https://maps.google.com/maps?q=${encodeURIComponent(`${society.lat},${society.lng}`)}&z=16&output=embed`
+}
+
+export function googleMapsLink(society: Pick<Society, 'lat' | 'lng' | 'name'>, pickupSpot?: string) {
+  const query = pickupSpot ? `${pickupSpot}, ${society.name}, Bengaluru` : `${society.lat},${society.lng}`
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
+}
+
 export const categoryBySlug = Object.fromEntries(
   categories.map((category) => [category.slug, category]),
 ) as Record<CategorySlug, Category>

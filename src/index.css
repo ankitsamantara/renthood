@@ -9364,3 +9364,60 @@ button.back-link {
 .listing-card-body > .available-dot {
   margin-bottom: 0;
 }
+
+/* Society switcher distance tags & GPS button */
+.location-popover button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.location-popover button small {
+  font-size: 11px;
+  opacity: 0.72;
+  white-space: nowrap;
+}
+
+.location-detect-btn {
+  justify-content: flex-start !important;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--forest);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 4px;
+  padding-bottom: 10px !important;
+}
+
+/* Google Map card on listing detail */
+.pickup-map-card {
+  margin-top: 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.pickup-map-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+}
+
+.pickup-map-head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pickup-map-frame {
+  display: block;
+  width: 100%;
+  height: 240px;
+  border: 0;
+}
