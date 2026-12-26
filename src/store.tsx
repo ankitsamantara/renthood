@@ -219,6 +219,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const data = (await response.json()) as { listings?: Listing[] }
         if (cancelled || !Array.isArray(data.listings)) return
         setRemoteListings(data.listings.filter((listing) => listing.isUserListing))
+        // Server is the source of truth; clear stale local-only listings so admin deletions/rejections take effect immediately.
+        setCustomListings([])
+        try {
+          localStorage.removeItem(LISTINGS_KEY)
+        } catch {
+          // Ignore storage errors.
+        }
       } catch {
         // On the static beta host there is no API. Use the shared test store when
         // configured; otherwise the seeded catalogue + local storage still works.
