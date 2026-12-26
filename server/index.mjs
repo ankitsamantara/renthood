@@ -258,6 +258,10 @@ app.get('/api/listings', async (req, res, next) => {
     const db = await readDb()
     const societyFilter = cleanString(req.query.society, 80)
     const originSociety = societyFilter ? societyBySlug[societyFilter] : null
+    const latParam = req.query.lat !== undefined ? Number(req.query.lat) : NaN
+    const lngParam = req.query.lng !== undefined ? Number(req.query.lng) : NaN
+    const hasCoords = Number.isFinite(latParam) && Number.isFinite(lngParam)
+    const originPoint = hasCoords ? { lat: latParam, lng: lngParam } : originSociety
     const radiusKm =
       req.query.radiusKm !== undefined && Number.isFinite(Number(req.query.radiusKm))
         ? Math.max(0, Number(req.query.radiusKm))
@@ -269,17 +273,17 @@ app.get('/api/listings', async (req, res, next) => {
       .map((item) => {
         const itemSocietyId = item.societyId || DEFAULT_SOCIETY_ID
         const itemSociety = societyBySlug[itemSocietyId]
-        const distanceKm = originSociety ? distanceKmBetween(originSociety, itemSociety) : 0
+        const distanceKm = originPoint ? distanceKmBetween(originPoint, itemSociety) : 0
         return {
           ...item,
           societyId: itemSocietyId,
           distanceKm: Number.isFinite(distanceKm) ? distanceKm : 0,
         }
       })
-    const filtered = originSociety
+    const filtered = originPoint
       ? combined.filter((item) => {
           const itemSociety = societyBySlug[item.societyId]
-          return distanceKmBetween(originSociety, itemSociety) <= radiusKm
+          return distanceKmBetween(originPoint, itemSociety) <= radiusKm
         })
       : combined
     const allowedListingIds = new Set(filtered.map((item) => item.id))

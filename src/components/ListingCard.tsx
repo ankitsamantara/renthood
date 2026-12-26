@@ -1,7 +1,14 @@
 import { Link } from 'react-router-dom'
-import { Heart, MapPin, Star } from 'lucide-react'
+import { ExternalLink, Heart, MapPin, Star } from 'lucide-react'
 import type { Listing } from '../types'
-import { categoryBySlug, cn, formatINR, societyBySlug } from '../lib'
+import {
+  categoryBySlug,
+  cn,
+  formatINR,
+  googleMapsEmbedUrl,
+  googleMapsLink,
+  societyBySlug,
+} from '../lib'
 import { useApp } from '../store'
 
 export function ListingCard({ listing, compact = false }: { listing: Listing; compact?: boolean }) {
@@ -9,6 +16,8 @@ export function ListingCard({ listing, compact = false }: { listing: Listing; co
   const saved = wishlist.includes(listing.id)
   const category = categoryBySlug[listing.category]
   const listingSociety = societyBySlug[listing.societyId]
+  const distanceLabel =
+    listing.distanceKm === 0 ? '< 0.1 km away' : `${listing.distanceKm} km away`
 
   return (
     <article className={cn('listing-card', compact && 'listing-card-compact')}>
@@ -18,7 +27,7 @@ export function ListingCard({ listing, compact = false }: { listing: Listing; co
         </Link>
         <div className="listing-card-badges">
           {listing.badge && !listing.isUserListing && <span className="listing-badge">{listing.badge}</span>}
-          {listing.isUserListing && <span className="listing-badge listing-badge-own">Community listing</span>}
+          {listing.isUserListing && <span className="listing-badge listing-badge-own">Verified resident</span>}
         </div>
         <button
           type="button"
@@ -30,10 +39,7 @@ export function ListingCard({ listing, compact = false }: { listing: Listing; co
           <Heart size={17} fill={saved ? 'currentColor' : 'none'} />
         </button>
         <span className="listing-distance">
-          <MapPin size={12} />{' '}
-          {listing.distanceKm > 0 && listingSociety
-            ? `${listingSociety.name} · ${listing.distanceKm} km`
-            : listing.location}
+          <MapPin size={12} /> {distanceLabel}
         </span>
       </div>
 
@@ -49,6 +55,35 @@ export function ListingCard({ listing, compact = false }: { listing: Listing; co
           <h3>{listing.title}</h3>
         </Link>
         <p className="listing-subtitle">{listing.subtitle}</p>
+
+        {listingSociety && (
+          <div className="listing-card-location-row">
+            <span>
+              <MapPin size={12} /> <strong>{listingSociety.name}</strong> · {listing.location}
+            </span>
+            <a
+              href={googleMapsLink(listingSociety, listing.location)}
+              target="_blank"
+              rel="noreferrer"
+              className="listing-map-link"
+              aria-label={`Open ${listingSociety.name} on Google Maps`}
+            >
+              Map <ExternalLink size={11} />
+            </a>
+          </div>
+        )}
+
+        {!compact && listingSociety && (
+          <div className="listing-card-map">
+            <iframe
+              title={`Map of ${listingSociety.name}`}
+              src={googleMapsEmbedUrl(listingSociety)}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              tabIndex={-1}
+            />
+          </div>
+        )}
 
         <div className="listing-card-footer">
           <div className="price">

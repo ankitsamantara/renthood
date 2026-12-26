@@ -46,28 +46,30 @@ const samplePhotos: Record<CategorySlug, string[]> = {
 }
 
 export function ListItem() {
-  const { addListing, currentUser, accountUser, loginWithPhone, activeSociety, notify } = useApp()
+  const { addListing, currentUser, accountUser, loginWithPhone, societies, activeSociety, notify } = useApp()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const initialCategory = params.get('category') as CategorySlug | null
   const validInitialCategory =
     initialCategory && categoryBySlug[initialCategory] ? initialCategory : null
 
-  const areas = activeSociety.pickupSpots
+  const [selectedSocietySlug, setSelectedSocietySlug] = useState(activeSociety.slug)
+  const listingSociety = societies.find((s) => s.slug === selectedSocietySlug) ?? activeSociety
+  const areas = listingSociety.pickupSpots
 
   const [step, setStep] = useState(1)
   const [listingType, setListingType] = useState<ListingType>('rent')
   const [category, setCategory] = useState<CategorySlug | null>(validInitialCategory)
   const [title, setTitle] = useState('')
   const [condition, setCondition] = useState('Very good')
-  const [area, setArea] = useState(activeSociety.towers[0] || 'Tower A')
+  const [area, setArea] = useState(listingSociety.towers[0] || 'Tower A')
   const [ownerName, setOwnerName] = useState(accountUser?.name || '')
   const [ownerPhone, setOwnerPhone] = useState(accountUser?.phone || '')
   const [ownerFlat, setOwnerFlat] = useState(accountUser?.flat || '')
 
   useEffect(() => {
-    setArea(activeSociety.towers[0] || activeSociety.pickupSpots[0] || 'Tower A')
-  }, [activeSociety.slug, activeSociety.towers, activeSociety.pickupSpots])
+    setArea(listingSociety.towers[0] || listingSociety.pickupSpots[0] || 'Tower A')
+  }, [listingSociety.slug, listingSociety.towers, listingSociety.pickupSpots])
   const [description, setDescription] = useState('')
   const [image, setImage] = useState('')
   const initialRate = prefixedRateFor(validInitialCategory ?? 'kids-toys', 'Very good')
@@ -101,7 +103,7 @@ export function ListItem() {
   const previewListing = useMemo<Listing>(
     () => ({
       id: 'preview',
-      societyId: activeSociety.slug,
+      societyId: listingSociety.slug,
       listingType,
       title: title || (selectedCategory ? `Your ${selectedCategory.shortName.toLowerCase()} listing` : 'Your item'),
       subtitle: listingType === 'donate' ? 'Free donation preview' : 'Your listing preview',
@@ -137,7 +139,7 @@ export function ListItem() {
       availableToday: availability,
       isUserListing: true,
     }),
-    [title, listingType, category, price, deposit, previewImage, area, currentUser, ownerName, ownerPhone, ownerFlat, condition, description, selectedCategory, availability, activeSociety.slug],
+    [title, listingType, category, price, deposit, previewImage, area, currentUser, ownerName, ownerPhone, ownerFlat, condition, description, selectedCategory, availability, listingSociety.slug],
   )
 
   const phoneValid = isValidIndianMobile(ownerPhone)
@@ -192,7 +194,7 @@ export function ListItem() {
     setError('')
     try {
       const draft: ListingDraft = {
-        societyId: activeSociety.slug,
+        societyId: listingSociety.slug,
         listingType,
         title: title.trim(),
         category,
@@ -506,23 +508,36 @@ export function ListItem() {
                     )}
                   </label>
                   <label className="field">
+                    <span>Society</span>
+                    <select
+                      value={selectedSocietySlug}
+                      onChange={(event) => setSelectedSocietySlug(event.target.value)}
+                    >
+                      {societies.map((society) => (
+                        <option key={society.slug} value={society.slug}>
+                          {society.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="field">
+                    <span>Pickup in {listingSociety.name}</span>
+                    <select value={area} onChange={(event) => setArea(event.target.value)}>
+                      {areas.map((item) => <option key={item}>{item}</option>)}
+                    </select>
+                  </label>
+                  <label className="field">
                     <span>Condition</span>
                     <select value={condition} onChange={(event) => setCondition(event.target.value)}>
                       {conditions.map((item) => <option key={item}>{item}</option>)}
                     </select>
                   </label>
                   <label className="field">
-                    <span>Pickup in {activeSociety.name}</span>
-                    <select value={area} onChange={(event) => setArea(event.target.value)}>
-                      {areas.map((item) => <option key={item}>{item}</option>)}
-                    </select>
-                  </label>
-                  <label className="field field-full">
                     <span>Flat number (optional)</span>
                     <input
                       value={ownerFlat}
                       onChange={(event) => setOwnerFlat(event.target.value)}
-                      placeholder="e.g. 1204 (helps neighbours coordinate pickup)"
+                      placeholder="e.g. 1204"
                       maxLength={16}
                     />
                   </label>

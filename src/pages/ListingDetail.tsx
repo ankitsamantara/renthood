@@ -73,6 +73,7 @@ export function ListingDetail() {
     wishlist,
     toggleWishlist,
     activeSociety,
+    userLocation,
     nearbySocieties,
     exchangeRadiusKm,
     setSociety,
@@ -118,8 +119,8 @@ export function ListingDetail() {
 
   const category = categoryBySlug[listing.category]
   const listingSociety = societyBySlug[listing.societyId] ?? activeSociety
-  const distanceKm = distanceKmBetween(activeSociety, listingSociety)
-  const isWithinRadius = nearbySocieties.some((society) => society.slug === listing.societyId)
+  const distanceKm = distanceKmBetween(userLocation, listingSociety)
+  const isWithinRadius = distanceKm <= exchangeRadiusKm || nearbySocieties.some((society) => society.slug === listing.societyId)
   const saved = wishlist.includes(listing.id)
   const similar = listings
     .filter((item) => item.category === listing.category && item.id !== listing.id)

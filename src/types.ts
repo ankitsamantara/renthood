@@ -63,6 +63,13 @@ export interface Category {
   icon: 'toy' | 'dice' | 'hammer' | 'package'
 }
 
+export interface UserLocation {
+  lat: number
+  lng: number
+  label: string
+  source: 'gps' | 'default'
+}
+
 export interface AccountUser {
   name: string
   phone: string

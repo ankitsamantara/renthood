@@ -20,7 +20,14 @@ import type { CategorySlug } from '../types'
 type SortOption = 'recommended' | 'price-low' | 'price-high' | 'rating'
 
 export function Browse() {
-  const { listings, activeSociety, nearbySocieties, exchangeRadiusKm } = useApp()
+  const {
+    listings,
+    activeSociety,
+    userLocation,
+    exchangeRadiusKm,
+    detectUserLocation,
+    resetToServiceableZone,
+  } = useApp()
   const [params, setParams] = useSearchParams()
   const categoryParam = params.get('category') as CategorySlug | null
   const locationParam = params.get('location') ?? ''
@@ -29,7 +36,6 @@ export function Browse() {
   const [selectedCategory, setSelectedCategory] = useState<'all' | CategorySlug>(
     categoryParam && categoryBySlug[categoryParam] ? categoryParam : 'all',
   )
-  const [selectedSociety, setSelectedSociety] = useState<'all' | string>('all')
   const [selectedArea, setSelectedArea] = useState(locationParam)
   const [query, setQuery] = useState(initialQuery)
   const [maxPrice, setMaxPrice] = useState(1000)
@@ -42,21 +48,15 @@ export function Browse() {
     setSelectedArea(locationParam)
   }, [categoryParam, locationParam])
 
-  useEffect(() => {
-    setSelectedSociety('all')
-    setSelectedArea('')
-  }, [activeSociety.slug])
-
   const areas = useMemo(() => {
-    const merged = new Set<string>([...activeSociety.towers, ...listings.map((listing) => listing.location)])
+    const merged = new Set<string>(listings.map((listing) => listing.location))
     return [...merged]
-  }, [activeSociety.towers, listings])
+  }, [listings])
 
   const filtered = useMemo(() => {
     const search = query.trim().toLowerCase()
     const result = listings.filter((listing) => {
       if (selectedCategory !== 'all' && listing.category !== selectedCategory) return false
-      if (selectedSociety !== 'all' && listing.societyId !== selectedSociety) return false
       if (selectedArea && listing.location !== selectedArea) return false
       if (listing.pricePerDay > maxPrice) return false
       if (availableToday && !listing.availableToday) return false
@@ -73,10 +73,9 @@ export function Browse() {
       if (sort === 'rating') return b.rating - a.rating
       return a.distanceKm - b.distanceKm || Number(b.availableToday) - Number(a.availableToday) || b.rating - a.rating
     })
-  }, [listings, selectedCategory, selectedSociety, selectedArea, maxPrice, availableToday, query, sort])
+  }, [listings, selectedCategory, selectedArea, maxPrice, availableToday, query, sort])
 
   const activeFilterCount =
-    Number(selectedSociety !== 'all') +
     Number(selectedArea !== '') +
     Number(maxPrice < 1000) +
     Number(availableToday)
@@ -91,7 +90,6 @@ export function Browse() {
 
   function resetFilters() {
     setSelectedCategory('all')
-    setSelectedSociety('all')
     setSelectedArea('')
     setQuery('')
     setMaxPrice(1000)
@@ -111,17 +109,17 @@ export function Browse() {
 
         <div className="browse-head">
           <div>
-            <span className="eyebrow">{activeSociety.name} library</span>
-            <h1>{activeCategory ? activeCategory.name : `Rent inside ${activeSociety.name}.`}</h1>
+            <span className="eyebrow">Within {exchangeRadiusKm} km · {userLocation.label}</span>
+            <h1>{activeCategory ? activeCategory.name : `Rentals within ${exchangeRadiusKm} km.`}</h1>
             <p>
               {activeCategory
                 ? activeCategory.description
-                : `Curated toys, board games and DIY tools shared exclusively within ${activeSociety.name}. Pick up from a neighbour, return when done.`}
+                : `Showing verified items within ${exchangeRadiusKm} km of your current browsing location. Every card includes society, distance and Google Map.`}
             </p>
           </div>
           <div className="browse-head-mark">
             <Compass size={28} />
-            <span>{listings.length} rentals<br />in {activeSociety.name}</span>
+            <span>{listings.length} rentals<br />within {exchangeRadiusKm} km</span>
           </div>
         </div>
 
@@ -225,33 +223,6 @@ export function Browse() {
               </div>
             </div>
 
-            {nearbySocieties.length > 1 && (
-              <div className="filter-block">
-                <div className="filter-title">
-                  <span>Societies within {exchangeRadiusKm} km</span>
-                </div>
-                <div className="filter-area-list">
-                  <button
-                    type="button"
-                    className={selectedSociety === 'all' ? 'active' : ''}
-                    onClick={() => setSelectedSociety('all')}
-                  >
-                    All within {exchangeRadiusKm} km
-                  </button>
-                  {nearbySocieties.map((society) => (
-                    <button
-                      type="button"
-                      key={society.slug}
-                      className={selectedSociety === society.slug ? 'active' : ''}
-                      onClick={() => setSelectedSociety(society.slug)}
-                    >
-                      {society.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
             <div className="filter-block">
               <div className="filter-title">
                 <span>Pickup tower / block</span>
@@ -262,7 +233,7 @@ export function Browse() {
                   className={selectedArea === '' ? 'active' : ''}
                   onClick={() => setSelectedArea('')}
                 >
-                  All of {activeSociety.name}
+                  All within {exchangeRadiusKm} km
                 </button>
                 {areas.map((area) => (
                   <button
@@ -339,14 +310,32 @@ export function Browse() {
             ) : (
               <div className="empty-state">
                 <span><Search size={26} /></span>
-                <h2>No neighbours match that yet.</h2>
+                <h2>
+                  {listings.length === 0
+                    ? `No serviceable listings within ${exchangeRadiusKm} km of your GPS yet.`
+                    : 'No neighbours match that filter yet.'}
+                </h2>
                 <p>
-                  Try widening your price range or distance — or ask us on WhatsApp
-                  and we'll help you find it.
+                  {listings.length === 0
+                    ? `We currently serve Sarjapur societies near ${activeSociety.name}. You can preview the ${activeSociety.name} 1 km zone or refresh your GPS.`
+                    : 'Try widening your price range or clearing filters.'}
                 </p>
-                <button type="button" className="button button-primary" onClick={resetFilters}>
-                  Reset filters
-                </button>
+                <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+                  {listings.length === 0 ? (
+                    <>
+                      <button type="button" className="button button-primary" onClick={resetToServiceableZone}>
+                        Preview {activeSociety.name} 1 km zone
+                      </button>
+                      <button type="button" className="button button-outline" onClick={() => detectUserLocation()}>
+                        Refresh my GPS
+                      </button>
+                    </>
+                  ) : (
+                    <button type="button" className="button button-primary" onClick={resetFilters}>
+                      Reset filters
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 

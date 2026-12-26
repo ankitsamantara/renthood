@@ -9,11 +9,12 @@ import {
   type ReactNode,
 } from 'react'
 import seedData from '../shared/listings.json'
-import type { AccountUser, Booking, Listing, ListingDraft, Society } from './types'
+import type { AccountUser, Booking, Listing, ListingDraft, Society, UserLocation } from './types'
 import {
   DEFAULT_EXCHANGE_RADIUS_KM,
   DEFAULT_SOCIETY_ID,
   distanceKmBetween,
+  findNearestSociety,
   newId,
   normalizeIndianMobile,
   societies,
@@ -34,6 +35,14 @@ const WISHLIST_KEY = 'renthood:wishlist'
 const BOOKINGS_KEY = 'renthood:bookings'
 const SOCIETY_KEY = 'renthood:society'
 const ACCOUNT_KEY = 'renthood:account'
+const USER_LOCATION_KEY = 'renthood:user-location'
+
+const DEFAULT_USER_LOCATION: UserLocation = {
+  lat: societies[0].lat,
+  lng: societies[0].lng,
+  label: `Near ${societies[0].name}`,
+  source: 'default',
+}
 
 function resolveInitialSociety(): string {
   try {
@@ -85,6 +94,10 @@ interface AppContextValue {
   activeSociety: Society
   nearbySocieties: Society[]
   exchangeRadiusKm: number
+  userLocation: UserLocation
+  locating: boolean
+  detectUserLocation: () => Promise<UserLocation | null>
+  resetToServiceableZone: () => void
   setSociety: (slug: string) => void
   config: AppConfig
   listings: Listing[]
@@ -126,6 +139,10 @@ const guestUser = {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [societyId, setSocietyId] = useState<string>(resolveInitialSociety)
+  const [userLocation, setUserLocation] = useState<UserLocation>(() =>
+    readStorage<UserLocation>(USER_LOCATION_KEY, DEFAULT_USER_LOCATION),
+  )
+  const [locating, setLocating] = useState(false)
   const [accountUser, setAccountUser] = useState<AccountUser | null>(() =>
     readStorage<AccountUser | null>(ACCOUNT_KEY, null),
   )
@@ -220,6 +237,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => writeStorage(LISTINGS_KEY, customListings), [customListings])
   useEffect(() => writeStorage(WISHLIST_KEY, wishlist), [wishlist])
   useEffect(() => writeStorage(BOOKINGS_KEY, bookings), [bookings])
+  useEffect(() => writeStorage(USER_LOCATION_KEY, userLocation), [userLocation])
   useEffect(() => {
     try {
       if (accountUser) localStorage.setItem(ACCOUNT_KEY, JSON.stringify(accountUser))
@@ -303,35 +321,97 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [customListings, remoteListings])
 
   const nearbySocieties = useMemo(
-    () => societiesWithinRadius(activeSociety, config.exchangeRadiusKm),
-    [activeSociety, config.exchangeRadiusKm],
+    () =>
+      societies.filter(
+        (society) => distanceKmBetween(userLocation, society) <= config.exchangeRadiusKm,
+      ),
+    [userLocation, config.exchangeRadiusKm],
   )
 
   const listings = useMemo(() => {
-    const allowedSlugs = new Set(nearbySocieties.map((society) => society.slug))
     return allListings
-      .filter((listing) => allowedSlugs.has(listing.societyId))
       .map((listing) => {
         const listingSociety = societyBySlug[listing.societyId]
-        const km = listingSociety ? distanceKmBetween(activeSociety, listingSociety) : 0
+        const km = listingSociety ? distanceKmBetween(userLocation, listingSociety) : Infinity
         return { ...listing, distanceKm: km }
       })
-  }, [allListings, nearbySocieties, activeSociety])
+      .filter((listing) => listing.distanceKm <= config.exchangeRadiusKm)
+      .sort((a, b) => a.distanceKm - b.distanceKm)
+  }, [allListings, userLocation, config.exchangeRadiusKm])
+
+  const detectUserLocation = useCallback((): Promise<UserLocation | null> => {
+    return new Promise((resolve) => {
+      if (!navigator.geolocation) {
+        notify('Location detection is not supported in this browser.', 'info')
+        resolve(null)
+        return
+      }
+      setLocating(true)
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setLocating(false)
+          const coords = {
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+          }
+          const { society, distanceKm } = findNearestSociety(coords)
+          const nextLoc: UserLocation = {
+            lat: coords.lat,
+            lng: coords.lng,
+            label:
+              distanceKm <= config.exchangeRadiusKm
+                ? `Near ${society.name}`
+                : `${distanceKm} km from ${society.name}`,
+            source: 'gps',
+          }
+          setUserLocation(nextLoc)
+          setSocietyId(society.slug)
+          if (distanceKm <= config.exchangeRadiusKm) {
+            notify(`Location updated — showing items within ${config.exchangeRadiusKm} km of you`)
+          } else {
+            notify(
+              `You're ${distanceKm} km from our nearest serviceable area (${society.name}). Showing items within ${config.exchangeRadiusKm} km of your GPS.`,
+              'info',
+            )
+          }
+          resolve(nextLoc)
+        },
+        () => {
+          setLocating(false)
+          notify('Could not access GPS location — using default Sarjapur 1 km zone.', 'info')
+          resolve(null)
+        },
+        { enableHighAccuracy: false, timeout: 8000 },
+      )
+    })
+  }, [config.exchangeRadiusKm, notify])
+
+  const resetToServiceableZone = useCallback(() => {
+    setUserLocation(DEFAULT_USER_LOCATION)
+    setSocietyId(DEFAULT_SOCIETY_ID)
+    notify(`Showing serviceable listings within ${config.exchangeRadiusKm} km of ${societies[0].name}`, 'info')
+  }, [config.exchangeRadiusKm, notify])
 
   const setSociety = useCallback(
     (slug: string) => {
       if (!societyBySlug[slug]) return
+      const nextSociety = societyBySlug[slug]
       setSocietyId(slug)
+      setUserLocation({
+        lat: nextSociety.lat,
+        lng: nextSociety.lng,
+        label: `Near ${nextSociety.name}`,
+        source: 'default',
+      })
       try {
         localStorage.setItem(SOCIETY_KEY, slug)
       } catch {
         // Ignore storage errors.
       }
-      const nextSociety = societyBySlug[slug]
       const nearby = societiesWithinRadius(nextSociety, config.exchangeRadiusKm)
       const label =
         nearby.length > 1
-          ? `Switched to ${nextSociety.name} (+${nearby.length - 1} society within ${config.exchangeRadiusKm} km)`
+          ? `Switched to ${nextSociety.name} (+${nearby.length - 1} societies within ${config.exchangeRadiusKm} km)`
           : `Switched to ${nextSociety.name} (within ${config.exchangeRadiusKm} km)`
       notify(label, 'info')
       trackEvent('society_selected', { societyId: slug, societyName: nextSociety.name })
@@ -476,6 +556,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       activeSociety,
       nearbySocieties,
       exchangeRadiusKm: config.exchangeRadiusKm,
+      userLocation,
+      locating,
+      detectUserLocation,
+      resetToServiceableZone,
       setSociety,
       config,
       listings,
@@ -496,6 +580,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [
       activeSociety,
       nearbySocieties,
+      userLocation,
+      locating,
+      detectUserLocation,
+      resetToServiceableZone,
       setSociety,
       config,
       listings,

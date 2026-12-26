@@ -9,6 +9,7 @@ import {
   Clock3,
   Heart,
   ListChecks,
+  LocateFixed,
   LogOut,
   MessageCircle,
   Package,
@@ -50,6 +51,10 @@ export function Dashboard() {
     bookings: localBookings,
     wishlist,
     activeSociety,
+    userLocation,
+    locating,
+    detectUserLocation,
+    exchangeRadiusKm,
     notify,
   } = useApp()
   const [params, setParams] = useSearchParams()
@@ -62,7 +67,6 @@ export function Dashboard() {
   // Phone login form state
   const [loginName, setLoginName] = useState('')
   const [loginPhone, setLoginPhone] = useState('')
-  const [loginFlat, setLoginFlat] = useState('')
   const [loginError, setLoginError] = useState('')
 
   // Live account data fetched by mobile number
@@ -117,7 +121,6 @@ export function Dashboard() {
     loginWithPhone({
       name: loginName.trim(),
       phone: cleanPhone,
-      flat: loginFlat.trim() || undefined,
     })
     navigate('/')
   }
@@ -171,15 +174,25 @@ export function Dashboard() {
                   )}
                 </label>
 
-                <label className="field field-full">
-                  <span>Flat number (optional)</span>
-                  <input
-                    value={loginFlat}
-                    onChange={(event) => setLoginFlat(event.target.value)}
-                    placeholder="e.g. Tower A, 1204"
-                    maxLength={30}
-                  />
-                </label>
+                <div className="field field-full">
+                  <span>Current location (to show items within {exchangeRadiusKm} km)</span>
+                  <button
+                    type="button"
+                    className="button button-outline location-gps-btn"
+                    onClick={() => detectUserLocation()}
+                    disabled={locating}
+                  >
+                    <LocateFixed size={16} />
+                    {locating
+                      ? 'Detecting your current location…'
+                      : userLocation.source === 'gps'
+                        ? `Location captured · ${userLocation.label}`
+                        : 'Share my current location'}
+                  </button>
+                  <small style={{ color: 'var(--muted)' }}>
+                    Society & flat details are only asked when you list an item.
+                  </small>
+                </div>
 
                 {loginError && <p className="form-error" role="alert">{loginError}</p>}
 

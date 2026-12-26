@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import {
   ArrowUpRight,
-  ChevronDown,
   Heart,
   LocateFixed,
   MapPin,
@@ -15,20 +14,22 @@ import {
 } from 'lucide-react'
 import { Logo } from './Logo'
 import { useApp } from '../store'
-import { distanceKmBetween, findNearestSociety, whatsappLink } from '../lib'
+import { whatsappLink } from '../lib'
 
 export function Header() {
-  const { wishlist, accountUser, societies, activeSociety, exchangeRadiusKm, setSociety, notify } = useApp()
+  const {
+    wishlist,
+    accountUser,
+    userLocation,
+    locating,
+    detectUserLocation,
+    exchangeRadiusKm,
+  } = useApp()
   const [menuOpen, setMenuOpen] = useState(false)
-  const [locationOpen, setLocationOpen] = useState(false)
-  const [locating, setLocating] = useState(false)
-  const locationRef = useRef<HTMLDivElement>(null)
-  const navigate = useNavigate()
   const route = useLocation()
 
   useEffect(() => {
     setMenuOpen(false)
-    setLocationOpen(false)
   }, [route.pathname])
 
   useEffect(() => {
@@ -40,61 +41,16 @@ export function Header() {
     }
   }, [menuOpen])
 
-  useEffect(() => {
-    function closeLocation(event: MouseEvent) {
-      if (!locationRef.current?.contains(event.target as Node)) setLocationOpen(false)
-    }
-    document.addEventListener('mousedown', closeLocation)
-    return () => document.removeEventListener('mousedown', closeLocation)
-  }, [])
-
-  function chooseSociety(slug: string) {
-    setSociety(slug)
-    setLocationOpen(false)
-    if (route.pathname.startsWith('/browse')) {
-      navigate('/browse', { replace: true })
-    }
-  }
-
-  function detectMyLocation() {
-    if (!navigator.geolocation) {
-      notify('Location detection is not supported in this browser.', 'info')
-      return
-    }
-    setLocating(true)
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setLocating(false)
-        const { society, distanceKm } = findNearestSociety({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        })
-        setSociety(society.slug)
-        setLocationOpen(false)
-        if (distanceKm <= exchangeRadiusKm) {
-          notify(`Located near ${society.name} (${distanceKm} km away) — showing rentals within ${exchangeRadiusKm} km`, 'success')
-        } else {
-          notify(`Nearest serviceable society is ${society.name} (${distanceKm} km away). Showing its ${exchangeRadiusKm} km zone.`, 'info')
-        }
-      },
-      () => {
-        setLocating(false)
-        notify('Could not access GPS location — please pick your society from the list.', 'info')
-      },
-      { enableHighAccuracy: false, timeout: 8000 },
-    )
-  }
-
   return (
     <>
       <div className="announcement">
         <div className="container announcement-inner">
           <p>
             <Sparkles size={14} />
-            <span>Society Rental Library · {activeSociety.name} · Exchanges within {exchangeRadiusKm} km.</span>
+            <span>Showing verified rentals within {exchangeRadiusKm} km of your location ({userLocation.label}).</span>
           </p>
           <a
-            href={whatsappLink(`Hi RentHood! I am a ${activeSociety.name} resident testing the platform and want to share feedback.`)}
+            href={whatsappLink('Hi RentHood! I am testing the platform and want to share feedback.')}
             target="_blank"
             rel="noreferrer"
           >
@@ -114,52 +70,16 @@ export function Header() {
           </nav>
 
           <div className="header-actions">
-            <div className="location-wrap" ref={locationRef}>
-              <button
-                type="button"
-                className="location-button"
-                aria-expanded={locationOpen}
-                onClick={() => setLocationOpen((open) => !open)}
-              >
-                <MapPin size={15} />
-                <span>{activeSociety.name}</span>
-                <ChevronDown size={13} />
-              </button>
-              {locationOpen && (
-                <div className="location-popover">
-                  <p className="popover-label">Select your society</p>
-                  <button
-                    type="button"
-                    className="location-detect-btn"
-                    onClick={detectMyLocation}
-                    disabled={locating}
-                  >
-                    <LocateFixed size={14} /> {locating ? 'Detecting location…' : 'Use my current location'}
-                  </button>
-                  {societies.map((society) => {
-                    const km = distanceKmBetween(activeSociety, society)
-                    const tag =
-                      society.slug === activeSociety.slug
-                        ? 'Selected'
-                        : km <= exchangeRadiusKm
-                          ? `${km} km · within ${exchangeRadiusKm} km`
-                          : `${km} km`
-                    return (
-                      <button
-                        type="button"
-                        key={society.slug}
-                        className={society.slug === activeSociety.slug ? 'active' : ''}
-                        onClick={() => chooseSociety(society.slug)}
-                      >
-                        <span>{society.name}</span>
-                        <small>{tag}</small>
-                      </button>
-                    )
-                  })}
-                  <span className="popover-note">Exchanges allowed within {exchangeRadiusKm} km of your society.</span>
-                </div>
-              )}
-            </div>
+            <button
+              type="button"
+              className="location-button"
+              onClick={() => detectUserLocation()}
+              disabled={locating}
+              title={`Update your current GPS location (${exchangeRadiusKm} km radius)`}
+            >
+              <LocateFixed size={15} />
+              <span>{locating ? 'Locating…' : userLocation.label}</span>
+            </button>
 
             <Link to="/browse" className="icon-button header-search" aria-label="Search items">
               <Search size={19} />
@@ -221,18 +141,15 @@ export function Header() {
             <div className="mobile-drawer-location">
               <MapPin size={17} />
               <div>
-                <span>Your society</span>
-                <strong>{activeSociety.name}</strong>
+                <span>Browsing within {exchangeRadiusKm} km</span>
+                <strong>{userLocation.label}</strong>
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  const index = societies.findIndex((s) => s.slug === activeSociety.slug)
-                  const next = societies[(index + 1) % societies.length]
-                  chooseSociety(next.slug)
-                }}
+                onClick={() => detectUserLocation()}
+                disabled={locating}
               >
-                Switch
+                {locating ? 'Locating…' : 'Use GPS'}
               </button>
             </div>
             <Link to="/list" className="button button-primary mobile-drawer-cta">
