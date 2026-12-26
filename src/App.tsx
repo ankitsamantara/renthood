@@ -10,6 +10,7 @@ import { Browse } from './pages/Browse'
 import { ListingDetail } from './pages/ListingDetail'
 import { ListItem } from './pages/ListItem'
 import { Dashboard } from './pages/Dashboard'
+import { Admin } from './pages/Admin'
 import { CheckoutReturn } from './pages/CheckoutReturn'
 import { NotFound } from './pages/NotFound'
 
@@ -42,6 +43,7 @@ function Shell() {
         <Route path="/item/:id" element={<ListingDetail />} />
         <Route path="/list" element={<ListItem />} />
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/admin" element={<Admin />} />
         <Route path="/checkout/return" element={<CheckoutReturn />} />
         <Route path="*" element={<NotFound />} />
       </Routes>

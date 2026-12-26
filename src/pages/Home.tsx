@@ -23,7 +23,7 @@ import { categories, formatINR, whatsappLink } from '../lib'
 
 export function Home() {
   const { listings, activeSociety, nearbySocieties, exchangeRadiusKm } = useApp()
-  const featured = listings.slice(0, 8)
+  const featured = listings.slice(0, 12)
   const partnerNames = nearbySocieties
     .filter((society) => society.slug !== activeSociety.slug)
     .map((society) => society.name)

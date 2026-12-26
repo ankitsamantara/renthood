@@ -695,6 +695,22 @@ app.get('/api/account', async (req, res, next) => {
   }
 })
 
+app.get('/api/admin/listings', async (req, res, next) => {
+  try {
+    if (!ADMIN_TOKEN || req.get('x-admin-token') !== ADMIN_TOKEN) {
+      res.status(401).json({ error: 'Invalid admin token.' })
+      return
+    }
+    const db = await readDb()
+    res.json({
+      listings: db.listings,
+      bookings: db.bookings,
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
 app.get('/api/admin/pending-listings', async (req, res, next) => {
   try {
     if (!ADMIN_TOKEN || req.get('x-admin-token') !== ADMIN_TOKEN) {
@@ -747,6 +763,27 @@ app.post('/api/admin/listings/:id/reject', async (req, res, next) => {
     listing.approvalStatus = 'rejected'
     await writeDb(db)
     res.json({ listing })
+  } catch (error) {
+    next(error)
+  }
+})
+
+app.delete('/api/admin/listings/:id', async (req, res, next) => {
+  try {
+    if (!ADMIN_TOKEN || req.get('x-admin-token') !== ADMIN_TOKEN) {
+      res.status(401).json({ error: 'Admin token required.' })
+      return
+    }
+    const id = cleanString(req.params.id, 100)
+    const db = await readDb()
+    const before = db.listings.length
+    db.listings = db.listings.filter((item) => item.id !== id)
+    if (db.listings.length === before) {
+      res.status(404).json({ error: 'Listing not found.' })
+      return
+    }
+    await writeDb(db)
+    res.json({ ok: true, id })
   } catch (error) {
     next(error)
   }
