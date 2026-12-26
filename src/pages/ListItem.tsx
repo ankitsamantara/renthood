@@ -27,12 +27,14 @@ import {
   formatINR,
   listingWhatsappLink,
   optimizeImage,
+  SOCIETY_NAME,
+  SOCIETY_PICKUP_SPOTS,
   whatsappLink,
 } from '../lib'
 import type { CategorySlug, Listing, ListingDraft } from '../types'
 
 const conditions = ['Like new', 'Excellent', 'Very good', 'Good', 'Gently used']
-const areas = ['Indiranagar', 'Koramangala', 'HSR Layout', 'Domlur', 'Jayanagar', 'Ulsoor', 'Whitefield']
+const areas = [...SOCIETY_PICKUP_SPOTS]
 
 const samplePhotos: Record<CategorySlug, string[]> = {
   'kids-toys': ['/images/kids-train.webp', '/images/kids-lego.webp', '/images/kids-car.webp', '/images/kids-play.webp'],
@@ -58,7 +60,7 @@ export function ListItem() {
   const [category, setCategory] = useState<CategorySlug | null>(validInitialCategory)
   const [title, setTitle] = useState('')
   const [condition, setCondition] = useState('Very good')
-  const [area, setArea] = useState('Indiranagar')
+  const [area, setArea] = useState('Tower A')
   const [description, setDescription] = useState('')
   const [image, setImage] = useState('')
   const [price, setPrice] = useState(
@@ -348,7 +350,7 @@ export function ListItem() {
                     </select>
                   </label>
                   <label className="field">
-                    <span>Pickup area</span>
+                    <span>Pickup tower ({SOCIETY_NAME})</span>
                     <select value={area} onChange={(event) => setArea(event.target.value)}>
                       {areas.map((item) => <option key={item}>{item}</option>)}
                     </select>

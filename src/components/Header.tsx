@@ -13,15 +13,20 @@ import {
 } from 'lucide-react'
 import { Logo } from './Logo'
 import { useApp } from '../store'
-import { whatsappLink } from '../lib'
+import { SOCIETY_NAME, SOCIETY_TOWERS, whatsappLink } from '../lib'
 
-const neighbourhoods = ['All Bengaluru', 'Indiranagar', 'Koramangala', 'HSR Layout', 'Domlur', 'Jayanagar']
+const towers = ['All Towers', ...SOCIETY_TOWERS]
 
 export function Header() {
   const { wishlist, currentUser } = useApp()
   const [menuOpen, setMenuOpen] = useState(false)
   const [locationOpen, setLocationOpen] = useState(false)
-  const [area, setArea] = useState(() => localStorage.getItem('renthood:area') || 'Bengaluru')
+  const [area, setArea] = useState(() => {
+    const saved = localStorage.getItem('renthood:area')
+    return saved && SOCIETY_TOWERS.includes(saved as (typeof SOCIETY_TOWERS)[number])
+      ? saved
+      : SOCIETY_NAME
+  })
   const locationRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const route = useLocation()
@@ -49,11 +54,12 @@ export function Header() {
   }, [])
 
   function chooseArea(nextArea: string) {
-    const label = nextArea === 'All Bengaluru' ? 'Bengaluru' : nextArea
+    const isAll = nextArea === 'All Towers'
+    const label = isAll ? SOCIETY_NAME : nextArea
     setArea(label)
     localStorage.setItem('renthood:area', label)
     setLocationOpen(false)
-    navigate(`/browse?location=${encodeURIComponent(label)}`)
+    navigate(isAll ? '/browse' : `/browse?location=${encodeURIComponent(nextArea)}`)
   }
 
   return (
@@ -62,10 +68,10 @@ export function Header() {
         <div className="container announcement-inner">
           <p>
             <Sparkles size={14} />
-            <span>Private MVP beta · Cashfree sandbox · no real money is charged.</span>
+            <span>{SOCIETY_NAME} Resident Pilot · Towers A–E · Pay via UPI or cash at pickup.</span>
           </p>
           <a
-            href={whatsappLink('Hi RentHood! I am testing the MVP and would like to share feedback.')}
+            href={whatsappLink(`Hi RentHood! I am a ${SOCIETY_NAME} resident testing the pilot and want to share feedback.`)}
             target="_blank"
             rel="noreferrer"
           >
@@ -98,18 +104,22 @@ export function Header() {
               </button>
               {locationOpen && (
                 <div className="location-popover">
-                  <p className="popover-label">Where are you looking?</p>
-                  {neighbourhoods.map((place) => (
+                  <p className="popover-label">Pick a tower in {SOCIETY_NAME}</p>
+                  {towers.map((place) => (
                     <button
                       type="button"
                       key={place}
-                      className={place === 'All Bengaluru' ? 'active' : ''}
+                      className={
+                        (place === 'All Towers' && area === SOCIETY_NAME) || place === area
+                          ? 'active'
+                          : ''
+                      }
                       onClick={() => chooseArea(place)}
                     >
                       {place}
                     </button>
                   ))}
-                  <span className="popover-note">More neighbourhoods coming soon.</span>
+                  <span className="popover-note">Exclusive to {SOCIETY_NAME} residents.</span>
                 </div>
               )}
             </div>
@@ -164,11 +174,11 @@ export function Header() {
             <div className="mobile-drawer-location">
               <MapPin size={17} />
               <div>
-                <span>Current area</span>
+                <span>Society tower</span>
                 <strong>{area}</strong>
               </div>
-              <button type="button" onClick={() => chooseArea('All Bengaluru')}>
-                Change
+              <button type="button" onClick={() => chooseArea('All Towers')}>
+                All towers
               </button>
             </div>
             <Link to="/list" className="button button-primary mobile-drawer-cta">

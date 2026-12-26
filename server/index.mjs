@@ -28,11 +28,20 @@ const CASHFREE_BASE =
   CASHFREE_ENV === 'production' ? 'https://api.cashfree.com/pg' : 'https://sandbox.cashfree.com/pg'
 const hasCashfreeKeys = Boolean(process.env.CASHFREE_APP_ID && process.env.CASHFREE_SECRET_KEY)
 const API_VERSION = process.env.CASHFREE_API_VERSION || '2023-08-01'
+const SOCIETY_ACCESS_CODE = (process.env.SOCIETY_ACCESS_CODE || '').trim()
+const ADMIN_TOKEN = (process.env.ADMIN_TOKEN || '').trim()
 
 const app = express()
 app.disable('x-powered-by')
 app.use(cors())
-app.use(express.json({ limit: '12mb' }))
+app.use(
+  express.json({
+    limit: '12mb',
+    verify: (req, _res, buf) => {
+      req.rawBody = buf.toString('utf8')
+    },
+  }),
+)
 app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
@@ -73,6 +82,33 @@ function quoteFor(listing, start, end) {
 
 function isDate(value) {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(`${value}T00:00:00Z`))
+}
+
+function datesOverlap(startA, endA, startB, endB) {
+  return startA <= endB && endA >= startB
+}
+
+function findConflictingBooking(bookings, listingId, start, end) {
+  return bookings.find(
+    (booking) =>
+      booking.listingId === listingId &&
+      booking.status !== 'cancelled' &&
+      datesOverlap(booking.start, booking.end, start, end),
+  )
+}
+
+function verifyCashfreeWebhookSignature(req) {
+  const secret = process.env.CASHFREE_SECRET_KEY
+  const signature = req.get('x-webhook-signature')
+  const timestamp = req.get('x-webhook-timestamp')
+  if (!secret || !signature || !timestamp || typeof req.rawBody !== 'string') return false
+  const expected = crypto
+    .createHmac('sha256', secret)
+    .update(timestamp + req.rawBody)
+    .digest('base64')
+  const a = Buffer.from(signature)
+  const b = Buffer.from(expected)
+  return a.length === b.length && crypto.timingSafeEqual(a, b)
 }
 
 function orderId() {
@@ -155,8 +191,12 @@ app.get('/api/health', async (_req, res) => {
 
 app.get('/api/config', (_req, res) => {
   res.json({
+    society: 'Godrej 24',
+    towers: ['Tower A', 'Tower B', 'Tower C', 'Tower D', 'Tower E'],
+    requiresAccessCode: Boolean(SOCIETY_ACCESS_CODE),
     cashfreeConfigured: hasCashfreeKeys,
     cashfreeEnvironment: CASHFREE_ENV,
+    paymentMode: hasCashfreeKeys ? 'cashfree' : 'handover',
     whatsappNumber: process.env.VITE_WHATSAPP_NUMBER || '919148738996',
     storage: persistenceInfo(),
   })
@@ -164,7 +204,15 @@ app.get('/api/config', (_req, res) => {
 
 app.get('/api/listings', async (_req, res, next) => {
   try {
-    res.json({ listings: await allListings() })
+    const db = await readDb()
+    const bookedRanges = db.bookings
+      .filter((booking) => booking.status !== 'cancelled')
+      .map((booking) => ({
+        listingId: booking.listingId,
+        start: booking.start,
+        end: booking.end,
+      }))
+    res.json({ listings: [...seedListings, ...db.listings], bookedRanges })
   } catch (error) {
     next(error)
   }
@@ -173,6 +221,10 @@ app.get('/api/listings', async (_req, res, next) => {
 app.post('/api/listings', async (req, res, next) => {
   try {
     const body = req.body || {}
+    if (SOCIETY_ACCESS_CODE && cleanString(body.societyCode, 60) !== SOCIETY_ACCESS_CODE) {
+      res.status(403).json({ error: 'Invalid Godrej 24 resident access code.' })
+      return
+    }
     const category = cleanString(body.category, 40)
     if (!categorySlugs.has(category)) {
       res.status(400).json({ error: 'Choose one of the three supported categories.' })
@@ -207,7 +259,7 @@ app.post('/api/listings', async (req, res, next) => {
       pricePerDay,
       deposit,
       image: cleanString(body.image, 6_000_000) || categories.find((item) => item.slug === category).image,
-      location: cleanString(body.location, 80) || 'Bengaluru',
+      location: cleanString(body.location, 80) || 'Tower A',
       distanceKm: 0,
       rating: 5,
       reviewCount: 0,
@@ -227,9 +279,9 @@ app.post('/api/listings', async (req, res, next) => {
       useCase: 'New listing',
       includes: cleanString(body.includes, 120) || 'See description',
       description,
-      features: ['New listing', 'Locally owned', 'Handover nearby'],
-      handover: `Pickup from ${cleanString(body.location, 80) || 'Bengaluru'}. Coordinate on WhatsApp after booking.`,
-      badge: 'New listing',
+      features: ['Godrej 24 resident', 'Tower pickup', 'Flexible handover'],
+      handover: `Pickup from ${cleanString(body.location, 80) || 'Tower A'}, Godrej 24. Coordinate on WhatsApp after booking.`,
+      badge: 'Resident listing',
       availableToday: body.availableToday !== false,
       isUserListing: true,
     }
@@ -256,6 +308,10 @@ app.post('/api/listings', async (req, res, next) => {
 app.post('/api/create-order', async (req, res, next) => {
   try {
     const body = req.body || {}
+    if (SOCIETY_ACCESS_CODE && cleanString(body.societyCode, 60) !== SOCIETY_ACCESS_CODE) {
+      res.status(403).json({ error: 'Invalid Godrej 24 resident access code.' })
+      return
+    }
     const listingId = cleanString(body.listingId, 100)
     const start = cleanString(body.start, 10)
     const end = cleanString(body.end, 10)
@@ -263,6 +319,8 @@ app.post('/api/create-order', async (req, res, next) => {
       name: cleanString(body.customer?.name, 80),
       email: cleanString(body.customer?.email, 120),
       phone: cleanString(body.customer?.phone, 20).replace(/\D/g, ''),
+      tower: cleanString(body.customer?.tower, 30),
+      flat: cleanString(body.customer?.flat, 20),
     }
 
     if (!isDate(start) || !isDate(end)) {
@@ -283,9 +341,17 @@ app.post('/api/create-order', async (req, res, next) => {
       return
     }
 
-    const listing = (await allListings()).find((item) => item.id === listingId)
+    const db = await readDb()
+    const listing = [...seedListings, ...db.listings].find((item) => item.id === listingId)
     if (!listing) {
       res.status(404).json({ error: 'That listing could not be found.' })
+      return
+    }
+    const conflict = findConflictingBooking(db.bookings, listing.id, start, end)
+    if (conflict) {
+      res.status(409).json({
+        error: `Already booked from ${conflict.start} to ${conflict.end}. Please pick different dates.`,
+      })
       return
     }
     const quote = quoteFor(listing, start, end)
@@ -295,7 +361,7 @@ app.post('/api/create-order', async (req, res, next) => {
     }
 
     const id = orderId()
-    const mode = hasCashfreeKeys ? 'cashfree' : 'demo'
+    const mode = hasCashfreeKeys ? 'cashfree' : 'handover'
     let paymentSessionId = null
     let cashfreeOrderId = null
 
@@ -350,9 +416,9 @@ app.post('/api/create-order', async (req, res, next) => {
       createdAt: new Date().toISOString(),
     }
 
-    const db = await readDb()
-    db.orders.unshift(order)
-    await writeDb(db)
+    const latestDb = await readDb()
+    latestDb.orders.unshift(order)
+    await writeDb(latestDb)
 
     res.status(201).json({
       mode,
@@ -377,13 +443,20 @@ app.post('/api/confirm-order', async (req, res, next) => {
       res.status(404).json({ error: 'Order not found.' })
       return
     }
-    if (order.mode !== 'demo') {
+    if (order.mode !== 'demo' && order.mode !== 'handover') {
       res.status(400).json({ error: 'Live orders must be confirmed by Cashfree.' })
       return
     }
     if (order.status === 'PAID') {
       const existing = db.bookings.find((booking) => booking.orderId === order.orderId)
       res.json({ booking: existing, order })
+      return
+    }
+    const conflict = findConflictingBooking(db.bookings, order.listingId, order.start, order.end)
+    if (conflict) {
+      res.status(409).json({
+        error: `Those dates (${conflict.start} to ${conflict.end}) were just booked by another resident.`,
+      })
       return
     }
     order.status = 'PAID'
@@ -413,7 +486,7 @@ app.get('/api/verify-order', async (req, res, next) => {
       return
     }
 
-    if (order.mode === 'demo') {
+    if (order.mode === 'demo' || order.mode === 'handover') {
       res.json({ status: order.status, booking: null })
       return
     }
@@ -440,9 +513,51 @@ app.get('/api/verify-order', async (req, res, next) => {
   }
 })
 
-app.get('/api/bookings', async (_req, res, next) => {
+app.post('/api/cashfree-webhook', async (req, res, next) => {
+  try {
+    if (!hasCashfreeKeys || !verifyCashfreeWebhookSignature(req)) {
+      res.status(401).json({ error: 'Invalid webhook signature.' })
+      return
+    }
+    const orderData = req.body?.data?.order
+    const paymentStatus = req.body?.data?.payment?.payment_status
+    const id = cleanString(orderData?.order_id, 100)
+    if (!id) {
+      res.status(200).json({ ok: true })
+      return
+    }
+    if (paymentStatus === 'SUCCESS') {
+      const db = await readDb()
+      const order = db.orders.find((item) => item.orderId === id || item.cashfreeOrderId === id)
+      if (order && order.status !== 'PAID') {
+        order.status = 'PAID'
+        order.paidAt = new Date().toISOString()
+        const existing = db.bookings.find((booking) => booking.orderId === order.orderId)
+        if (!existing) {
+          db.bookings.unshift(makeBooking(order))
+        }
+        await writeDb(db)
+      }
+    }
+    res.status(200).json({ ok: true })
+  } catch (error) {
+    next(error)
+  }
+})
+
+app.get('/api/bookings', async (req, res, next) => {
   try {
     const db = await readDb()
+    const requestedOrderId = cleanString(req.query.orderId, 100)
+    if (requestedOrderId) {
+      const booking = db.bookings.find((item) => item.orderId === requestedOrderId)
+      res.json({ bookings: booking ? [booking] : [] })
+      return
+    }
+    if (!ADMIN_TOKEN || req.get('x-admin-token') !== ADMIN_TOKEN) {
+      res.status(401).json({ error: 'Admin token required to list all bookings.' })
+      return
+    }
     res.json({ bookings: db.bookings })
   } catch (error) {
     next(error)

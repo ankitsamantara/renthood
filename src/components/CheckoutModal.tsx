@@ -27,6 +27,8 @@ import {
   newId,
   quoteFor,
   shortOrderId,
+  SOCIETY_NAME,
+  SOCIETY_TOWERS,
   toISODate,
 } from '../lib'
 import { useApp } from '../store'
@@ -84,7 +86,7 @@ function makeIcsFile(listing: Listing, start: string, end: string) {
     `DTSTART;VALUE=DATE:${stamp(start)}`,
     `DTEND;VALUE=DATE:${endStamp}`,
     `SUMMARY:RentHood pickup — ${listing.title}`,
-    `LOCATION:${listing.location}, Bengaluru`,
+    `LOCATION:${listing.location}, ${SOCIETY_NAME}`,
     `DESCRIPTION:Pickup from ${listing.owner.name}. ${listing.handover}`,
     'END:VEVENT',
     'END:VCALENDAR',
@@ -108,6 +110,8 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
   const [name, setName] = useState(currentUser.name)
   const [email, setEmail] = useState(currentUser.email)
   const [phone, setPhone] = useState(currentUser.phone.replace(/\s/g, ''))
+  const [tower, setTower] = useState<string>(SOCIETY_TOWERS[0])
+  const [flat, setFlat] = useState('')
   const [agreed, setAgreed] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [paying, setPaying] = useState(false)
@@ -121,6 +125,7 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
     name.trim().length > 1 &&
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) &&
     phone.replace(/\D/g, '').length >= 10 &&
+    flat.trim().length >= 1 &&
     agreed
 
   useEffect(() => {
@@ -162,6 +167,7 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
     setSubmitting(true)
     setError('')
 
+    let apiResponded = false
     try {
       const response = await fetch('/api/create-order', {
         method: 'POST',
@@ -170,12 +176,21 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
           listingId: listing.id,
           start,
           end,
-          customer: { name: name.trim(), email: email.trim(), phone: phone.replace(/\D/g, '') },
+          customer: {
+            name: name.trim(),
+            email: email.trim(),
+            phone: phone.replace(/\D/g, ''),
+            tower,
+            flat: flat.trim(),
+          },
         }),
       })
+      const contentType = response.headers.get('content-type') || ''
+      if (!contentType.includes('application/json')) throw new Error('API unavailable')
+      apiResponded = true
       if (!response.ok) {
         const payload = (await response.json().catch(() => ({}))) as { error?: string }
-        throw new Error(payload.error || 'Could not start the payment')
+        throw new Error(payload.error || 'Could not create the booking')
       }
       const data = (await response.json()) as OrderResponse
       setOrder(data)
@@ -184,10 +199,14 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
       } else {
         setStage('payment')
       }
-    } catch {
-      // The static demo remains fully usable when the API server is not running.
+    } catch (err) {
+      if (apiResponded) {
+        setError(err instanceof Error ? err.message : 'Could not create the booking.')
+        return
+      }
+      // Static-only host fallback when no API server is running.
       const localOrder: OrderResponse = {
-        mode: 'demo',
+        mode: 'handover',
         orderId: newId('local'),
         amount: quote.total,
         quote,
@@ -204,11 +223,37 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
     if (paying) return
     setPaying(true)
     setError('')
-    await wait(1400)
 
-    const newBooking: Booking = {
+    let confirmedBooking: Booking | null = null
+    if (order && !order.orderId.startsWith('local-')) {
+      try {
+        const response = await fetch('/api/confirm-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderId: order.orderId }),
+        })
+        const data = (await response.json().catch(() => ({}))) as {
+          booking?: Booking
+          error?: string
+        }
+        if (!response.ok) {
+          setError(data.error || 'Could not confirm this booking. Please try again.')
+          setPaying(false)
+          return
+        }
+        confirmedBooking = data.booking ?? null
+      } catch {
+        setError('Network error while confirming booking. Please try again.')
+        setPaying(false)
+        return
+      }
+    } else {
+      await wait(600)
+    }
+
+    const newBooking: Booking = confirmedBooking ?? {
       id: newId('booking'),
-      orderId: order?.orderId ?? newId('demo'),
+      orderId: order?.orderId ?? newId('handover'),
       listingId: listing.id,
       listingTitle: listing.title,
       listingImage: listing.image,
@@ -219,18 +264,16 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
       serviceFee: quote.serviceFee,
       deposit: quote.deposit,
       total: quote.total,
-      customer: { name: name.trim(), email: email.trim(), phone: phone.replace(/\D/g, '') },
+      customer: {
+        name: name.trim(),
+        email: email.trim(),
+        phone: phone.replace(/\D/g, ''),
+        tower,
+        flat: flat.trim(),
+      },
       createdAt: new Date().toISOString(),
       status: 'confirmed',
-      mode: 'demo',
-    }
-
-    if (order && !order.orderId.startsWith('local-')) {
-      fetch('/api/confirm-order', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ orderId: order.orderId }),
-      }).catch(() => undefined)
+      mode: order?.mode ?? 'handover',
     }
 
     addBooking(newBooking)
@@ -271,8 +314,8 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
           <div className="checkout-grid">
             <div className="checkout-main">
               <div className="checkout-brandbar">
-                <span className="checkout-secure"><Lock size={13} /> Secure checkout</span>
-                <span className="checkout-powered">Payments by <strong>cashfree</strong></span>
+                <span className="checkout-secure"><Lock size={13} /> {SOCIETY_NAME} Booking</span>
+                <span className="checkout-powered">Pay at handover · <strong>UPI / Cash</strong></span>
               </div>
 
               {stage === 'details' && (
@@ -315,6 +358,25 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
                             placeholder="98765 43210"
                           />
                         </div>
+                      </label>
+                      <label className="field">
+                        <span>Tower ({SOCIETY_NAME})</span>
+                        <select value={tower} onChange={(event) => setTower(event.target.value)}>
+                          {SOCIETY_TOWERS.map((item) => (
+                            <option key={item} value={item}>
+                              {item}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="field">
+                        <span>Flat number</span>
+                        <input
+                          value={flat}
+                          onChange={(event) => setFlat(event.target.value)}
+                          placeholder="e.g. 1204"
+                          maxLength={16}
+                        />
                       </label>
                       <label className="field field-full">
                         <span>Email for the receipt</span>
@@ -362,8 +424,8 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
                     <p className="checkout-demo-note">
                       <Sparkles size={13} />
                       {offlineDemo
-                        ? 'Running in offline demo mode — no payment will be taken.'
-                        : 'Demo environment — Cashfree sandbox will not charge real money.'}
+                        ? 'Offline mode — booking saved on this device.'
+                        : `${SOCIETY_NAME} pilot — pay via UPI or cash when you pick up the item.`}
                     </p>
                   </form>
                 </>
@@ -375,13 +437,13 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
                     <ArrowLeft size={15} /> Back to details
                   </button>
                   <div className="payment-head">
-                    <span className="cashfree-wordmark">cashfree<span>payments</span></span>
-                    <span className="sandbox-pill">Sandbox</span>
+                    <span className="cashfree-wordmark">{SOCIETY_NAME}<span> pilot</span></span>
+                    <span className="sandbox-pill">Pay at pickup</span>
                   </div>
-                  <h2 id="checkout-title">Choose how to pay</h2>
+                  <h2 id="checkout-title">Confirm your society booking</h2>
                   <p className="checkout-lede">
-                    Paying <strong>{formatINR(order?.amount ?? quote.total)}</strong> for{' '}
-                    {listing.title}. This is a demo checkout — no money is charged.
+                    Total due at handover: <strong>{formatINR(order?.amount ?? quote.total)}</strong> for{' '}
+                    {listing.title}. Pay via UPI or cash when you meet in {listing.location}.
                   </p>
 
                   <div className="payment-methods">
@@ -390,41 +452,22 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
                       className={paymentMethod === 'upi' ? 'active' : ''}
                       onClick={() => setPaymentMethod('upi')}
                     >
-                      <Smartphone size={18} /> UPI
+                      <Smartphone size={18} /> UPI at pickup
                     </button>
                     <button
                       type="button"
                       className={paymentMethod === 'card' ? 'active' : ''}
                       onClick={() => setPaymentMethod('card')}
                     >
-                      <CreditCard size={18} /> Cards
+                      <CreditCard size={18} /> Cash at pickup
                     </button>
                   </div>
 
-                  {paymentMethod === 'upi' ? (
-                    <div className="upi-apps">
-                      <p className="payment-small-label">Pay with any UPI app</p>
-                      <div className="upi-app-grid">
-                        <button type="button"><i className="upi-icon upi-phonepe">P</i> PhonePe</button>
-                        <button type="button"><i className="upi-icon upi-gpay">G</i> Google Pay</button>
-                        <button type="button"><i className="upi-icon upi-paytm">P</i> Paytm</button>
-                      </div>
-                      <div className="upi-input">
-                        <span>yourname@upi</span>
-                        <button type="button">Verify</button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="card-preview">
-                      <span className="card-chip" />
-                      <span className="card-number">•••• •••• •••• 4242</span>
-                      <div><span>DEMO CARD</span><span>12/30</span></div>
-                    </div>
-                  )}
+                  {error && <p className="form-error" role="alert">{error}</p>}
 
                   <div className="payment-order-meta">
                     <span>Order <strong>{shortOrderId(order?.orderId ?? '')}</strong></span>
-                    <span>{formatDateRange(start, end)}</span>
+                    <span>{tower} · Flat {flat} · {formatDateRange(start, end)}</span>
                   </div>
 
                   <button
@@ -434,13 +477,13 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
                     disabled={paying}
                   >
                     {paying ? (
-                      <><LoaderCircle size={18} className="spin" /> Processing payment…</>
+                      <><LoaderCircle size={18} className="spin" /> Confirming booking…</>
                     ) : (
-                      <><Lock size={17} /> Pay {formatINR(order?.amount ?? quote.total)}</>
+                      <><Check size={17} /> Confirm booking ({formatINR(order?.amount ?? quote.total)} at pickup)</>
                     )}
                   </button>
                   <p className="checkout-demo-note">
-                    <ShieldCheck size={13} /> Demo gateway · no card details are collected or stored
+                    <ShieldCheck size={13} /> No online charge now · dates will be reserved for you immediately
                   </p>
                 </div>
               )}
@@ -597,12 +640,19 @@ function SuccessPanel({
 
       <div className="success-actions">
         <a
-          href={bookingWhatsappLink(listing, start, end)}
+          href={bookingWhatsappLink(
+            listing,
+            start,
+            end,
+            booking.customer.tower && booking.customer.flat
+              ? `${booking.customer.tower}, Flat ${booking.customer.flat}`
+              : undefined,
+          )}
           target="_blank"
           rel="noreferrer"
           className="button button-whatsapp"
         >
-          <MessageCircle size={17} /> Message host on WhatsApp
+          <MessageCircle size={17} /> Coordinate pickup on WhatsApp
         </a>
         <a
           className="button button-outline"

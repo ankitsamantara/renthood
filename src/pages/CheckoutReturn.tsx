@@ -12,10 +12,12 @@ import {
 } from 'lucide-react'
 import type { Booking } from '../types'
 import { formatDateRange, formatINR } from '../lib'
+import { useApp } from '../store'
 
 type Status = 'loading' | 'paid' | 'failed' | 'pending' | 'error'
 
 export function CheckoutReturn() {
+  const { addBooking } = useApp()
   const [params] = useSearchParams()
   const orderId = params.get('order_id') || params.get('orderId') || ''
   const [status, setStatus] = useState<Status>('loading')
@@ -39,7 +41,12 @@ export function CheckoutReturn() {
         if (cancelled) return
         if (data.status === 'PAID') {
           setStatus('paid')
-          setBooking(data.booking || null)
+          if (data.booking) {
+            setBooking(data.booking)
+            addBooking(data.booking)
+          } else {
+            setBooking(null)
+          }
         } else if (data.status === 'ACTIVE' || data.status === 'CREATED') {
           setStatus('pending')
         } else {
@@ -54,7 +61,7 @@ export function CheckoutReturn() {
     return () => {
       cancelled = true
     }
-  }, [orderId])
+  }, [orderId, addBooking])
 
   return (
     <main id="main" className="page-shell return-page">

@@ -30,6 +30,7 @@ import {
   inquiryWhatsappLink,
   isValidDateRange,
   quoteFor,
+  SOCIETY_NAME,
   toISODate,
 } from '../lib'
 
@@ -134,7 +135,7 @@ export function ListingDetail() {
                 <Star size={14} fill="currentColor" /> {listing.rating.toFixed(1)}
                 <em>({listing.reviewCount} reviews)</em>
               </span>
-              <span><MapPin size={14} /> {listing.location} · {listing.distanceKm > 0 ? `${listing.distanceKm} km away` : 'Your area'}</span>
+              <span><MapPin size={14} /> {SOCIETY_NAME} · {listing.location}</span>
               <span><BadgeCheck size={14} /> {listing.condition}</span>
             </div>
           </div>
@@ -363,7 +364,7 @@ export function ListingDetail() {
               </a>
 
               <p className="booking-note">
-                <Lock size={13} /> Secure payment via Cashfree. You won't be charged until the next step.
+                <Lock size={13} /> Pay via UPI or cash at handover in {SOCIETY_NAME} (no online charge now).
               </p>
               <p className="booking-cancel">
                 <CalendarDays size={13} /> Free cancellation up to 48 hours before pickup

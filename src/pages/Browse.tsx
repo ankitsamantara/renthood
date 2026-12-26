@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -14,7 +14,7 @@ import {
 import { ListingCard } from '../components/ListingCard'
 import { CategoryIcon } from '../components/CategoryIcon'
 import { useApp } from '../store'
-import { categories, categoryBySlug, formatINR } from '../lib'
+import { categories, categoryBySlug, formatINR, SOCIETY_NAME, SOCIETY_TOWERS } from '../lib'
 import type { CategorySlug } from '../types'
 
 type SortOption = 'recommended' | 'price-low' | 'price-high' | 'rating'
@@ -31,16 +31,20 @@ export function Browse() {
   )
   const [selectedArea, setSelectedArea] = useState(locationParam)
   const [query, setQuery] = useState(initialQuery)
-  const [maxPrice, setMaxPrice] = useState(400)
-  const [maxDistance, setMaxDistance] = useState(0)
+  const [maxPrice, setMaxPrice] = useState(1000)
   const [availableToday, setAvailableToday] = useState(false)
   const [sort, setSort] = useState<SortOption>('recommended')
   const [filtersOpen, setFiltersOpen] = useState(false)
 
-  const areas = useMemo(
-    () => [...new Set(listings.map((listing) => listing.location))].sort(),
-    [listings],
-  )
+  useEffect(() => {
+    setSelectedCategory(categoryParam && categoryBySlug[categoryParam] ? categoryParam : 'all')
+    setSelectedArea(locationParam)
+  }, [categoryParam, locationParam])
+
+  const areas = useMemo(() => {
+    const merged = new Set<string>([...SOCIETY_TOWERS, ...listings.map((listing) => listing.location)])
+    return [...merged]
+  }, [listings])
 
   const filtered = useMemo(() => {
     const search = query.trim().toLowerCase()
@@ -48,7 +52,6 @@ export function Browse() {
       if (selectedCategory !== 'all' && listing.category !== selectedCategory) return false
       if (selectedArea && listing.location !== selectedArea) return false
       if (listing.pricePerDay > maxPrice) return false
-      if (maxDistance > 0 && listing.distanceKm > maxDistance) return false
       if (availableToday && !listing.availableToday) return false
       if (search) {
         const haystack = `${listing.title} ${listing.subtitle} ${listing.location} ${categoryBySlug[listing.category].name}`.toLowerCase()
@@ -63,12 +66,11 @@ export function Browse() {
       if (sort === 'rating') return b.rating - a.rating
       return Number(b.availableToday) - Number(a.availableToday) || b.rating - a.rating
     })
-  }, [listings, selectedCategory, selectedArea, maxPrice, maxDistance, availableToday, query, sort])
+  }, [listings, selectedCategory, selectedArea, maxPrice, availableToday, query, sort])
 
   const activeFilterCount =
     Number(selectedArea !== '') +
-    Number(maxPrice < 400) +
-    Number(maxDistance > 0) +
+    Number(maxPrice < 1000) +
     Number(availableToday)
 
   function chooseCategory(category: 'all' | CategorySlug) {
@@ -83,8 +85,7 @@ export function Browse() {
     setSelectedCategory('all')
     setSelectedArea('')
     setQuery('')
-    setMaxPrice(400)
-    setMaxDistance(0)
+    setMaxPrice(1000)
     setAvailableToday(false)
     setSort('recommended')
     setParams({}, { replace: true })
@@ -101,17 +102,17 @@ export function Browse() {
 
         <div className="browse-head">
           <div>
-            <span className="eyebrow">The local library</span>
-            <h1>{activeCategory ? activeCategory.name : 'Things worth borrowing.'}</h1>
+            <span className="eyebrow">{SOCIETY_NAME} library</span>
+            <h1>{activeCategory ? activeCategory.name : `Rent inside ${SOCIETY_NAME}.`}</h1>
             <p>
               {activeCategory
                 ? activeCategory.description
-                : 'Only three categories, all quality-checked. Pick one up from a neighbour, use it well, bring it back.'}
+                : 'Curated toys, board games and DIY tools shared across Towers A–E. Pick up from a neighbour, return when done.'}
             </p>
           </div>
           <div className="browse-head-mark">
             <Compass size={28} />
-            <span>{listings.length} rentals<br />nearby</span>
+            <span>{listings.length} rentals<br />in Towers A–E</span>
           </div>
         </div>
 
@@ -217,7 +218,7 @@ export function Browse() {
 
             <div className="filter-block">
               <div className="filter-title">
-                <span>Pickup area</span>
+                <span>Pickup tower</span>
               </div>
               <div className="filter-area-list">
                 <button
@@ -225,7 +226,7 @@ export function Browse() {
                   className={selectedArea === '' ? 'active' : ''}
                   onClick={() => setSelectedArea('')}
                 >
-                  Anywhere in Bengaluru
+                  All Towers (A–E)
                 </button>
                 {areas.map((area) => (
                   <button
@@ -248,32 +249,14 @@ export function Browse() {
               <input
                 type="range"
                 min="99"
-                max="400"
-                step="10"
+                max="1000"
+                step="50"
                 value={maxPrice}
                 onChange={(event) => setMaxPrice(Number(event.target.value))}
                 className="filter-range"
                 aria-label="Maximum price per day"
               />
-              <div className="range-labels"><span>₹99</span><span>₹400+</span></div>
-            </div>
-
-            <div className="filter-block">
-              <div className="filter-title">
-                <span>Distance</span>
-                <strong>{maxDistance === 0 ? 'Any' : `${maxDistance} km`}</strong>
-              </div>
-              <input
-                type="range"
-                min="0"
-                max="5"
-                step="0.5"
-                value={maxDistance}
-                onChange={(event) => setMaxDistance(Number(event.target.value))}
-                className="filter-range"
-                aria-label="Maximum distance"
-              />
-              <div className="range-labels"><span>Any</span><span>5 km</span></div>
+              <div className="range-labels"><span>₹99</span><span>₹1,000+</span></div>
             </div>
 
             <label className="filter-check">
@@ -298,7 +281,7 @@ export function Browse() {
 
           <div className="browse-results">
             <div className="results-meta">
-              <p><strong>{filtered.length}</strong> {filtered.length === 1 ? 'find' : 'finds'} nearby</p>
+              <p><strong>{filtered.length}</strong> {filtered.length === 1 ? 'item' : 'items'} in {SOCIETY_NAME}</p>
               {selectedArea && (
                 <button type="button" className="active-pill" onClick={() => setSelectedArea('')}>
                   {selectedArea} <X size={12} />

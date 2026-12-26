@@ -49,6 +49,8 @@ export interface Customer {
   name: string
   email: string
   phone: string
+  tower?: string
+  flat?: string
 }
 
 export interface Quote {
@@ -76,7 +78,7 @@ export interface Booking {
   customer: Customer
   createdAt: string
   status: 'confirmed' | 'completed'
-  mode: 'demo' | 'cashfree'
+  mode: 'handover' | 'demo' | 'cashfree'
 }
 
 export interface ListingDraft {
@@ -92,7 +94,7 @@ export interface ListingDraft {
 }
 
 export interface OrderResponse {
-  mode: 'demo' | 'cashfree'
+  mode: 'handover' | 'demo' | 'cashfree'
   orderId: string
   amount: number
   paymentSessionId?: string

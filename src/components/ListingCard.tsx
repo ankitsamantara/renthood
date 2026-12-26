@@ -29,7 +29,7 @@ export function ListingCard({ listing, compact = false }: { listing: Listing; co
           <Heart size={17} fill={saved ? 'currentColor' : 'none'} />
         </button>
         <span className="listing-distance">
-          <MapPin size={12} /> {listing.distanceKm > 0 ? `${listing.distanceKm} km` : listing.location}
+          <MapPin size={12} /> {listing.location}
         </span>
       </div>
 
