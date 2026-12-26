@@ -1,4 +1,4 @@
-export type CategorySlug = 'kids-toys' | 'board-games' | 'diy-tools'
+export type CategorySlug = 'kids-toys' | 'board-games' | 'diy-tools' | 'other'
 
 export interface Society {
   slug: string
@@ -14,6 +14,8 @@ export interface Society {
 export interface Owner {
   name: string
   initials: string
+  phone?: string
+  flat?: string
   since: string
   responseTime: string
   superhost: boolean
@@ -54,7 +56,7 @@ export interface Category {
   startingAt: number
   count: number
   accent: 'butter' | 'coral' | 'mint'
-  icon: 'toy' | 'dice' | 'hammer'
+  icon: 'toy' | 'dice' | 'hammer' | 'package'
 }
 
 export interface Customer {
@@ -105,6 +107,9 @@ export interface ListingDraft {
   description: string
   image: string
   availableToday?: boolean
+  ownerName?: string
+  ownerPhone?: string
+  ownerFlat?: string
 }
 
 export interface OrderResponse {

@@ -286,6 +286,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     async (draft: ListingDraft) => {
       const targetSocietyId = draft.societyId || activeSociety.slug
       const targetSociety = societyBySlug[targetSocietyId] ?? activeSociety
+      const hostName = draft.ownerName?.trim() || currentUser.name
+      const hostPhone = draft.ownerPhone?.replace(/\D/g, '') || ''
+      const hostFlat = draft.ownerFlat?.trim() || ''
+      const hostInitials =
+        hostName
+          .split(/\s+/)
+          .map((part) => part[0])
+          .slice(0, 2)
+          .join('')
+          .toUpperCase() || currentUser.initials
       const localListing: Listing = {
         id: newId('user'),
         societyId: targetSociety.slug,
@@ -300,8 +310,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         rating: 5,
         reviewCount: 0,
         owner: {
-          name: currentUser.name,
-          initials: currentUser.initials,
+          name: hostName,
+          initials: hostInitials,
+          phone: hostPhone || undefined,
+          flat: hostFlat || undefined,
           since: '2026',
           responseTime: '~5 min',
           superhost: false,
@@ -311,7 +323,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         includes: 'See description',
         description: draft.description,
         features: [`${targetSociety.name} resident`, 'Same-society pickup', 'Flexible handover'],
-        handover: `Pickup from ${draft.location}, ${targetSociety.name}. Coordinate on WhatsApp after the booking.`,
+        handover: `Pickup from ${draft.location}${hostFlat ? `, Flat ${hostFlat}` : ''}, ${targetSociety.name}. Coordinate on WhatsApp after the booking.`,
         badge: 'Resident listing',
         availableToday: draft.availableToday ?? true,
         isUserListing: true,
@@ -324,7 +336,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const response = await fetch('/api/listings', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...draft, societyId: targetSociety.slug, owner: currentUser }),
+          body: JSON.stringify({
+            ...draft,
+            societyId: targetSociety.slug,
+            owner: {
+              name: hostName,
+              phone: hostPhone,
+              flat: hostFlat,
+            },
+          }),
         })
       const contentType = response.headers.get('content-type') || ''
       // On a static-only host, /api/* often returns index.html. Treat that as

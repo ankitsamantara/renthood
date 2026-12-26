@@ -26,24 +26,24 @@ import {
   categories,
   categoryBySlug,
   formatINR,
-  listingWhatsappLink,
   optimizeImage,
-  whatsappLink,
 } from '../lib'
 import type { CategorySlug, Listing, ListingDraft } from '../types'
 
-const conditions = ['Like new', 'Excellent', 'Very good', 'Good', 'Gently used']
+const conditions = ['Brand new', 'Like new', 'Excellent', 'Very good', 'Good', 'Gently used']
 
 const samplePhotos: Record<CategorySlug, string[]> = {
   'kids-toys': ['/images/kids-train.webp', '/images/kids-lego.webp', '/images/kids-car.webp', '/images/kids-play.webp'],
   'board-games': ['/images/board-catan.webp', '/images/board-chess.webp', '/images/board-night.webp'],
   'diy-tools': ['/images/diy-drill.webp', '/images/diy-hammerdrill.webp', '/images/diy-hammer.webp', '/images/diy-tools.webp'],
+  other: ['/images/hero.webp', '/images/diy-tools.webp', '/images/board-night.webp'],
 }
 
 const suggestedPrices: Record<CategorySlug, { price: number; deposit: number }> = {
   'kids-toys': { price: 199, deposit: 600 },
   'board-games': { price: 129, deposit: 400 },
   'diy-tools': { price: 249, deposit: 800 },
+  other: { price: 149, deposit: 500 },
 }
 
 export function ListItem() {
@@ -61,6 +61,9 @@ export function ListItem() {
   const [title, setTitle] = useState('')
   const [condition, setCondition] = useState('Very good')
   const [area, setArea] = useState(activeSociety.towers[0] || 'Tower A')
+  const [ownerName, setOwnerName] = useState(currentUser.name)
+  const [ownerPhone, setOwnerPhone] = useState('')
+  const [ownerFlat, setOwnerFlat] = useState('')
 
   useEffect(() => {
     setArea(activeSociety.towers[0] || activeSociety.pickupSpots[0] || 'Tower A')
@@ -102,8 +105,15 @@ export function ListItem() {
       rating: 5,
       reviewCount: 0,
       owner: {
-        name: currentUser.name,
-        initials: currentUser.initials,
+        name: ownerName.trim() || currentUser.name,
+        initials: (ownerName.trim() || currentUser.name)
+          .split(/\s+/)
+          .map((part) => part[0])
+          .slice(0, 2)
+          .join('')
+          .toUpperCase(),
+        phone: ownerPhone.replace(/\D/g, '') || undefined,
+        flat: ownerFlat.trim() || undefined,
         since: '2026',
         responseTime: '~5 min',
         superhost: false,
@@ -118,30 +128,18 @@ export function ListItem() {
       availableToday: availability,
       isUserListing: true,
     }),
-    [title, category, price, deposit, previewImage, area, currentUser, condition, description, selectedCategory, availability, activeSociety.slug],
+    [title, category, price, deposit, previewImage, area, currentUser, ownerName, ownerPhone, ownerFlat, condition, description, selectedCategory, availability, activeSociety.slug],
   )
 
   const canContinue =
     step === 1
       ? Boolean(category)
       : step === 2
-        ? title.trim().length >= 4 && description.trim().length >= 20
+        ? title.trim().length >= 4 &&
+          description.trim().length >= 20 &&
+          ownerName.trim().length >= 2 &&
+          ownerPhone.replace(/\D/g, '').length >= 10
         : terms && price > 0
-
-  const whatsappMessage = [
-    'Hi RentHood! I want to list an item.',
-    '',
-    `Item: ${title || 'Not decided yet'}`,
-    `Category: ${selectedCategory?.name ?? 'Not selected'}`,
-    `Price: ${formatINR(price)}/day`,
-    `Deposit: ${formatINR(deposit)}`,
-    `Pickup: ${area}`,
-    description ? `Description: ${description}` : '',
-    '',
-    'Can you help me get it live?',
-  ]
-    .filter(Boolean)
-    .join('\n')
 
   function chooseCategory(next: CategorySlug) {
     setCategory(next)
@@ -190,6 +188,9 @@ export function ListItem() {
         description: description.trim(),
         image: previewImage,
         availableToday: availability,
+        ownerName: ownerName.trim(),
+        ownerPhone: ownerPhone.replace(/\D/g, ''),
+        ownerFlat: ownerFlat.trim(),
       }
       const listing = await addListing(draft)
       trackEvent('list_item_published', {
@@ -241,14 +242,20 @@ export function ListItem() {
                 View your listing <ArrowUpRight size={17} />
               </Link>
               <Link to="/dashboard" className="button button-outline">Go to dashboard</Link>
-              <a
-                href={listingWhatsappLink(published)}
-                target="_blank"
-                rel="noreferrer"
-                className="button button-whatsapp"
+              <button
+                type="button"
+                className="button button-ghost"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(`${window.location.origin}/item/${published.id}`)
+                    notify('Listing link copied — share it in your society group!', 'info')
+                  } catch {
+                    notify('Open your listing to copy its link', 'info')
+                  }
+                }}
               >
-                <MessageCircle size={17} /> Share on WhatsApp
-              </a>
+                Copy listing link
+              </button>
             </div>
             <div className="publish-success-tips">
               <strong>Three things that help it get booked</strong>
@@ -305,7 +312,7 @@ export function ListItem() {
                 <div className="form-step-head">
                   <span className="step-kicker">Step 1 of 3</span>
                   <h2>What are you listing?</h2>
-                  <p>We keep RentHood to three categories so every listing gets the attention it deserves.</p>
+                  <p>Pick a category — or choose Other Essentials for anything else neighbours can borrow.</p>
                 </div>
 
                 <div className="category-choice-grid">
@@ -331,7 +338,7 @@ export function ListItem() {
 
                 <div className="form-note">
                   <Info size={16} />
-                  <p><strong>Why only three?</strong> Toys, games and small tools are easy to hand over, simple to check and genuinely useful to share. Fewer categories, better rentals.</p>
+                  <p><strong>Easy to hand over:</strong> Toys, games, DIY tools and everyday essentials (kitchen appliances, party speakers, travel gear) work best for quick neighbourly handovers.</p>
                 </div>
               </div>
             )}
@@ -350,10 +357,40 @@ export function ListItem() {
                     <input
                       value={title}
                       onChange={(event) => setTitle(event.target.value)}
-                      placeholder={category === 'diy-tools' ? 'e.g. Bosch cordless drill + bits' : category === 'board-games' ? 'e.g. Catan family edition' : 'e.g. Wooden train set'}
+                      placeholder={
+                        category === 'diy-tools'
+                          ? 'e.g. Bosch cordless drill + bits'
+                          : category === 'board-games'
+                            ? 'e.g. Catan family edition'
+                            : category === 'other'
+                              ? 'e.g. JBL party speaker or air fryer'
+                              : 'e.g. Wooden train set'
+                      }
                       maxLength={70}
                     />
                     <em>{title.length}/70</em>
+                  </label>
+                  <label className="field">
+                    <span>Your name</span>
+                    <input
+                      value={ownerName}
+                      onChange={(event) => setOwnerName(event.target.value)}
+                      placeholder="Your name"
+                      maxLength={60}
+                    />
+                  </label>
+                  <label className="field">
+                    <span>Mobile number (for handover)</span>
+                    <div className="phone-field">
+                      <span>+91</span>
+                      <input
+                        value={ownerPhone}
+                        onChange={(event) => setOwnerPhone(event.target.value.replace(/[^\d\s]/g, ''))}
+                        inputMode="tel"
+                        placeholder="98765 43210"
+                        maxLength={14}
+                      />
+                    </div>
                   </label>
                   <label className="field">
                     <span>Condition</span>
@@ -366,6 +403,15 @@ export function ListItem() {
                     <select value={area} onChange={(event) => setArea(event.target.value)}>
                       {areas.map((item) => <option key={item}>{item}</option>)}
                     </select>
+                  </label>
+                  <label className="field field-full">
+                    <span>Flat number (optional)</span>
+                    <input
+                      value={ownerFlat}
+                      onChange={(event) => setOwnerFlat(event.target.value)}
+                      placeholder="e.g. 1204 (helps neighbours coordinate pickup)"
+                      maxLength={16}
+                    />
                   </label>
                   <label className="field field-full">
                     <span>Description</span>
@@ -529,14 +575,6 @@ export function ListItem() {
                   >
                     {publishing ? <><LoaderCircle size={18} className="spin" /> Publishing…</> : <>Publish listing <ArrowUpRight size={18} /></>}
                   </button>
-                  <a
-                    href={whatsappLink(whatsappMessage)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="button button-whatsapp button-lg"
-                  >
-                    <MessageCircle size={18} /> List via WhatsApp
-                  </a>
                 </div>
                 {error && <p className="form-error" role="alert">{error}</p>}
                 <p className="publish-fineprint">
@@ -577,19 +615,11 @@ export function ListItem() {
 
             <div className="list-help-card">
               <span className="list-help-icon"><MessageCircle size={20} /></span>
-              <h3>Rather just chat?</h3>
+              <h3>Direct neighbour handover</h3>
               <p>
-                Send us a photo and a price on WhatsApp. We'll help you write the
-                listing and get it online.
+                Publish directly here in under 2 minutes. When a neighbour books, they
+                reach you directly on the mobile number you entered to sort out pickup.
               </p>
-              <a
-                href={whatsappLink(whatsappMessage)}
-                target="_blank"
-                rel="noreferrer"
-                className="text-link"
-              >
-                List via WhatsApp <ArrowUpRight size={14} />
-              </a>
             </div>
 
             <div className="list-trust">

@@ -285,7 +285,7 @@ app.post('/api/listings', async (req, res, next) => {
     }
     const category = cleanString(body.category, 40)
     if (!categorySlugs.has(category)) {
-      res.status(400).json({ error: 'Choose one of the three supported categories.' })
+      res.status(400).json({ error: 'Choose one of the supported categories.' })
       return
     }
     const title = cleanString(body.title, 80)
@@ -309,6 +309,12 @@ app.post('/api/listings', async (req, res, next) => {
       return
     }
     const ownerName = cleanString(body.owner?.name, 60) || 'RentHood host'
+    const ownerPhone = cleanString(body.owner?.phone, 20).replace(/\D/g, '')
+    const ownerFlat = cleanString(body.owner?.flat, 20)
+    if (ownerPhone && ownerPhone.length < 10) {
+      res.status(400).json({ error: 'Enter a valid 10-digit mobile number.' })
+      return
+    }
     const pickupSpot = cleanString(body.location, 80) || society.towers[0]
     const listing = {
       id: `user_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
@@ -331,6 +337,8 @@ app.post('/api/listings', async (req, res, next) => {
           .slice(0, 2)
           .join('')
           .toUpperCase(),
+        phone: ownerPhone || undefined,
+        flat: ownerFlat || undefined,
         since: '2026',
         responseTime: '~5 min',
         superhost: false,
@@ -340,7 +348,7 @@ app.post('/api/listings', async (req, res, next) => {
       includes: cleanString(body.includes, 120) || 'See description',
       description,
       features: [`${society.name} resident`, 'Same-society pickup', 'Flexible handover'],
-      handover: `Pickup from ${pickupSpot}, ${society.name}. Coordinate on WhatsApp after booking.`,
+      handover: `Pickup from ${pickupSpot}${ownerFlat ? `, Flat ${ownerFlat}` : ''}, ${society.name}. Coordinate on WhatsApp after booking.`,
       badge: 'Resident listing',
       availableToday: body.availableToday !== false,
       isUserListing: true,

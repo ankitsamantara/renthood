@@ -123,22 +123,31 @@ export function quoteFor(listing: Listing, start: string, end: string): Quote {
   return { days, subtotal, serviceFee, deposit, total, ownerEarnings }
 }
 
-export function whatsappLink(message: string) {
-  return `https://wa.me/${DEMO_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
+function formatWhatsappNumber(raw?: string) {
+  const digits = (raw || '').replace(/\D/g, '')
+  if (!digits) return DEMO_WHATSAPP_NUMBER
+  if (digits.length === 10) return `91${digits}`
+  return digits
+}
+
+export function whatsappLink(message: string, phone?: string) {
+  return `https://wa.me/${formatWhatsappNumber(phone)}?text=${encodeURIComponent(message)}`
 }
 
 export function listingWhatsappLink(listing: Listing, societyName?: string) {
   const category = categoryBySlug[listing.category]?.name ?? listing.category
   const society = societyName || societyBySlug[listing.societyId]?.name || 'my society'
   return whatsappLink(
-    `Hi RentHood (${society})! I'd like to list my item for society residents.\n\nItem: ${listing.title}\nCategory: ${category}\nRent: ${formatINR(listing.pricePerDay)}/day\nDeposit: ${formatINR(listing.deposit)}\nPickup: ${listing.location}\n\nCan you help me get it live?`,
+    `Check out "${listing.title}" (${category}) available to rent in ${society} on RentHood — ${formatINR(listing.pricePerDay)}/day (pickup: ${listing.location}).`,
+    listing.owner.phone,
   )
 }
 
 export function inquiryWhatsappLink(listing: Listing, start: string, end: string, societyName?: string) {
   const society = societyName || societyBySlug[listing.societyId]?.name || 'my society'
   return whatsappLink(
-    `Hi RentHood (${society})! I have a question about "${listing.title}" (${formatINR(listing.pricePerDay)}/day) in ${listing.location}.\n\nDates: ${formatDateRange(start, end)}\n\nIs it available?`,
+    `Hi ${listing.owner.name}! I have a question about "${listing.title}" (${formatINR(listing.pricePerDay)}/day) in ${listing.location}, ${society}.\n\nDates: ${formatDateRange(start, end)}\n\nIs it available?`,
+    listing.owner.phone,
   )
 }
 
@@ -153,6 +162,7 @@ export function bookingWhatsappLink(
   const flatLine = flatInfo ? `\nMy flat: ${flatInfo}` : ''
   return whatsappLink(
     `Hi ${listing.owner.name}! I just booked "${listing.title}" on RentHood (${society}).\n\nDates: ${formatDateRange(start, end)}\nPickup: ${listing.location}${flatLine}\n\nCan we coordinate handover?`,
+    listing.owner.phone,
   )
 }
 
