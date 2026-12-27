@@ -65,7 +65,7 @@ export function ListItem() {
   const [area, setArea] = useState(listingSociety.towers[0] || 'Tower A')
   const [ownerName, setOwnerName] = useState(accountUser?.name || '')
   const [ownerPhone, setOwnerPhone] = useState(accountUser?.phone || '')
-  const [ownerFlat, setOwnerFlat] = useState(accountUser?.flat || '')
+  const ownerFlat = accountUser?.flat || ''
 
   useEffect(() => {
     setArea(listingSociety.towers[0] || listingSociety.pickupSpots[0] || 'Tower A')
@@ -449,23 +449,37 @@ export function ListItem() {
                 <div className="listing-type-toggle" role="radiogroup" aria-label="Listing type">
                   <button
                     type="button"
+                    role="radio"
+                    aria-checked={listingType === 'rent'}
                     className={listingType === 'rent' ? 'active' : ''}
                     onClick={() => setListingType('rent')}
                   >
-                    <strong>Rent out</strong>
-                    <span>Earn prefixed daily rent based on condition</span>
+                    <i className="listing-type-radio" aria-hidden="true" />
+                    <div>
+                      <strong>Rent out</strong>
+                      <span>Earn daily rent based on value &amp; condition</span>
+                    </div>
                   </button>
                   <button
                     type="button"
+                    role="radio"
+                    aria-checked={listingType === 'donate'}
                     className={listingType === 'donate' ? 'active' : ''}
                     onClick={() => {
                       setListingType('donate')
                       if (!category) setCategory('other')
                     }}
                   >
-                    <strong>Donate for free (₹0)</strong>
-                    <span>Books, clothes, toys · Admin validated before going live</span>
+                    <i className="listing-type-radio" aria-hidden="true" />
+                    <div>
+                      <strong>Donate for free (₹0)</strong>
+                      <span>Books, clothes, toys · Admin validated</span>
+                    </div>
                   </button>
+                </div>
+
+                <div className="listing-step-divider">
+                  <span>Choose a category</span>
                 </div>
 
                 <div className="category-choice-grid">
@@ -708,15 +722,6 @@ export function ListItem() {
                     <select value={area} onChange={(event) => setArea(event.target.value)}>
                       {areas.map((item) => <option key={item}>{item}</option>)}
                     </select>
-                  </label>
-                  <label className="field field-full">
-                    <span>Flat number (optional)</span>
-                    <input
-                      value={ownerFlat}
-                      onChange={(event) => setOwnerFlat(event.target.value)}
-                      placeholder="e.g. 1204"
-                      maxLength={16}
-                    />
                   </label>
                 </div>
 
