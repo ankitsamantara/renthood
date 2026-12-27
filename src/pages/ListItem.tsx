@@ -8,6 +8,7 @@ import {
   Check,
   CircleCheck,
   Info,
+  Link2,
   LoaderCircle,
   MessageCircle,
   ShieldCheck,
@@ -68,7 +69,11 @@ export function ListItem() {
   useEffect(() => {
     setArea(listingSociety.towers[0] || listingSociety.pickupSpots[0] || 'Tower A')
   }, [listingSociety.slug, listingSociety.towers, listingSociety.pickupSpots])
+  const [includes, setIncludes] = useState('')
   const [description, setDescription] = useState('')
+  const [productUrl, setProductUrl] = useState('')
+  const [fetchingLink, setFetchingLink] = useState(false)
+  const [linkNote, setLinkNote] = useState('')
   const [image, setImage] = useState('')
   const initialRate = prefixedRateFor(validInitialCategory ?? 'kids-toys', 'Very good')
   const [price, setPrice] = useState(initialRate.price)
@@ -129,7 +134,7 @@ export function ListItem() {
       },
       condition,
       useCase: 'Your item',
-      includes: 'You decide',
+      includes: includes.trim() || 'You decide',
       description: description || 'Your description will appear here.',
       features: ['Locally owned', 'Handover nearby', 'Flexible dates'],
       handover: `Pickup from ${area}.`,
@@ -137,7 +142,7 @@ export function ListItem() {
       availableToday: availability,
       isUserListing: true,
     }),
-    [title, listingType, category, price, deposit, previewImage, area, currentUser, ownerName, ownerPhone, ownerFlat, condition, description, selectedCategory, availability, listingSociety.slug],
+    [title, listingType, category, price, deposit, previewImage, area, currentUser, ownerName, ownerPhone, ownerFlat, condition, includes, description, selectedCategory, availability, listingSociety.slug],
   )
 
   const phoneValid = isValidIndianMobile(ownerPhone)
@@ -186,6 +191,45 @@ export function ListItem() {
     }
   }
 
+  async function fetchFromProductLink() {
+    const trimmed = productUrl.trim()
+    if (!trimmed || fetchingLink) return
+    setFetchingLink(true)
+    setLinkNote('')
+    setError('')
+    try {
+      const response = await fetch('/api/fetch-product-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: trimmed }),
+      })
+      const data = (await response.json().catch(() => ({}))) as {
+        title?: string
+        description?: string
+        includes?: string
+        image?: string
+        note?: string
+        error?: string
+      }
+      if (!response.ok) {
+        setLinkNote(data.error || 'Could not read that link. You can enter the details manually below.')
+        return
+      }
+      if (data.title) setTitle(data.title.slice(0, 70))
+      if (data.description) setDescription(data.description.slice(0, 500))
+      if (data.includes) setIncludes(data.includes.slice(0, 120))
+      if (data.image) {
+        setImage(data.image)
+        setUploadedName('Fetched from product link')
+      }
+      setLinkNote(data.note || 'Details filled! Review or edit any field below.')
+    } catch {
+      setLinkNote('Could not fetch from that link right now. You can add the details manually below.')
+    } finally {
+      setFetchingLink(false)
+    }
+  }
+
   async function publish() {
     if (!category || !terms) return
     setPublishing(true)
@@ -200,6 +244,7 @@ export function ListItem() {
         deposit: listingType === 'donate' ? 0 : deposit,
         location: area,
         condition,
+        includes: includes.trim() || undefined,
         description: description.trim(),
         image: previewImage,
         availableToday: availability,
@@ -447,7 +492,41 @@ export function ListItem() {
                 <div className="form-step-head">
                   <span className="step-kicker">Step 2 of 3</span>
                   <h2>Tell neighbours about it.</h2>
-                  <p>A clear description and one good photo are all it takes.</p>
+                  <p>Paste an Amazon or Flipkart link to auto-fill, or enter the details manually.</p>
+                </div>
+
+                <div className="link-import-card">
+                  <div className="link-import-head">
+                    <span><Link2 size={15} /> Quick fill from Amazon or Flipkart (optional)</span>
+                    <small>Auto-fills title, description, what&apos;s included &amp; photo if available</small>
+                  </div>
+                  <div className="link-import-row">
+                    <input
+                      type="url"
+                      value={productUrl}
+                      onChange={(event) => setProductUrl(event.target.value)}
+                      placeholder="https://www.amazon.in/... or https://www.flipkart.com/..."
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') {
+                          event.preventDefault()
+                          fetchFromProductLink()
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="button button-primary"
+                      onClick={fetchFromProductLink}
+                      disabled={!productUrl.trim() || fetchingLink}
+                    >
+                      {fetchingLink ? (
+                        <><LoaderCircle size={15} className="spin" /> Fetching…</>
+                      ) : (
+                        <><Sparkles size={15} /> Auto-fill</>
+                      )}
+                    </button>
+                  </div>
+                  {linkNote && <p className="link-import-note">{linkNote}</p>}
                 </div>
 
                 <div className="form-grid">
@@ -533,6 +612,15 @@ export function ListItem() {
                       onChange={(event) => setOwnerFlat(event.target.value)}
                       placeholder="e.g. 1204"
                       maxLength={16}
+                    />
+                  </label>
+                  <label className="field field-full">
+                    <span>What&apos;s included (optional)</span>
+                    <input
+                      value={includes}
+                      onChange={(event) => setIncludes(event.target.value)}
+                      placeholder="e.g. Complete box with 42 pieces, carry bag & instruction manual"
+                      maxLength={120}
                     />
                   </label>
                   <label className="field field-full">

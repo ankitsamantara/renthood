@@ -124,6 +124,7 @@ export interface ListingDraft {
   deposit: number
   location: string
   condition: string
+  includes?: string
   description: string
   image: string
   availableToday?: boolean

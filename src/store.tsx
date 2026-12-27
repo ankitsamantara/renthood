@@ -492,7 +492,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         },
         condition: draft.condition,
         useCase: isDonation ? 'Free community giveaway' : 'New listing',
-        includes: 'See description',
+        includes: draft.includes?.trim() || 'See description',
         description: draft.description,
         features: isDonation
           ? ['Free donation', `${targetSociety.name} resident`, 'Admin validated']
