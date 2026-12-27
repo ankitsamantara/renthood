@@ -5,9 +5,11 @@ import {
   BadgeCheck,
   CircleCheck,
   HeartHandshake,
+  IndianRupee,
   Lock,
   MapPin,
   MessageCircle,
+  Package,
   ShieldCheck,
   Sparkles,
   Star,
@@ -33,9 +35,16 @@ export function Home() {
               <h1 className="fade-up">
                 Good things, <em>shared</em> in your neighbourhood.
               </h1>
-              <p className="hero-lede fade-up delay-1">
-                Borrow everyday items from neighbours at minimal cost, or lend what's sitting idle and earn.
-              </p>
+              <ul className="hero-lede-list fade-up delay-1">
+                <li>
+                  <Package size={16} />
+                  <span>Borrow everyday items from neighbours at minimal cost</span>
+                </li>
+                <li>
+                  <IndianRupee size={16} />
+                  <span>Lend what's sitting idle and earn</span>
+                </li>
+              </ul>
 
               <div className="hero-search-inline fade-up delay-2">
                 <SearchBar />
