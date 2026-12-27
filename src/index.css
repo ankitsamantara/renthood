@@ -1366,8 +1366,14 @@ h2 em {
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(to bottom, rgba(18, 32, 23, 0.3), rgba(18, 32, 23, 0.16) 34%, rgba(18, 32, 23, 0.86) 100%),
-    linear-gradient(135deg, rgba(18, 32, 23, 0.24), transparent 55%);
+    linear-gradient(
+      to bottom,
+      rgba(15, 28, 20, 0.44) 0%,
+      rgba(15, 28, 20, 0.28) 32%,
+      rgba(15, 28, 20, 0.72) 62%,
+      rgba(15, 28, 20, 0.94) 100%
+    ),
+    linear-gradient(135deg, rgba(15, 28, 20, 0.34), transparent 55%);
 }
 
 .category-top {
@@ -1406,14 +1412,16 @@ h2 em {
 .category-content h3 {
   font-size: clamp(22px, 2.1vw, 30px);
   font-weight: 500;
+  text-shadow: 0 2px 12px rgba(10, 20, 14, 0.45);
 }
 
 .category-content > p {
   max-width: 280px;
   margin-top: 6px;
-  color: rgba(247, 242, 231, 0.76);
+  color: rgba(247, 242, 231, 0.9);
   font-size: 12px;
   line-height: 1.5;
+  text-shadow: 0 1px 8px rgba(10, 20, 14, 0.45);
 }
 
 .category-foot {
