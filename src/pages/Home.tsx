@@ -22,11 +22,8 @@ import { useApp } from '../store'
 import { categories, formatINR, whatsappLink } from '../lib'
 
 export function Home() {
-  const { listings, activeSociety, nearbySocieties, exchangeRadiusKm } = useApp()
+  const { listings, activeSociety, exchangeRadiusKm } = useApp()
   const featured = listings.slice(0, 12)
-  const partnerNames = nearbySocieties
-    .filter((society) => society.slug !== activeSociety.slug)
-    .map((society) => society.name)
 
   return (
     <>
@@ -39,8 +36,7 @@ export function Home() {
                 Good things, <em>shared</em> in your society.
               </h1>
               <p className="hero-lede fade-up delay-1">
-                Borrow toys, board games & DIY tools from neighbours within {exchangeRadiusKm} km
-                {partnerNames.length > 0 ? ` (${activeSociety.name}, ${partnerNames.slice(0, 2).join(', ')} & more)` : ''} — no strangers, no shipping.
+                Borrow everyday items from neighbours at minimal cost, or lend what's sitting idle and earn.
               </p>
 
               <div className="hero-search-inline fade-up delay-2">
