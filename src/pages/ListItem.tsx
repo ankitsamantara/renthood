@@ -201,7 +201,7 @@ export function ListItem() {
       const response = await fetch('/api/fetch-product-link', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: trimmed }),
+        body: JSON.stringify({ url: trimmed, category: category || '' }),
       })
       const data = (await response.json().catch(() => ({}))) as {
         title?: string
@@ -497,15 +497,15 @@ export function ListItem() {
 
                 <div className="link-import-card">
                   <div className="link-import-head">
-                    <span><Link2 size={15} /> Quick fill from Amazon or Flipkart (optional)</span>
-                    <small>Auto-fills title, description, what&apos;s included &amp; photo if available</small>
+                    <span><Link2 size={15} /> Quick fill by item name or Amazon/Flipkart link (optional)</span>
+                    <small>Auto-fills title, description, what&apos;s included &amp; photo</small>
                   </div>
                   <div className="link-import-row">
                     <input
-                      type="url"
+                      type="text"
                       value={productUrl}
                       onChange={(event) => setProductUrl(event.target.value)}
-                      placeholder="https://www.amazon.in/... or https://www.flipkart.com/..."
+                      placeholder="e.g. Catan board game, Atomic Habits, or paste an Amazon / Flipkart link"
                       onKeyDown={(event) => {
                         if (event.key === 'Enter') {
                           event.preventDefault()
