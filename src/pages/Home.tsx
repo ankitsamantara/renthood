@@ -152,11 +152,7 @@ export function Home() {
         <section className="section how-section" id="how-it-works">
           <div className="container how-grid">
             <div className="how-copy">
-              <h2 className="eyebrow section-title-single">How it works</h2>
-              <p className="how-lede">
-                No stranger DMs. No cash guesswork. Just a clear booking, a secure
-                payment and a friendly handover nearby.
-              </p>
+              <h2 className="eyebrow section-title-single">For borrowers: Rent for a fraction</h2>
 
               <div className="step-list">
                 <div className="step-item">
