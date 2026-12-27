@@ -15,7 +15,6 @@ import {
   PackageCheck,
   Share2,
   ShieldCheck,
-  Sparkles,
   Star,
 } from 'lucide-react'
 import { CheckoutModal } from '../components/CheckoutModal'
@@ -190,7 +189,7 @@ export function ListingDetail() {
             <figure className="detail-image">
               <img src={listing.image} alt={listing.title} />
               {listing.badge && <figcaption>{listing.badge}</figcaption>}
-              <span className="detail-image-note"><Sparkles size={13} /> Checked & cleaned before pickup</span>
+              <span className="detail-image-note"><BadgeCheck size={13} /> Renthood verified</span>
             </figure>
 
             <div className="detail-highlights">
