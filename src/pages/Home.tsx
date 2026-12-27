@@ -76,7 +76,7 @@ export function Home() {
               </div>
 
               <div className="hero-float-pill hero-float-tr">
-                <ShieldCheck size={14} /> Lending secured with deposit
+                <ShieldCheck size={14} /> Deposit-protected rentals
               </div>
 
               <div className="hero-float-pill hero-float-bl">
