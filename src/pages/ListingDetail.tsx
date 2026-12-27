@@ -433,7 +433,7 @@ export function ListingDetail() {
                 </p>
               )}
               <p className="booking-cancel">
-                <CalendarDays size={13} /> Free cancellation up to 1 day before renting (00:00 hrs)
+                <CalendarDays size={15} /> Free cancellation up to 1 day before renting (upto 23:59 hrs)
               </p>
             </div>
 
