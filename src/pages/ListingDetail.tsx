@@ -41,7 +41,7 @@ const reviews = [
     name: 'Shruti',
     initials: 'SG',
     date: '2 weeks ago',
-    text: 'Exactly as described and spotless. The handover took two minutes and the owner was so helpful with a quick demo.',
+    text: 'Exactly as described and spotless. The handover took two minutes and the lender was so helpful with a quick demo.',
   },
   {
     name: 'Neil',
@@ -299,15 +299,15 @@ export function ListingDetail() {
             <section className="owner-card">
               <span className="avatar avatar-large">{listing.owner.initials}</span>
               <div className="owner-card-main">
-                <span>Hosted by</span>
+                <span>Lent by</span>
                 <h3>{listing.owner.name}</h3>
                 <p>
-                  {listing.owner.superhost ? 'Super host · ' : ''}
-                  Hosting since {listing.owner.since} · Replies {listing.owner.responseTime}
+                  {listing.owner.superhost ? 'Top lender · ' : ''}
+                  Lending since {listing.owner.since} · Replies {listing.owner.responseTime}
                 </p>
                 <div className="owner-badges">
                   <span><BadgeCheck size={13} /> ID verified</span>
-                  <span><Star size={13} /> {listing.rating.toFixed(1)} host rating</span>
+                  <span><Star size={13} /> {listing.rating.toFixed(1)} lender rating</span>
                   <span><MessageCircle size={13} /> WhatsApp handover</span>
                 </div>
               </div>

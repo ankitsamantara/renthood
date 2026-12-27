@@ -490,7 +490,7 @@ export function Dashboard() {
                     Payment confirmed — you&apos;re booked!
                   </strong>
                   <span style={{ fontSize: 13.5, color: 'var(--ink-soft)' }}>
-                    Next step: tap <strong>Chat with owner</strong> below to coordinate direct pickup on WhatsApp.
+                    Next step: tap <strong>Chat with lender</strong> below to coordinate direct pickup on WhatsApp.
                   </span>
                 </div>
               </div>

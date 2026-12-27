@@ -243,7 +243,7 @@ export function Home() {
         <section className="section earn-section" id="earn">
           <div className="container earn-shell">
             <div className="earn-copy">
-              <h2 className="eyebrow eyebrow-yellow section-title-single">For hosts · Earn from your shelf</h2>
+              <h2 className="eyebrow eyebrow-yellow section-title-single">For lenders · Earn from your shelf</h2>
               <p>
                 That drill you use twice a year? The board game everyone has already
                 played? List it once, set your own dates, and let the neighbourhood
@@ -262,7 +262,7 @@ export function Home() {
                 <p>
                   “I've rented my daughter's train set four times already.
                   It paid for her next birthday gift.”
-                  <strong>Meera, Indiranagar · Host since 2024</strong>
+                  <strong>Meera, Indiranagar · Lender since 2024</strong>
                 </p>
               </div>
             </div>
@@ -310,7 +310,7 @@ export function Home() {
         <section className="section testimonials-section">
           <div className="container">
             <div className="section-head">
-              <h2 className="eyebrow section-title-single">Loved by borrowers and hosts</h2>
+              <h2 className="eyebrow section-title-single">Loved by borrowers and lenders</h2>
             </div>
             <div className="testimonial-grid">
               <article className="testimonial testimonial-cream">
@@ -340,7 +340,7 @@ export function Home() {
                 </blockquote>
                 <div className="testimonial-author">
                   <span className="avatar avatar-green">KM</span>
-                  <p><strong>Kabir M.</strong><span>Host · Indiranagar</span></p>
+                  <p><strong>Kabir M.</strong><span>Lender · Indiranagar</span></p>
                 </div>
               </article>
               <article className="testimonial testimonial-mint">
@@ -391,7 +391,7 @@ export function Home() {
                 <summary>How does the deposit work?</summary>
                 <p>
                   You pay the refundable deposit along with your rent at checkout. It is
-                  held securely and returned to you after the host confirms the item is
+                  held securely and returned to you after the lender confirms the item is
                   back in the same condition. Any issue is handled by our support team.
                 </p>
               </details>

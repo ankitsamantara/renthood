@@ -248,7 +248,7 @@ export function societyBroadcastMessage(listing: Listing, societyName: string, u
   const contactPhone = formatIndianMobile(listing.owner.phone)
   const contactLine = contactPhone
     ? `- Contact: ${listing.owner.name} (${contactPhone})`
-    : `- Host: ${listing.owner.name}`
+    : `- Lender: ${listing.owner.name}`
   const descSnippet = listing.description
     ? listing.description.trim().slice(0, 140) + (listing.description.trim().length > 140 ? '...' : '')
     : ''

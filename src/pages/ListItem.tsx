@@ -361,7 +361,7 @@ export function ListItem() {
 
         <div className="list-head">
           <div>
-            <span className="eyebrow">Become a host</span>
+            <span className="eyebrow">Become a lender</span>
             <h1>List it. <em>Earn from it.</em></h1>
             <p>
               Your shelf has more value than you think. List in about 3 minutes —
@@ -681,7 +681,7 @@ export function ListItem() {
                   <span>
                     {listingType === 'donate'
                       ? "I own this item, it's clean and usable, and I'm happy to donate it once approved by the admin."
-                      : "I own this item, it's in the condition described, and I agree to the prefixed host rate and 10% success fee."}
+                      : "I own this item, it's in the condition described, and I agree to the prefixed lender rate and 10% success fee."}
                   </span>
                 </label>
 
@@ -752,7 +752,7 @@ export function ListItem() {
             </div>
 
             <div className="host-tip">
-              <span className="eyebrow eyebrow-light">Host tip</span>
+              <span className="eyebrow eyebrow-light">Lender tip</span>
               <p>“A photo against a plain wall gets twice the clicks. It takes 10 seconds.”</p>
               <span>— The RentHood team</span>
             </div>

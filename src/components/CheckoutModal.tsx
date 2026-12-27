@@ -624,9 +624,9 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
               <div className="summary-host">
                 <span className="avatar avatar-small">{listing.owner.initials}</span>
                 <div>
-                  <span>Hosted by</span>
+                  <span>Lent by</span>
                   <strong>{listing.owner.name}</strong>
-                  {listing.owner.superhost && <em><BadgeCheck size={11} /> Super host</em>}
+                  {listing.owner.superhost && <em><BadgeCheck size={11} /> Top lender</em>}
                 </div>
               </div>
 

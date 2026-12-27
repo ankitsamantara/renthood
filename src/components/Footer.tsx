@@ -41,7 +41,7 @@ export function Footer() {
             <h3>Earn</h3>
             <Link to="/list">List an item</Link>
             <Link to="/#earn">Earnings calculator</Link>
-            <Link to="/dashboard">Host dashboard</Link>
+            <Link to="/dashboard">Lender dashboard</Link>
             <Link to="/#how-it-works">How handovers work</Link>
           </div>
 
