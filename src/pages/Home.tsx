@@ -380,11 +380,11 @@ export function Home() {
             </div>
             <div className="faq-list">
               <details open>
-                <summary>Why only three categories?</summary>
+                <summary>Why these curated categories?</summary>
                 <p>
-                  Because quality beats quantity. Toys, board games and small DIY tools
-                  are high-use, low-frequency things that are perfect to share. We
-                  inspect every listing and keep the standard high.
+                  Because quality beats quantity. Toys, board games, DIY tools, books
+                  and everyday essentials are high-use, low-frequency things that are
+                  perfect to share. We review every listing and keep the standard high.
                 </p>
               </details>
               <details>

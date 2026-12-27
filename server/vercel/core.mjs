@@ -110,7 +110,7 @@ export async function allListings() {
 export async function createListing(body) {
   const category = cleanString(body.category, 40)
   if (!categorySlugs.has(category)) {
-    throw new HttpError(400, 'Choose one of the three supported categories.')
+    throw new HttpError(400, 'Choose one of the supported categories.')
   }
   const title = cleanString(body.title, 80)
   const description = cleanString(body.description, 1000)

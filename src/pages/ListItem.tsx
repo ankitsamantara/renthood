@@ -43,6 +43,7 @@ const samplePhotos: Record<CategorySlug, string[]> = {
   'board-games': ['/images/board-catan.webp', '/images/board-chess.webp', '/images/board-night.webp'],
   'diy-tools': ['/images/diy-drill.webp', '/images/diy-hammerdrill.webp', '/images/diy-hammer.webp', '/images/diy-tools.webp'],
   other: ['/images/category-other.jpg', '/images/diy-tools.webp', '/images/board-night.webp'],
+  books: ['/images/category-books.jpg'],
 }
 
 export function ListItem() {
@@ -471,7 +472,9 @@ export function ListItem() {
                             ? 'e.g. Catan family edition'
                             : category === 'other'
                               ? 'e.g. JBL party speaker or air fryer'
-                              : 'e.g. Wooden train set'
+                              : category === 'books'
+                                ? 'e.g. Atomic Habits or Harry Potter box set'
+                                : 'e.g. Wooden train set'
                       }
                       maxLength={70}
                     />

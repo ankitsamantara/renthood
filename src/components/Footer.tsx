@@ -32,6 +32,8 @@ export function Footer() {
             <Link to="/browse?category=kids-toys">Kids toys</Link>
             <Link to="/browse?category=board-games">Board games</Link>
             <Link to="/browse?category=diy-tools">DIY & tools</Link>
+            <Link to="/browse?category=other">Other essentials</Link>
+            <Link to="/browse?category=books">Books</Link>
             <Link to="/browse">All listings</Link>
           </div>
 

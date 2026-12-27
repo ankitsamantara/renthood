@@ -426,6 +426,18 @@ export const categories = [
     "count": 0,
     "accent": "butter",
     "icon": "package"
+  },
+  {
+    "slug": "books",
+    "name": "Books",
+    "shortName": "Books",
+    "tagline": "Read, return, and pass the story along.",
+    "description": "Fiction, non-fiction, exam prep and kids’ storybooks from neighbours in your community — borrow for a fraction of cover price.",
+    "image": "/images/category-books.jpg",
+    "startingAt": 49,
+    "count": 0,
+    "accent": "coral",
+    "icon": "book"
   }
 ]
 

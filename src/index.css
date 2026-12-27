@@ -1333,8 +1333,8 @@ h2 em {
 
 .category-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
 }
 
 .category-card {
@@ -1404,7 +1404,7 @@ h2 em {
 }
 
 .category-content h3 {
-  font-size: clamp(27px, 2.8vw, 35px);
+  font-size: clamp(22px, 2.1vw, 30px);
   font-weight: 500;
 }
 
@@ -2197,6 +2197,7 @@ h2 em {
 
 .calculator-category-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 5px;
   margin-top: 18px;
   padding: 4px;

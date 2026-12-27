@@ -189,6 +189,14 @@ export const PREFIXED_RATES: Record<
     Good: { price: 119, deposit: 250 },
     'Gently used': { price: 99, deposit: 200 },
   },
+  books: {
+    'Brand new': { price: 79, deposit: 250 },
+    'Like new': { price: 69, deposit: 200 },
+    Excellent: { price: 59, deposit: 200 },
+    'Very good': { price: 49, deposit: 150 },
+    Good: { price: 39, deposit: 100 },
+    'Gently used': { price: 29, deposit: 100 },
+  },
 }
 
 export function prefixedRateFor(category: CategorySlug, condition: string): { price: number; deposit: number } {
