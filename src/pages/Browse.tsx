@@ -30,13 +30,13 @@ export function Browse() {
   } = useApp()
   const [params, setParams] = useSearchParams()
   const categoryParam = params.get('category') as CategorySlug | null
-  const locationParam = params.get('location') ?? ''
   const initialQuery = params.get('q') ?? ''
 
   const [selectedCategory, setSelectedCategory] = useState<'all' | CategorySlug>(
     categoryParam && categoryBySlug[categoryParam] ? categoryParam : 'all',
   )
-  const [selectedArea, setSelectedArea] = useState(locationParam)
+  const [maxDistanceKm, setMaxDistanceKm] = useState(exchangeRadiusKm)
+  const [ownSocietyOnly, setOwnSocietyOnly] = useState(false)
   const [query, setQuery] = useState(initialQuery)
   const [maxPrice, setMaxPrice] = useState(1000)
   const [availableToday, setAvailableToday] = useState(false)
@@ -45,19 +45,18 @@ export function Browse() {
 
   useEffect(() => {
     setSelectedCategory(categoryParam && categoryBySlug[categoryParam] ? categoryParam : 'all')
-    setSelectedArea(locationParam)
-  }, [categoryParam, locationParam])
+  }, [categoryParam])
 
-  const areas = useMemo(() => {
-    const merged = new Set<string>(listings.map((listing) => listing.location))
-    return [...merged]
-  }, [listings])
+  useEffect(() => {
+    setMaxDistanceKm(exchangeRadiusKm)
+  }, [exchangeRadiusKm])
 
   const filtered = useMemo(() => {
     const search = query.trim().toLowerCase()
     const result = listings.filter((listing) => {
       if (selectedCategory !== 'all' && listing.category !== selectedCategory) return false
-      if (selectedArea && listing.location !== selectedArea) return false
+      if (ownSocietyOnly && listing.societyId !== activeSociety.slug) return false
+      if (listing.distanceKm > maxDistanceKm) return false
       if (listing.pricePerDay > maxPrice) return false
       if (availableToday && !listing.availableToday) return false
       if (search) {
@@ -73,10 +72,11 @@ export function Browse() {
       if (sort === 'rating') return b.rating - a.rating
       return a.distanceKm - b.distanceKm || Number(b.availableToday) - Number(a.availableToday) || b.rating - a.rating
     })
-  }, [listings, selectedCategory, selectedArea, maxPrice, availableToday, query, sort])
+  }, [listings, selectedCategory, ownSocietyOnly, activeSociety.slug, maxDistanceKm, maxPrice, availableToday, query, sort])
 
   const activeFilterCount =
-    Number(selectedArea !== '') +
+    Number(ownSocietyOnly) +
+    Number(maxDistanceKm < exchangeRadiusKm) +
     Number(maxPrice < 1000) +
     Number(availableToday)
 
@@ -90,7 +90,8 @@ export function Browse() {
 
   function resetFilters() {
     setSelectedCategory('all')
-    setSelectedArea('')
+    setOwnSocietyOnly(false)
+    setMaxDistanceKm(exchangeRadiusKm)
     setQuery('')
     setMaxPrice(1000)
     setAvailableToday(false)
@@ -225,27 +226,32 @@ export function Browse() {
 
             <div className="filter-block">
               <div className="filter-title">
-                <span>Pickup tower / block</span>
+                <span>Distance range</span>
+                <strong>Up to {maxDistanceKm} km</strong>
               </div>
-              <div className="filter-area-list">
-                <button
-                  type="button"
-                  className={selectedArea === '' ? 'active' : ''}
-                  onClick={() => setSelectedArea('')}
-                >
-                  All within {exchangeRadiusKm} km
-                </button>
-                {areas.map((area) => (
-                  <button
-                    type="button"
-                    key={area}
-                    className={selectedArea === area ? 'active' : ''}
-                    onClick={() => setSelectedArea(area)}
-                  >
-                    {area}
-                  </button>
-                ))}
+              <input
+                type="range"
+                min="0.2"
+                max={String(exchangeRadiusKm)}
+                step="0.2"
+                value={maxDistanceKm}
+                onChange={(event) => setMaxDistanceKm(Number(event.target.value))}
+                className="filter-range"
+                aria-label="Maximum distance in km"
+              />
+              <div className="range-labels">
+                <span>0.2 km</span>
+                <span>{exchangeRadiusKm} km</span>
               </div>
+              <label className="filter-check" style={{ marginTop: 12 }}>
+                <input
+                  type="checkbox"
+                  checked={ownSocietyOnly}
+                  onChange={(event) => setOwnSocietyOnly(event.target.checked)}
+                />
+                <span className="fake-check"><Check size={12} /></span>
+                Own society only ({activeSociety.name})
+              </label>
             </div>
 
             <div className="filter-block">
@@ -288,10 +294,10 @@ export function Browse() {
 
           <div className="browse-results">
             <div className="results-meta">
-              <p><strong>{filtered.length}</strong> {filtered.length === 1 ? 'item' : 'items'} in {activeSociety.name}</p>
-              {selectedArea && (
-                <button type="button" className="active-pill" onClick={() => setSelectedArea('')}>
-                  {selectedArea} <X size={12} />
+              <p><strong>{filtered.length}</strong> {filtered.length === 1 ? 'item' : 'items'} within {maxDistanceKm} km</p>
+              {ownSocietyOnly && (
+                <button type="button" className="active-pill" onClick={() => setOwnSocietyOnly(false)}>
+                  {activeSociety.name} only <X size={12} />
                 </button>
               )}
               {activeFilterCount > 0 && (
