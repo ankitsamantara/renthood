@@ -5,7 +5,6 @@ import {
   BadgeCheck,
   CircleCheck,
   HeartHandshake,
-  IndianRupee,
   Lock,
   MapPin,
   MessageCircle,
@@ -62,11 +61,11 @@ export function Home() {
               </figure>
 
               <div className="hero-float-pill hero-float-tl">
-                <BadgeCheck size={15} /> Admin-verified items
+                <BadgeCheck size={15} /> Verified buyer community
               </div>
 
               <div className="hero-float-pill hero-float-tr">
-                <IndianRupee size={14} /> Earn from idle items
+                <ShieldCheck size={14} /> Lending secured with deposit
               </div>
 
               <div className="hero-float-pill hero-float-bl">
