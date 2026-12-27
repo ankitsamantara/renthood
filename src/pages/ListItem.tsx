@@ -7,10 +7,8 @@ import {
   Camera,
   Check,
   CircleCheck,
-  ImagePlus,
   Info,
   LoaderCircle,
-  Lock,
   MessageCircle,
   ShieldCheck,
   Sparkles,
@@ -735,21 +733,6 @@ export function ListItem() {
                 <em>How neighbours will see it</em>
               </div>
               <ListingCard listing={previewListing} compact />
-            </div>
-
-            <div className="list-help-card">
-              <span className="list-help-icon"><MessageCircle size={20} /></span>
-              <h3>Direct neighbour handover</h3>
-              <p>
-                Publish directly here in under 2 minutes. When a neighbour books, they
-                reach you directly on the mobile number you entered to sort out pickup.
-              </p>
-            </div>
-
-            <div className="list-trust">
-              <span><ShieldCheck size={16} /> Verified borrowers</span>
-              <span><Lock size={16} /> Cashfree payments</span>
-              <span><ImagePlus size={16} /> Free photo help</span>
             </div>
 
             {step === 2 && (
