@@ -10,7 +10,6 @@ import {
   Clock3,
   Heart,
   Info,
-  Lock,
   MapPin,
   MessageCircle,
   PackageCheck,
@@ -57,7 +56,7 @@ const reviews = [
 function nextWeekend() {
   const date = new Date()
   const day = date.getDay()
-  const daysUntilSaturday = (6 - day + 7) % 7 || 7
+  const daysUntilSaturday = (6 - day + 7) % 7
   const saturday = new Date(date)
   saturday.setDate(date.getDate() + daysUntilSaturday)
   const sunday = new Date(saturday)
@@ -77,7 +76,6 @@ export function ListingDetail() {
     nearbySocieties,
     exchangeRadiusKm,
     setSociety,
-    config,
     notify,
   } = useApp()
   const listing = id ? getListing(id) : undefined
@@ -386,7 +384,6 @@ export function ListingDetail() {
                   type="button"
                   onClick={() => {
                     const startDate = new Date()
-                    startDate.setDate(startDate.getDate() + 2)
                     setDates({
                       start: toISODate(startDate),
                       end: toISODate(new Date(startDate.getTime() + 6 * 86_400_000)),
@@ -428,7 +425,7 @@ export function ListingDetail() {
                     setCheckoutOpen(true)
                   }}
                 >
-                  Reserve & pay <ArrowRight size={17} />
+                  Rent & pay <ArrowRight size={17} />
                 </button>
               ) : (
                 <button
@@ -440,32 +437,13 @@ export function ListingDetail() {
                 </button>
               )}
 
-              <a
-                href={inquiryWhatsappLink(listing, dates.start, dates.end, listingSociety.name)}
-                target="_blank"
-                rel="noreferrer"
-                className="button button-whatsapp booking-whatsapp"
-                onClick={() =>
-                  trackEvent('whatsapp_clicked', {
-                    context: 'listing_inquiry',
-                    listingId: listing.id,
-                    societyId: listing.societyId,
-                  })
-                }
-              >
-                <MessageCircle size={17} /> Ask on WhatsApp
-              </a>
-
-              <p className="booking-note">
-                <Lock size={13} />{' '}
-                {!isWithinRadius
-                  ? `Exchanges are only allowed within ${exchangeRadiusKm} km (${distanceKm} km away). Switch society above to book.`
-                  : config.paymentMode === 'cashfree'
-                    ? `Secure payment via Cashfree · verified societies within ${exchangeRadiusKm} km.`
-                    : `Pay via UPI or cash at handover · ${listingSociety.name} (${distanceKm > 0 ? `${distanceKm} km` : 'same society'}).`}
-              </p>
+              {!isWithinRadius && (
+                <p className="booking-note">
+                  <Info size={13} /> Exchanges are only allowed within {exchangeRadiusKm} km ({distanceKm} km away). Switch society above to book.
+                </p>
+              )}
               <p className="booking-cancel">
-                <CalendarDays size={13} /> Free cancellation up to 48 hours before pickup
+                <CalendarDays size={13} /> Free cancellation up to 1 day before renting (00:00 hrs)
               </p>
             </div>
 

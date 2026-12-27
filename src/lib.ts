@@ -93,7 +93,7 @@ export function addDays(date: Date, days: number) {
 }
 
 export function defaultDates() {
-  const start = addDays(new Date(), 2)
+  const start = new Date()
   return {
     start: toISODate(start),
     end: toISODate(addDays(start, 2)),
