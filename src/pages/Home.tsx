@@ -6,9 +6,11 @@ import {
   CircleCheck,
   CreditCard,
   HeartHandshake,
+  IndianRupee,
   Lock,
   MapPin,
   MessageCircle,
+  Package,
   Search,
   ShieldCheck,
   Sparkles,
@@ -35,9 +37,19 @@ export function Home() {
               <h1 className="fade-up">
                 Skip the buy, <em>borrow</em> nearby
               </h1>
-              <p className="hero-lede fade-up delay-1">
-                Your neighborhood&apos;s shared shelf—Borrow what you need for a fraction. Lend what&apos;s sitting idle and earn
+              <p className="hero-lede hero-lede-kicker fade-up delay-1" style={{ marginBottom: 8, fontWeight: 550 }}>
+                Your neighborhood&apos;s shared shelf
               </p>
+              <ul className="hero-lede-list fade-up delay-1" style={{ marginTop: 0 }}>
+                <li>
+                  <Package size={16} />
+                  <span>Borrow what you need for a fraction</span>
+                </li>
+                <li>
+                  <IndianRupee size={16} />
+                  <span>Lend what&apos;s sitting idle and earn</span>
+                </li>
+              </ul>
 
               <div className="hero-search-inline fade-up delay-2">
                 <SearchBar />
