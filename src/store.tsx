@@ -89,6 +89,12 @@ interface AppConfig {
   upiPayeeName: string
 }
 
+interface BookedRange {
+  listingId: string
+  start: string
+  end: string
+}
+
 interface AppContextValue {
   societies: Society[]
   activeSociety: Society
@@ -101,6 +107,7 @@ interface AppContextValue {
   setSociety: (slug: string) => void
   config: AppConfig
   listings: Listing[]
+  bookedRanges: BookedRange[]
   wishlist: string[]
   bookings: Booking[]
   accountUser: AccountUser | null
@@ -158,6 +165,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     ),
   )
   const [remoteListings, setRemoteListings] = useState<Listing[]>([])
+  const [bookedRanges, setBookedRanges] = useState<BookedRange[]>([])
   const [wishlist, setWishlist] = useState<string[]>(() =>
     readStorage<string[]>(WISHLIST_KEY, []),
   )
@@ -216,9 +224,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       try {
         const response = await fetch('/api/listings')
         if (!response.ok) throw new Error('API unavailable')
-        const data = (await response.json()) as { listings?: Listing[] }
+        const data = (await response.json()) as {
+          listings?: Listing[]
+          bookedRanges?: BookedRange[]
+        }
         if (cancelled || !Array.isArray(data.listings)) return
         setRemoteListings(data.listings.filter((listing) => listing.isUserListing))
+        if (Array.isArray(data.bookedRanges)) {
+          setBookedRanges(data.bookedRanges)
+        }
         // Server is the source of truth; clear stale local-only listings so admin deletions/rejections take effect immediately.
         setCustomListings([])
         try {
@@ -478,7 +492,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         },
         condition: draft.condition,
         useCase: isDonation ? 'Free community giveaway' : 'New listing',
-        includes: 'See description',
+        includes: draft.includes?.trim() || 'See description',
         description: draft.description,
         features: isDonation
           ? ['Free donation', `${targetSociety.name} resident`, 'Admin validated']
@@ -570,6 +584,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setSociety,
       config,
       listings,
+      bookedRanges,
       wishlist,
       bookings,
       accountUser,
@@ -594,6 +609,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setSociety,
       config,
       listings,
+      bookedRanges,
       wishlist,
       bookings,
       accountUser,

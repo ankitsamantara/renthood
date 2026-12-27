@@ -57,8 +57,10 @@ export const categoryBySlug = Object.fromEntries(
   categories.map((category) => [category.slug, category]),
 ) as Record<CategorySlug, Category>
 
+export const SUPPORT_WHATSAPP_NUMBER = '919953455617'
+
 export const DEMO_WHATSAPP_NUMBER = (
-  import.meta.env.VITE_WHATSAPP_NUMBER || '919148738996'
+  import.meta.env.VITE_WHATSAPP_NUMBER || SUPPORT_WHATSAPP_NUMBER
 ).replace(/\D/g, '')
 
 export const PLATFORM_FEE_RATE = 0.06
@@ -91,7 +93,7 @@ export function addDays(date: Date, days: number) {
 }
 
 export function defaultDates() {
-  const start = addDays(new Date(), 2)
+  const start = new Date()
   return {
     start: toISODate(start),
     end: toISODate(addDays(start, 2)),
@@ -189,6 +191,107 @@ export const PREFIXED_RATES: Record<
     Good: { price: 119, deposit: 250 },
     'Gently used': { price: 99, deposit: 200 },
   },
+  books: {
+    'Brand new': { price: 79, deposit: 250 },
+    'Like new': { price: 69, deposit: 200 },
+    Excellent: { price: 59, deposit: 200 },
+    'Very good': { price: 49, deposit: 150 },
+    Good: { price: 39, deposit: 100 },
+    'Gently used': { price: 29, deposit: 100 },
+  },
+}
+
+export const CONDITION_MULTIPLIERS: Record<ItemCondition, number> = {
+  'Brand new': 1.0,
+  'Like new': 0.85,
+  Excellent: 0.8,
+  'Very good': 0.75,
+  Good: 0.7,
+  'Gently used': 0.5,
+}
+
+export const DEFAULT_CATEGORY_MRP: Record<CategorySlug, number> = {
+  'kids-toys': 2500,
+  'board-games': 2200,
+  'diy-tools': 4500,
+  books: 600,
+  other: 3500,
+}
+
+export interface CrvPricing {
+  mrp: number
+  multiplier: number
+  crv: number
+  riskTier: 'Low Risk' | 'Medium Risk' | 'High Risk'
+  dailyRatePct: number
+  depositPct: number
+  recommendedDaily: number
+  minDaily: number
+  maxDaily: number
+  recommendedDeposit: number
+  weeklyRate: number
+  monthlyRate: number
+  highValueCapped: boolean
+}
+
+export function calculateCrvPricing(
+  category: CategorySlug,
+  condition: string,
+  rawMrp: number,
+): CrvPricing {
+  const mrp = Math.max(100, Math.round(Number.isFinite(rawMrp) && rawMrp > 0 ? rawMrp : DEFAULT_CATEGORY_MRP[category] ?? 2000))
+  const multiplier = CONDITION_MULTIPLIERS[condition as ItemCondition] ?? 0.75
+  const crv = Math.max(100, Math.round((mrp * multiplier) / 10) * 10)
+
+  const isLowRisk = category === 'books' || category === 'board-games' || category === 'kids-toys'
+  const riskTier: CrvPricing['riskTier'] = isLowRisk ? 'Low Risk' : 'Medium Risk'
+  const dailyRatePct = isLowRisk ? 0.025 : 0.035
+  const baseDepositPct = isLowRisk ? 0.2 : 0.3
+  const highValueCapped = crv >= 25000
+  const depositPct = highValueCapped ? Math.min(baseDepositPct, 0.35) : baseDepositPct
+
+  const dailyFloor = isLowRisk ? 50 : 80
+  const depositFloor = isLowRisk ? 200 : 300
+
+  const minDaily = Math.min(crv, dailyFloor)
+  const maxDaily = crv
+  const rawDaily = Math.round((crv * dailyRatePct) / 10) * 10
+  const recommendedDaily = Math.min(maxDaily, Math.max(minDaily, rawDaily))
+
+  const rawDeposit = Math.round((crv * depositPct) / 50) * 50
+  const recommendedDeposit = Math.min(crv, Math.max(Math.min(crv, depositFloor), rawDeposit))
+
+  const weeklyRate = Math.round((recommendedDaily * 3.5) / 10) * 10
+  const monthlyRate = Math.round((recommendedDaily * 9) / 10) * 10
+
+  return {
+    mrp,
+    multiplier,
+    crv,
+    riskTier,
+    dailyRatePct,
+    depositPct,
+    recommendedDaily,
+    minDaily,
+    maxDaily,
+    recommendedDeposit,
+    weeklyRate,
+    monthlyRate,
+    highValueCapped,
+  }
+}
+
+export function multiDaySubtotal(pricePerDay: number, days: number) {
+  if (days <= 0 || pricePerDay <= 0) return 0
+  const weeklyCap = Math.round((pricePerDay * 3.5) / 10) * 10
+  const monthlyCap = Math.round((pricePerDay * 9) / 10) * 10
+  if (days >= 30) {
+    return Math.round((pricePerDay * 9 * (days / 30)) / 10) * 10
+  }
+  if (days >= 7) {
+    return Math.min(monthlyCap, Math.round((pricePerDay * 3.5 * (days / 7)) / 10) * 10)
+  }
+  return Math.min(pricePerDay * days, weeklyCap)
 }
 
 export function prefixedRateFor(category: CategorySlug, condition: string): { price: number; deposit: number } {
@@ -201,7 +304,7 @@ export function quoteFor(listing: Listing, start: string, end: string): Quote {
   if (listing.listingType === 'donate' || listing.pricePerDay === 0) {
     return { days, subtotal: 0, serviceFee: 0, deposit: 0, total: 0, ownerEarnings: 0 }
   }
-  const subtotal = listing.pricePerDay * days
+  const subtotal = multiDaySubtotal(listing.pricePerDay, days)
   const serviceFee = Math.max(19, Math.round(subtotal * PLATFORM_FEE_RATE))
   const deposit = listing.deposit
   const total = subtotal + serviceFee + deposit
@@ -238,7 +341,7 @@ export function societyBroadcastMessage(listing: Listing, societyName: string, u
   const contactPhone = formatIndianMobile(listing.owner.phone)
   const contactLine = contactPhone
     ? `- Contact: ${listing.owner.name} (${contactPhone})`
-    : `- Host: ${listing.owner.name}`
+    : `- Lender: ${listing.owner.name}`
   const descSnippet = listing.description
     ? listing.description.trim().slice(0, 140) + (listing.description.trim().length > 140 ? '...' : '')
     : ''

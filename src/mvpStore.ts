@@ -1,7 +1,7 @@
 import type { Booking, Listing } from './types'
 
 const BASE = String(import.meta.env.VITE_MVP_STORE_URL || '').replace(/\/$/, '')
-const CATEGORY_SLUGS = new Set(['kids-toys', 'board-games', 'diy-tools'])
+const CATEGORY_SLUGS = new Set(['kids-toys', 'board-games', 'diy-tools', 'other', 'books'])
 
 export const sharedStoreEnabled = Boolean(BASE)
 

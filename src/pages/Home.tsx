@@ -3,16 +3,18 @@ import {
   ArrowRight,
   ArrowUpRight,
   BadgeCheck,
-  Check,
   CircleCheck,
+  CreditCard,
   HeartHandshake,
+  IndianRupee,
   Lock,
   MapPin,
   MessageCircle,
+  Package,
+  Search,
   ShieldCheck,
   Sparkles,
   Star,
-  Store,
 } from 'lucide-react'
 import { SearchBar } from '../components/SearchBar'
 import { CategoryIcon } from '../components/CategoryIcon'
@@ -22,66 +24,40 @@ import { useApp } from '../store'
 import { categories, formatINR, whatsappLink } from '../lib'
 
 export function Home() {
-  const { listings, activeSociety, nearbySocieties, exchangeRadiusKm } = useApp()
+  const { listings } = useApp()
   const featured = listings.slice(0, 12)
-  const partnerNames = nearbySocieties
-    .filter((society) => society.slug !== activeSociety.slug)
-    .map((society) => society.name)
 
   return (
     <>
       <main id="main">
-        <section className="hero">
+        <section className="hero hero-compact">
           <div className="hero-grain" />
-          <div className="container hero-grid">
-            <div className="hero-copy">
-              <div className="eyebrow-pill fade-up">
-                <span className="live-dot" />
-                Society rental library · {activeSociety.name}
-              </div>
-              <h1 className="fade-up delay-1">
-                Good things,
-                <br />
-                <em>shared</em> in your society.
+          <div className="container hero-compact-grid">
+            <div className="hero-compact-left">
+              <h1 className="fade-up">
+                Skip the buy, <em>borrow</em> nearby
               </h1>
-              <p className="hero-lede fade-up delay-2">
-                Borrow toys, board games and DIY tools from neighbours in {activeSociety.name}
-                {partnerNames.length > 0 ? ` and ${partnerNames.join(', ')}` : ''} — strictly
-                within {exchangeRadiusKm} km of your gate.
+              <p className="hero-lede hero-lede-kicker fade-up delay-1" style={{ marginBottom: 8, fontWeight: 550 }}>
+                Your neighborhood&apos;s shared shelf
               </p>
-              <div className="hero-actions fade-up delay-3">
-                <Link to="/browse" className="button button-primary button-lg">
-                  Explore {activeSociety.name} <ArrowRight size={18} />
-                </Link>
-                <Link to="/list" className="button button-ghost button-lg">
-                  <PlusBadge /> Earn from your things
-                </Link>
-              </div>
-              <div className="hero-proof fade-up delay-4">
-                <div className="avatar-stack" aria-hidden="true">
-                  <span>MS</span>
-                  <span>RK</span>
-                  <span>FQ</span>
-                  <span>ST</span>
-                </div>
-                <div>
-                  <div className="hero-stars">
-                    {Array.from({ length: 5 }).map((_, index) => (
-                      <Star key={index} size={12} fill="currentColor" />
-                    ))}
-                    <strong>Community-first</strong>
-                  </div>
-                  <p>
-                    Exchanges within {exchangeRadiusKm} km · {activeSociety.name}
-                    {partnerNames.length > 0 ? ` + ${partnerNames.join(', ')}` : ''}
-                  </p>
-                </div>
+              <ul className="hero-lede-list fade-up delay-1" style={{ marginTop: 0 }}>
+                <li>
+                  <Package size={16} />
+                  <span>Borrow what you need for a fraction</span>
+                </li>
+                <li>
+                  <IndianRupee size={16} />
+                  <span>Lend what&apos;s sitting idle and earn</span>
+                </li>
+              </ul>
+
+              <div className="hero-search-inline fade-up delay-2">
+                <SearchBar />
               </div>
             </div>
 
-            <div className="hero-visual fade-up delay-2">
+            <div className="hero-compact-visual fade-up delay-2">
               <div className="hero-shape hero-shape-yellow" />
-              <div className="hero-shape hero-shape-coral" />
               <svg className="hero-squiggle" viewBox="0 0 140 70" fill="none" aria-hidden="true">
                 <path
                   d="M3 49C22 9 41 7 52 30c8 17-4 33-14 24-12-11 8-39 35-41 18-1 34 8 50 2"
@@ -91,63 +67,37 @@ export function Home() {
                 />
               </svg>
 
-              <figure className="hero-photo">
+              <figure className="hero-photo hero-photo-compact">
                 <img
                   src="/images/hero.webp"
                   alt="A child playing with colourful toys at home"
                 />
-                <figcaption>
-                  <MapPin size={13} /> {activeSociety.name} · Within {exchangeRadiusKm} km
-                </figcaption>
               </figure>
 
-              <div className="hero-mini-card">
-                <img src="/images/diy-drill.webp" alt="" />
-                <div>
-                  <span>DeWalt cordless drill</span>
-                  <strong>{formatINR(249)} <em>/ day</em></strong>
-                </div>
-                <span className="hero-mini-arrow">
-                  <ArrowUpRight size={16} />
-                </span>
+              <div className="hero-float-pill hero-float-tl">
+                <BadgeCheck size={15} /> Verified buyer community
               </div>
 
-              <div className="hero-sticker">
+              <div className="hero-float-pill hero-float-tr">
+                <ShieldCheck size={14} /> Deposit-protected rentals
+              </div>
+
+              <div className="hero-float-pill hero-float-bl">
+                <HeartHandshake size={14} /> Doorstep / gate pickup
+              </div>
+
+              <div className="hero-sticker hero-sticker-compact">
                 <span>From your shelf</span>
                 <strong>to your pocket</strong>
-                <ArrowUpRight size={18} />
-              </div>
-
-              <div className="hero-float-pill">
-                <BadgeCheck size={16} />
-                Verified neighbours
               </div>
             </div>
-          </div>
-
-          <div className="container">
-            <SearchBar />
-          </div>
-
-          <div className="container trust-strip">
-            <span><ShieldCheck size={17} /> Verified societies within {exchangeRadiusKm} km</span>
-            <span><Lock size={17} /> Cashfree or UPI at pickup</span>
-            <span><HeartHandshake size={17} /> Gate / lobby handover, no shipping</span>
-            <span><Check size={17} /> Curated resident listings</span>
           </div>
         </section>
 
         <section className="section categories-section">
           <div className="container">
             <div className="section-head">
-              <div>
-                <span className="eyebrow">Small by design</span>
-                <h2>Three categories. Zero clutter.</h2>
-              </div>
-              <p>
-                We're not trying to rent you everything. Just the things neighbours
-                actually need — and the things gathering dust in your home.
-              </p>
+              <h2 className="eyebrow section-title-single">Browse by popular categories</h2>
             </div>
 
             <div className="category-grid">
@@ -183,10 +133,7 @@ export function Home() {
         <section className="section listings-section">
           <div className="container">
             <div className="section-head section-head-row">
-              <div>
-                <span className="eyebrow">Within {exchangeRadiusKm} km of {activeSociety.name}</span>
-                <h2>Available in your community.</h2>
-              </div>
+              <h2 className="eyebrow section-title-single">Available within 1 km of your location</h2>
               <Link to="/browse" className="text-link">
                 Browse all {listings.length} rentals <ArrowRight size={16} />
               </Link>
@@ -208,30 +155,31 @@ export function Home() {
         <section className="section how-section" id="how-it-works">
           <div className="container how-grid">
             <div className="how-copy">
-              <span className="eyebrow">How it works</span>
-              <h2>Renting, without the awkward bits.</h2>
-              <p className="how-lede">
-                No stranger DMs. No cash guesswork. Just a clear booking, a secure
-                payment and a friendly handover nearby.
-              </p>
+              <h2 className="eyebrow section-title-single">For borrowers: Rent for a fraction</h2>
 
               <div className="step-list">
                 <div className="step-item">
-                  <span className="step-number">01</span>
+                  <span className="step-icon step-icon-green" aria-hidden="true">
+                    <Search size={20} />
+                  </span>
                   <div>
                     <h3>Find it two streets away</h3>
                     <p>Filter by category and neighbourhood. Every listing is checked by a real person.</p>
                   </div>
                 </div>
                 <div className="step-item">
-                  <span className="step-number">02</span>
+                  <span className="step-icon step-icon-yellow" aria-hidden="true">
+                    <CreditCard size={20} />
+                  </span>
                   <div>
                     <h3>Book and pay in one go</h3>
                     <p>Rent and the refundable deposit are paid safely through Cashfree. Pickup details unlock instantly.</p>
                   </div>
                 </div>
                 <div className="step-item">
-                  <span className="step-number">03</span>
+                  <span className="step-icon step-icon-coral" aria-hidden="true">
+                    <HeartHandshake size={20} />
+                  </span>
                   <div>
                     <h3>Meet, borrow, return</h3>
                     <p>Sort the handover on WhatsApp. Return by the date and your deposit comes back.</p>
@@ -294,8 +242,7 @@ export function Home() {
         <section className="section earn-section" id="earn">
           <div className="container earn-shell">
             <div className="earn-copy">
-              <span className="eyebrow eyebrow-yellow">For hosts</span>
-              <h2>Your shelf is an <em>income stream.</em></h2>
+              <h2 className="eyebrow eyebrow-yellow section-title-single">For lenders · Earn from your shelf</h2>
               <p>
                 That drill you use twice a year? The board game everyone has already
                 played? List it once, set your own dates, and let the neighbourhood
@@ -306,7 +253,7 @@ export function Home() {
                 <li><CircleCheck size={18} /> Free to list — we only earn when you do.</li>
                 <li><CircleCheck size={18} /> You set the price, dates and handover spot.</li>
                 <li><CircleCheck size={18} /> Deposits are collected upfront and refunded after return.</li>
-                <li><CircleCheck size={18} /> Payouts land in your bank via Cashfree.</li>
+                <li><CircleCheck size={18} /> You are paid when your item is rented.</li>
               </ul>
 
               <div className="earn-host-note">
@@ -314,7 +261,7 @@ export function Home() {
                 <p>
                   “I've rented my daughter's train set four times already.
                   It paid for her next birthday gift.”
-                  <strong>Meera, Indiranagar · Host since 2024</strong>
+                  <strong>Meera, Indiranagar · Lender since 2024</strong>
                 </p>
               </div>
             </div>
@@ -326,10 +273,7 @@ export function Home() {
         <section className="section safety-section" id="safety">
           <div className="container">
             <div className="section-head section-head-row">
-              <div>
-                <span className="eyebrow">Trust, built in</span>
-                <h2>Every borrow, backed.</h2>
-              </div>
+              <h2 className="eyebrow section-title-single">Trust, built in</h2>
               <p>Borrowing from a neighbour should feel as easy as borrowing a cup of sugar.</p>
             </div>
 
@@ -365,10 +309,7 @@ export function Home() {
         <section className="section testimonials-section">
           <div className="container">
             <div className="section-head">
-              <div>
-                <span className="eyebrow">Neighbourly notes</span>
-                <h2>Loved by borrowers and hosts.</h2>
-              </div>
+              <h2 className="eyebrow section-title-single">Loved by borrowers and lenders</h2>
             </div>
             <div className="testimonial-grid">
               <article className="testimonial testimonial-cream">
@@ -398,7 +339,7 @@ export function Home() {
                 </blockquote>
                 <div className="testimonial-author">
                   <span className="avatar avatar-green">KM</span>
-                  <p><strong>Kabir M.</strong><span>Host · Indiranagar</span></p>
+                  <p><strong>Kabir M.</strong><span>Lender · Indiranagar</span></p>
                 </div>
               </article>
               <article className="testimonial testimonial-mint">
@@ -423,8 +364,7 @@ export function Home() {
         <section className="section faq-section" id="faq">
           <div className="container faq-grid">
             <div>
-              <span className="eyebrow">Good questions</span>
-              <h2>The small print,<br />without the fine print.</h2>
+              <h2 className="eyebrow section-title-single">Good questions</h2>
               <p className="faq-lede">
                 Everything you need to know before your first borrow or your first listing.
               </p>
@@ -439,18 +379,18 @@ export function Home() {
             </div>
             <div className="faq-list">
               <details open>
-                <summary>Why only three categories?</summary>
+                <summary>Why these curated categories?</summary>
                 <p>
-                  Because quality beats quantity. Toys, board games and small DIY tools
-                  are high-use, low-frequency things that are perfect to share. We
-                  inspect every listing and keep the standard high.
+                  Because quality beats quantity. Toys, board games, DIY tools, books
+                  and everyday essentials are high-use, low-frequency things that are
+                  perfect to share. We review every listing and keep the standard high.
                 </p>
               </details>
               <details>
                 <summary>How does the deposit work?</summary>
                 <p>
                   You pay the refundable deposit along with your rent at checkout. It is
-                  held securely and returned to you after the host confirms the item is
+                  held securely and returned to you after the lender confirms the item is
                   back in the same condition. Any issue is handled by our support team.
                 </p>
               </details>
@@ -460,14 +400,6 @@ export function Home() {
                   Yes. Tap “List on WhatsApp” anywhere on the site and we'll start a
                   prefilled chat. Send a photo, your price and pickup area — our team
                   will help you get the listing live.
-                </p>
-              </details>
-              <details>
-                <summary>Is Cashfree live on this site?</summary>
-                <p>
-                  This build runs Cashfree in sandbox mode until production keys are
-                  added. Payments are simulated in the checkout so you can test the
-                  entire booking flow without being charged.
                 </p>
               </details>
             </div>
@@ -506,13 +438,5 @@ export function Home() {
         </section>
       </main>
     </>
-  )
-}
-
-function PlusBadge() {
-  return (
-    <span className="plus-badge">
-      <Store size={15} />
-    </span>
   )
 }

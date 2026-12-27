@@ -33,7 +33,7 @@ export const seedListings = [
       "Carry bag included"
     ],
     "handover": "Tower A lift lobby or flat handover. Exact flat shared after booking.",
-    "badge": "Society pilot",
+    "badge": "Society listing",
     "availableToday": true
   },
   {
@@ -67,7 +67,7 @@ export const seedListings = [
       "Idea cards"
     ],
     "handover": "Tower C lobby or Clubhouse handover.",
-    "badge": "Popular",
+    "badge": "Most used",
     "availableToday": true
   },
   {
@@ -101,7 +101,7 @@ export const seedListings = [
       "40–60 min"
     ],
     "handover": "Tower B lobby pickup. Easy evening handover.",
-    "badge": "Weekend pick",
+    "badge": "Community favourite",
     "availableToday": true
   },
   {
@@ -135,7 +135,7 @@ export const seedListings = [
       "Tote included"
     ],
     "handover": "Tower D lobby or Clubhouse pickup.",
-    "badge": "Party pick",
+    "badge": "",
     "availableToday": true
   },
   {
@@ -203,7 +203,7 @@ export const seedListings = [
       "Metal tin included"
     ],
     "handover": "Tower B lobby pickup, Godrej 24.",
-    "badge": "Family pick",
+    "badge": "Most used",
     "availableToday": true
   },
   {
@@ -237,7 +237,7 @@ export const seedListings = [
       "Metal tin box"
     ],
     "handover": "Tower C lobby or Clubhouse pickup, Godrej 24.",
-    "badge": "Quick play",
+    "badge": "Society listing",
     "availableToday": true
   },
   {
@@ -271,7 +271,7 @@ export const seedListings = [
       "Carry case"
     ],
     "handover": "Tower A pickup. Quick 2-minute demo at handover.",
-    "badge": "Most requested",
+    "badge": "Most used",
     "availableToday": true
   },
   {
@@ -305,7 +305,7 @@ export const seedListings = [
       "Beginner friendly"
     ],
     "handover": "Tower E lift lobby pickup. Available after 5pm.",
-    "badge": "Beginner pick",
+    "badge": "",
     "availableToday": true
   },
   {
@@ -373,7 +373,7 @@ export const seedListings = [
       "Corded 750W"
     ],
     "handover": "Eden Park lobby pickup, The Prestige City. Quick walkthrough at handover.",
-    "badge": "Heavy duty",
+    "badge": "Community favourite",
     "availableToday": true
   }
 ]
@@ -416,12 +416,24 @@ export const categories = [
     "icon": "hammer"
   },
   {
+    "slug": "books",
+    "name": "Books",
+    "shortName": "Books",
+    "tagline": "Read, return, and pass the story along.",
+    "description": "Fiction, non-fiction, exam prep and kids’ storybooks from neighbours in your community — borrow for a fraction of cover price.",
+    "image": "/images/category-books.jpg",
+    "startingAt": 49,
+    "count": 0,
+    "accent": "coral",
+    "icon": "book"
+  },
+  {
     "slug": "other",
     "name": "Other Essentials",
     "shortName": "Other",
     "tagline": "Kitchen gear, party speakers, travel & more.",
     "description": "Useful home, travel, fitness or party items shared by neighbours within 1 km — anything handy that doesn’t fit the first three.",
-    "image": "/images/hero.webp",
+    "image": "/images/category-other.jpg",
     "startingAt": 99,
     "count": 0,
     "accent": "butter",

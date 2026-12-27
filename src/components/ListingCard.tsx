@@ -5,7 +5,6 @@ import {
   categoryBySlug,
   cn,
   formatINR,
-  googleMapsEmbedUrl,
   googleMapsLink,
   societyBySlug,
 } from '../lib'
@@ -70,18 +69,6 @@ export function ListingCard({ listing, compact = false }: { listing: Listing; co
             >
               Map <ExternalLink size={11} />
             </a>
-          </div>
-        )}
-
-        {!compact && listingSociety && (
-          <div className="listing-card-map">
-            <iframe
-              title={`Map of ${listingSociety.name}`}
-              src={googleMapsEmbedUrl(listingSociety)}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              tabIndex={-1}
-            />
           </div>
         )}
 

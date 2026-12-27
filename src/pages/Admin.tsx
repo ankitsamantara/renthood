@@ -262,7 +262,7 @@ export function Admin() {
                           </p>
                           <p>
                             {societyName} · {item.location}
-                            {item.owner.flat ? `, Flat ${item.owner.flat}` : ''} · Host: {item.owner.name}{' '}
+                            {item.owner.flat ? `, Flat ${item.owner.flat}` : ''} · Lender: {item.owner.name}{' '}
                             {item.owner.phone ? `(${formatIndianMobile(item.owner.phone)})` : ''}
                           </p>
                           <p style={{ color: 'var(--muted)' }}>{item.description}</p>

@@ -88,6 +88,15 @@ function round(value) {
   return Math.round(value)
 }
 
+function multiDaySubtotal(pricePerDay, days) {
+  if (days <= 0 || pricePerDay <= 0) return 0
+  const weeklyCap = Math.round((pricePerDay * 3.5) / 10) * 10
+  const monthlyCap = Math.round((pricePerDay * 9) / 10) * 10
+  if (days >= 30) return Math.round((pricePerDay * 9 * (days / 30)) / 10) * 10
+  if (days >= 7) return Math.min(monthlyCap, Math.round((pricePerDay * 3.5 * (days / 7)) / 10) * 10)
+  return Math.min(pricePerDay * days, weeklyCap)
+}
+
 function quoteFor(listing, start, end) {
   const startMs = Date.parse(`${start}T00:00:00Z`)
   const endMs = Date.parse(`${end}T00:00:00Z`)
@@ -97,7 +106,7 @@ function quoteFor(listing, start, end) {
   if (listing.listingType === 'donate' || listing.pricePerDay === 0) {
     return { days, subtotal: 0, serviceFee: 0, deposit: 0, total: 0 }
   }
-  const subtotal = listing.pricePerDay * days
+  const subtotal = multiDaySubtotal(listing.pricePerDay, days)
   const serviceFee = Math.max(19, round(subtotal * 0.06))
   const deposit = listing.deposit
   return {
@@ -187,10 +196,18 @@ async function cashfreeRequest(endpoint, options = {}) {
 }
 
 function appOrigin(req) {
+  const reqOrigin = req.get('origin') || ''
+  const reqHost = req.get('host') || ''
+  const isLocalRequest =
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(reqOrigin) ||
+    /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(reqHost)
+  if (isLocalRequest) {
+    return (reqOrigin || `${req.protocol}://${reqHost}`).replace(/\/$/, '')
+  }
   return (
     process.env.PUBLIC_APP_URL ||
-    req.get('origin') ||
-    `${req.protocol}://${req.get('host')}`
+    reqOrigin ||
+    `${req.protocol}://${reqHost}`
   ).replace(/\/$/, '')
 }
 
@@ -300,6 +317,542 @@ app.get('/api/listings', async (req, res, next) => {
   }
 })
 
+function decodeHtmlEntities(text) {
+  return String(text || '')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;|&#x27;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&#(\d+);/g, (_, num) => String.fromCharCode(Number(num)))
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function titleFromProductUrl(urlObj) {
+  const segments = urlObj.pathname
+    .split('/')
+    .map((part) => decodeURIComponent(part || '').trim())
+    .filter(Boolean)
+  // Amazon: /<Product-Name>/dp/<ASIN>  |  Flipkart: /<product-name>/p/<id>
+  const dpIdx = segments.findIndex((s) => s === 'dp' || s === 'gp' || s === 'p')
+  const candidate = dpIdx > 0 ? segments[dpIdx - 1] : segments[0] || ''
+  if (!candidate || /^[A-Z0-9]{8,}$/i.test(candidate)) return ''
+  return candidate
+    .replace(/[-_]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\b\w/g, (ch) => ch.toUpperCase())
+    .slice(0, 70)
+}
+
+function cleanRetailTitle(raw) {
+  return decodeHtmlEntities(raw)
+    .replace(/\s*[:|–-]\s*(Amazon\.in|Amazon\.com|Flipkart\.com|Buy .*? Online.*|Toys & Games|Books|Home & Kitchen).*$/i, '')
+    .replace(/^Buy\s+/i, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 70)
+}
+
+function extractMeta(html, attrName, attrValue) {
+  const re = new RegExp(
+    `<meta[^>]+${attrName}=["']${attrValue}["'][^>]+content=["']([^"']+)["']|<meta[^>]+content=["']([^"']+)["'][^>]+${attrName}=["']${attrValue}["']`,
+    'i',
+  )
+  const match = html.match(re)
+  return decodeHtmlEntities(match?.[1] || match?.[2] || '')
+}
+
+function parseProductHtml(html, finalUrl) {
+  let title = ''
+  let description = ''
+  let includes = ''
+  let image = ''
+  let mrp = null
+
+  // 1. Amazon productTitle (most accurate when present)
+  const amzTitle = html.match(/id=["']productTitle["'][^>]*>([\s\S]*?)<\/span>/i)
+  if (amzTitle?.[1]) {
+    title = cleanRetailTitle(amzTitle[1].replace(/<[^>]+>/g, ''))
+  }
+
+  // 2. JSON-LD Product schema
+  const ldMatches = html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)
+  for (const m of ldMatches) {
+    try {
+      const parsed = JSON.parse(m[1].trim())
+      const nodes = Array.isArray(parsed)
+        ? parsed
+        : parsed['@graph']
+          ? parsed['@graph']
+          : [parsed]
+      for (const node of nodes) {
+        if (!node || typeof node !== 'object') continue
+        const type = Array.isArray(node['@type']) ? node['@type'].join(' ') : String(node['@type'] || '')
+        if (/Product|Book/i.test(type)) {
+          if (!title && typeof node.name === 'string') title = cleanRetailTitle(node.name)
+          if (!description && typeof node.description === 'string') {
+            description = decodeHtmlEntities(node.description)
+          }
+          if (!image && node.image) {
+            if (typeof node.image === 'string') image = node.image
+            else if (Array.isArray(node.image) && typeof node.image[0] === 'string') image = node.image[0]
+            else if (typeof node.image?.url === 'string') image = node.image.url
+          }
+          if (!mrp && node.offers) {
+            const offer = Array.isArray(node.offers) ? node.offers[0] : node.offers
+            const rawPrice = Number(String(offer?.price ?? offer?.lowPrice ?? '').replace(/[^0-9.]/g, ''))
+            if (Number.isFinite(rawPrice) && rawPrice >= 50 && rawPrice <= 500000) {
+              mrp = Math.round(rawPrice)
+            }
+          }
+        }
+      }
+    } catch {
+      // Ignore malformed JSON-LD blocks
+    }
+  }
+
+  // 3. OpenGraph / standard meta tags
+  if (!title) {
+    const ogTitle = extractMeta(html, 'property', 'og:title') || extractMeta(html, 'name', 'twitter:title')
+    if (ogTitle) title = cleanRetailTitle(ogTitle)
+  }
+  if (!title) {
+    const docTitle = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)
+    if (docTitle?.[1]) title = cleanRetailTitle(docTitle[1])
+  }
+
+  if (!description) {
+    description =
+      extractMeta(html, 'property', 'og:description') ||
+      extractMeta(html, 'name', 'description') ||
+      ''
+  }
+
+  // 4. Amazon Included Components spec row (if available)
+  const includedSpec = html.match(
+    /Included\s+Components[\s\S]{0,200}?<td[^>]*>([\s\S]*?)<\/td>/i,
+  )
+  if (includedSpec?.[1]) {
+    includes = decodeHtmlEntities(includedSpec[1].replace(/<[^>]+>/g, '')).slice(0, 120)
+  }
+
+  // 5. Amazon feature bullets (great for description + what's included)
+  const bulletsWindow = html.match(/id=["']feature-bullets["'][\s\S]{0,10000}/i)?.[0] || ''
+  if (bulletsWindow) {
+    const ulMatch = bulletsWindow.match(/<ul[^>]*>([\s\S]*?)<\/ul>/i)?.[1] || bulletsWindow
+    const items = [...ulMatch.matchAll(/<span[^>]*class=["'][^"']*a-list-item[^"']*["'][^>]*>([\s\S]*?)<\/span>/gi)]
+      .map((m) => decodeHtmlEntities(m[1].replace(/<[^>]+>/g, '')))
+      .filter(
+        (line) =>
+          line.length > 10 &&
+          !/^Make sure this fits|^See more product details/i.test(line),
+      )
+    if (items.length > 0) {
+      if (!includes) {
+        const boxItem = items.find((line) =>
+          /\b(includes?|in the box|contains?|package|set of|pieces?|tiles|cards|components)\b/i.test(line),
+        )
+        if (boxItem) includes = boxItem.slice(0, 120)
+      }
+      description = items.slice(0, 3).join(' • ')
+    }
+  }
+
+  // 6. Image extraction (Amazon hiRes / large / data-old-hires, then OG / Twitter)
+  if (!image) {
+    const hiRes =
+      html.match(/"hiRes"\s*:\s*"(https:\/\/[^"]+)"/i) ||
+      html.match(/"large"\s*:\s*"(https:\/\/m\.media-amazon\.com\/images\/I\/[^"]+)"/i) ||
+      html.match(/data-old-hires=["'](https?:\/\/[^"']+)["']/i)
+    if (hiRes?.[1]) image = hiRes[1]
+  }
+  if (!image) {
+    image =
+      extractMeta(html, 'property', 'og:image') ||
+      extractMeta(html, 'name', 'twitter:image') ||
+      ''
+  }
+  if (!image) {
+    const landing = html.match(/id=["']landingImage["'][^>]+src=["'](https?:\/\/[^"']+)["']/i)
+    if (landing?.[1]) image = landing[1]
+  }
+
+  // Filter out generic placeholder/logo images
+  if (image && /(amazon-logo|fliplogo|favicon|sprite|transparent-pixel)/i.test(image)) {
+    image = ''
+  }
+
+  // 7. Retail price (MRP) extraction (Amazon / Flipkart / OG meta)
+  if (!mrp) {
+    const metaPrice =
+      extractMeta(html, 'property', 'product:price:amount') ||
+      extractMeta(html, 'property', 'og:price:amount')
+    const parsedMeta = Number(String(metaPrice || '').replace(/[^0-9.]/g, ''))
+    if (Number.isFinite(parsedMeta) && parsedMeta >= 50 && parsedMeta <= 500000) {
+      mrp = Math.round(parsedMeta)
+    }
+  }
+  if (!mrp) {
+    const priceMatch =
+      html.match(/"priceAmount"\s*:\s*([0-9]+(?:\.[0-9]+)?)/i) ||
+      html.match(/class=["'][^"']*a-price-whole[^"']*["'][^>]*>([\d,]+)/i) ||
+      html.match(/class=["'][^"']*(?:Nx9bqj|_30jeq3)[^"']*["'][^>]*>₹?\s*([\d,]+)/i)
+    if (priceMatch?.[1]) {
+      const parsed = Number(priceMatch[1].replace(/,/g, ''))
+      if (Number.isFinite(parsed) && parsed >= 50 && parsed <= 500000) {
+        mrp = Math.round(parsed)
+      }
+    }
+  }
+
+  // Clean up site boilerplate in description
+  description = description
+    .replace(/^Buy\s+.+?\s+online at best price in India\.\s*/i, '')
+    .replace(/from Flipkart\.com.*$/i, '')
+    .replace(/Only Genuine Products\.?/gi, '')
+    .replace(/30 Day Replacement Guarantee\.?/gi, '')
+    .replace(/Free Shipping\.?\s*Cash on Delivery\.?/gi, '')
+    .trim()
+    .slice(0, 480)
+
+  if (/^Buy\s+.{0,120}(Board Game|Online|India)/i.test(description) && description.length < 180) {
+    description = ''
+  }
+
+  // Check for CAPTCHA / bot challenge pages (never bypass — fall back gracefully)
+  const looksBlocked =
+    !amzTitle &&
+    (/robot check|enter the characters you see below|sorry, we just need to make sure you're not a robot|access denied/i.test(
+      html.slice(0, 12000),
+    ) ||
+      /^Amazon\.in$|^Flipkart\.com$/i.test(title))
+
+  if (looksBlocked) {
+    const slugTitle = titleFromProductUrl(finalUrl)
+    return {
+      partial: true,
+      title: slugTitle,
+      description: '',
+      includes: '',
+      image: '',
+      mrp: null,
+    }
+  }
+
+  if (!title) {
+    title = titleFromProductUrl(finalUrl)
+  }
+
+  return {
+    partial: !title || (!description && !image),
+    title,
+    description,
+    includes,
+    image,
+    mrp,
+  }
+}
+
+function defaultIncludesForCategory(category, title = '') {
+  if (category === 'board-games') return 'Complete game box with all pieces, cards & rulebook'
+  if (category === 'books') return title ? `Complete copy of ${title}` : 'Complete book in good reading condition'
+  if (category === 'diy-tools') return 'Tool unit with standard bits/accessories & carry case'
+  if (category === 'kids-toys') return 'Complete play set, cleaned and checked'
+  return 'Complete item with standard accessories'
+}
+
+async function lookupProductFromWeb(query, category = '') {
+  const cleanQuery = String(query || '')
+    .replace(/[^a-zA-Z0-9\s'-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!cleanQuery) return { title: '', description: '', includes: '', image: '', webSource: '' }
+
+  let title = ''
+  let description = ''
+  let includes = ''
+  let image = ''
+  let webSource = ''
+
+  // Tier 0: Official Google Custom Search API (if configured in .env)
+  const cseKey = process.env.GOOGLE_CSE_API_KEY
+  const cseCx = process.env.GOOGLE_CSE_CX
+  if (cseKey && cseCx) {
+    try {
+      const cseUrl = `https://www.googleapis.com/customsearch/v1?key=${encodeURIComponent(cseKey)}&cx=${encodeURIComponent(cseCx)}&q=${encodeURIComponent(cleanQuery)}&num=3`
+      const cseData = await fetch(cseUrl, { signal: AbortSignal.timeout(6000) }).then((r) => r.json())
+      const first = cseData?.items?.[0]
+      if (first) {
+        title = cleanRetailTitle(first.title || cleanQuery)
+        description = decodeHtmlEntities(first.snippet || '')
+        image =
+          first.pagemap?.cse_image?.[0]?.src ||
+          first.pagemap?.metatags?.[0]?.['og:image'] ||
+          ''
+        webSource = 'Google Search'
+      }
+    } catch {
+      // Fall through to open catalog APIs
+    }
+  }
+
+  // Tier 1: Open Library (best for books)
+  if ((!description || !image) && (category === 'books' || /\b(book|novel|paperback|hardcover|edition)\b/i.test(cleanQuery))) {
+    try {
+      const olUrl = `https://openlibrary.org/search.json?q=${encodeURIComponent(cleanQuery)}&limit=1`
+      const olData = await fetch(olUrl, {
+        signal: AbortSignal.timeout(6000),
+        headers: { 'User-Agent': 'RentHoodMarketplace/1.0' },
+      }).then((r) => r.json())
+      const doc = olData?.docs?.[0]
+      if (doc) {
+        if (!title && doc.title) title = String(doc.title).slice(0, 70)
+        if (!image && doc.cover_i) image = `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg`
+        const author = Array.isArray(doc.author_name) ? doc.author_name[0] : ''
+        if (!includes && author) includes = `Book by ${author}${doc.number_of_pages_median ? ` (${doc.number_of_pages_median} pages)` : ''}`
+        if (!description && doc.key) {
+          try {
+            const work = await fetch(`https://openlibrary.org${doc.key}.json`, {
+              signal: AbortSignal.timeout(5000),
+              headers: { 'User-Agent': 'RentHoodMarketplace/1.0' },
+            }).then((r) => r.json())
+            const rawDesc = typeof work?.description === 'string' ? work.description : work?.description?.value || ''
+            if (rawDesc) description = decodeHtmlEntities(rawDesc).slice(0, 420)
+          } catch {
+            // Optional work description
+          }
+        }
+        if (!description && author) {
+          description = `${doc.title} by ${author}. Available to borrow from a neighbour in your society.`
+        }
+        if (title || image || description) webSource = webSource || 'Open Library'
+      }
+    } catch {
+      // Fall through to Wikipedia
+    }
+  }
+
+  // Tier 2: Wikipedia Search + REST Summary API (great for board games, toys, tools, books & essentials)
+  if (!description || !image) {
+    const searchQueries = [
+      cleanQuery,
+      cleanQuery.split(' ').slice(0, 3).join(' '),
+      cleanQuery.split(' ').slice(0, 2).join(' '),
+    ].filter((q, idx, arr) => q.length >= 3 && arr.indexOf(q) === idx)
+
+    for (const q of searchQueries) {
+      try {
+        const wikiSearchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=2&format=json`
+        const searchData = await fetch(wikiSearchUrl, {
+          signal: AbortSignal.timeout(6000),
+          headers: { 'User-Agent': 'RentHoodMarketplace/1.0' },
+        }).then((r) => r.json())
+        const hitTitle = searchData?.query?.search?.[0]?.title
+        if (!hitTitle) continue
+
+        const summaryUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(hitTitle)}`
+        const summary = await fetch(summaryUrl, {
+          signal: AbortSignal.timeout(6000),
+          headers: { 'User-Agent': 'RentHoodMarketplace/1.0' },
+        }).then((r) => r.json())
+
+        if (summary?.type === 'disambiguation') continue
+        if (!title && summary?.title) title = String(summary.title).slice(0, 70)
+        if (!description && summary?.extract) {
+          description = decodeHtmlEntities(summary.extract).slice(0, 420)
+        }
+        if (!image) {
+          const wikiImg = summary?.originalimage?.source || summary?.thumbnail?.source || ''
+          if (wikiImg && !/\.svg(\?|$)/i.test(wikiImg)) image = wikiImg
+        }
+        if (description || image) {
+          webSource = webSource || 'Web catalog'
+          break
+        }
+      } catch {
+        // Try next shorter query
+      }
+    }
+  }
+
+  // Tier 3: Wikimedia Commons photo fallback if still missing photo
+  if (!image) {
+    try {
+      const commonsUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`filetype:bitmap ${cleanQuery.split(' ').slice(0, 3).join(' ')}`)}&gsrnamespace=6&gsrlimit=5&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=900&format=json`
+      const commonsData = await fetch(commonsUrl, {
+        signal: AbortSignal.timeout(6000),
+        headers: { 'User-Agent': 'RentHoodMarketplace/1.0' },
+      }).then((r) => r.json())
+      const pages = Object.values(commonsData?.query?.pages || {})
+      for (const page of pages) {
+        const info = page?.imageinfo?.[0]
+        if (
+          info &&
+          /image\/(jpeg|png|webp)/i.test(info.mime || '') &&
+          (info.width || 0) >= 400 &&
+          (info.thumburl || info.url)
+        ) {
+          image = info.thumburl || info.url
+          webSource = webSource || 'Web catalog'
+          break
+        }
+      }
+    } catch {
+      // No photo fallback
+    }
+  }
+
+  if (!includes && (title || description)) {
+    includes = defaultIncludesForCategory(category, title || cleanQuery)
+  }
+
+  return { title, description, includes, image, webSource }
+}
+
+app.post('/api/fetch-product-link', async (req, res) => {
+  const rawInput = cleanString(req.body?.url, 1000)
+  const category = cleanString(req.body?.category, 40)
+  if (!rawInput) {
+    res.status(400).json({ error: 'Paste an Amazon/Flipkart link or enter an item name.' })
+    return
+  }
+
+  const looksLikeUrl = /^(https?:\/\/|www\.|[a-z0-9-]+\.(in|com|co|org)\/)/i.test(rawInput)
+
+  // Path A: Direct item name search (no URL required!)
+  if (!looksLikeUrl) {
+    const web = await lookupProductFromWeb(rawInput, category)
+    const foundFields = [
+      web.title && 'title',
+      web.description && 'description',
+      web.includes && "what's included",
+      web.image && 'photo',
+    ].filter(Boolean)
+    res.json({
+      ok: true,
+      partial: foundFields.length < 3,
+      source: web.webSource || 'Web search',
+      title: web.title || rawInput.slice(0, 70),
+      description: web.description,
+      includes: web.includes,
+      image: web.image,
+      note:
+        foundFields.length > 0
+          ? `Auto-filled ${foundFields.join(', ')} via ${web.webSource || 'web search'}. Review or edit anything below.`
+          : 'Could not find a match — you can fill the details manually below.',
+    })
+    return
+  }
+
+  // Path B: Amazon / Flipkart / public product URL + automatic web-search enrichment
+  let parsedUrl
+  try {
+    parsedUrl = new URL(/^https?:\/\//i.test(rawInput) ? rawInput : `https://${rawInput}`)
+  } catch {
+    res.status(400).json({ error: 'That does not look like a valid URL.' })
+    return
+  }
+
+  if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+    res.status(400).json({ error: 'Only http/https product links are supported.' })
+    return
+  }
+
+  const host = parsedUrl.hostname.toLowerCase()
+  const isPrivateHost =
+    host === 'localhost' ||
+    host.endsWith('.local') ||
+    /^(127\.|10\.|192\.168\.|169\.254\.|0\.|::1|\[::1\])/.test(host) ||
+    /^172\.(1[6-9]|2\d|3[0-1])\./.test(host)
+  if (isPrivateHost) {
+    res.status(400).json({ error: 'Please paste a public Amazon or Flipkart product URL.' })
+    return
+  }
+
+  const source = /amazon|amzn/i.test(host)
+    ? 'Amazon'
+    : /flipkart|fkrt/i.test(host)
+      ? 'Flipkart'
+      : 'product link'
+
+  let extracted = {
+    title: titleFromProductUrl(parsedUrl),
+    description: '',
+    includes: '',
+    image: '',
+    mrp: null,
+  }
+
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 7000)
+  try {
+    const response = await fetch(parsedUrl.toString(), {
+      redirect: 'follow',
+      signal: controller.signal,
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'en-IN,en;q=0.9',
+      },
+    })
+    clearTimeout(timeout)
+    const finalUrl = new URL(response.url || parsedUrl.toString())
+    if (response.ok) {
+      const html = (await response.text()).slice(0, 1_500_000)
+      extracted = parseProductHtml(html, finalUrl)
+    } else if (!extracted.title) {
+      extracted.title = titleFromProductUrl(finalUrl)
+    }
+  } catch {
+    clearTimeout(timeout)
+  }
+
+  // Enrich any missing fields via open web search using the extracted title!
+  let usedWeb = ''
+  if (extracted.title && (!extracted.description || !extracted.image || !extracted.includes)) {
+    const web = await lookupProductFromWeb(extracted.title, category)
+    if (!extracted.description && web.description) {
+      extracted.description = web.description
+      usedWeb = web.webSource || 'web search'
+    }
+    if (!extracted.image && web.image) {
+      extracted.image = web.image
+      usedWeb = web.webSource || 'web search'
+    }
+    if (!extracted.includes && web.includes) {
+      extracted.includes = web.includes
+    }
+  }
+
+  const foundFields = [
+    extracted.title && 'title',
+    extracted.description && 'description',
+    extracted.includes && "what's included",
+    extracted.image && 'photo',
+    extracted.mrp && 'retail price',
+  ].filter(Boolean)
+
+  res.json({
+    ok: true,
+    partial: foundFields.length < 3,
+    source: usedWeb ? `${source} + ${usedWeb}` : source,
+    title: extracted.title,
+    description: extracted.description,
+    includes: extracted.includes,
+    image: extracted.image,
+    mrp: extracted.mrp,
+    note:
+      foundFields.length === 0
+        ? `Could not auto-read details from ${source}. Enter the item name above or fill manually below.`
+        : `Auto-filled ${foundFields.join(', ')}${usedWeb ? ` (${source} + ${usedWeb})` : ` from ${source}`}. Review or edit anything below.`,
+  })
+})
+
 app.post('/api/listings', async (req, res, next) => {
   try {
     const body = req.body || {}
@@ -332,12 +885,12 @@ app.post('/api/listings', async (req, res, next) => {
       res.status(400).json({ error: 'Add a description of at least 4 characters.' })
       return
     }
-    if (!isDonation && (!Number.isFinite(pricePerDay) || pricePerDay < 49 || pricePerDay > 5000)) {
-      res.status(400).json({ error: 'Daily price must be between ₹49 and ₹5,000.' })
+    if (!isDonation && (!Number.isFinite(pricePerDay) || pricePerDay < 30 || pricePerDay > 25000)) {
+      res.status(400).json({ error: 'Daily price must be between ₹30 and ₹25,000.' })
       return
     }
-    if (!isDonation && (!Number.isFinite(deposit) || deposit < 0 || deposit > 20000)) {
-      res.status(400).json({ error: 'Deposit must be between ₹0 and ₹20,000.' })
+    if (!isDonation && (!Number.isFinite(deposit) || deposit < 0 || deposit > 50000)) {
+      res.status(400).json({ error: 'Deposit must be between ₹0 and ₹50,000.' })
       return
     }
     const ownerName = cleanString(body.owner?.name, 60)
@@ -443,10 +996,10 @@ app.post('/api/create-order', async (req, res, next) => {
     }
     if (
       customer.name.length < 2 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email) ||
+      (customer.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)) ||
       !isValidIndianMobile(customer.phone)
     ) {
-      res.status(400).json({ error: 'Add a valid name, email and 10-digit Indian mobile number (starting with 6–9).' })
+      res.status(400).json({ error: 'Add a valid name and 10-digit Indian mobile number (starting with 6–9).' })
       return
     }
 
@@ -499,7 +1052,7 @@ app.post('/api/create-order', async (req, res, next) => {
           customer_details: {
             customer_id: `cust_${customer.phone}`,
             customer_name: customer.name,
-            customer_email: customer.email,
+            customer_email: customer.email || `resident.${customer.phone}@renthood.in`,
             customer_phone: customer.phone,
           },
           order_meta: {

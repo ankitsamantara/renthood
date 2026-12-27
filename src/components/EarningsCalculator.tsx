@@ -10,6 +10,7 @@ const suggestedPrices: Record<CategorySlug, number> = {
   'board-games': 149,
   'diy-tools': 299,
   other: 149,
+  books: 59,
 }
 
 export function EarningsCalculator() {

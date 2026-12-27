@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   Check,
   ChevronDown,
-  Compass,
   RotateCcw,
   Search,
   SlidersHorizontal,
@@ -14,7 +13,7 @@ import {
 import { ListingCard } from '../components/ListingCard'
 import { CategoryIcon } from '../components/CategoryIcon'
 import { useApp } from '../store'
-import { categories, categoryBySlug, formatINR } from '../lib'
+import { categories, categoryBySlug, formatDateRange, formatINR, toISODate } from '../lib'
 import type { CategorySlug } from '../types'
 
 type SortOption = 'recommended' | 'price-low' | 'price-high' | 'rating'
@@ -22,21 +21,24 @@ type SortOption = 'recommended' | 'price-low' | 'price-high' | 'rating'
 export function Browse() {
   const {
     listings,
+    bookedRanges,
     activeSociety,
-    userLocation,
     exchangeRadiusKm,
     detectUserLocation,
     resetToServiceableZone,
   } = useApp()
   const [params, setParams] = useSearchParams()
   const categoryParam = params.get('category') as CategorySlug | null
-  const locationParam = params.get('location') ?? ''
   const initialQuery = params.get('q') ?? ''
+  const [today] = useState(() => toISODate(new Date()))
 
   const [selectedCategory, setSelectedCategory] = useState<'all' | CategorySlug>(
     categoryParam && categoryBySlug[categoryParam] ? categoryParam : 'all',
   )
-  const [selectedArea, setSelectedArea] = useState(locationParam)
+  const [pickupDate, setPickupDate] = useState('')
+  const [returnDate, setReturnDate] = useState('')
+  const [maxDistanceKm, setMaxDistanceKm] = useState(exchangeRadiusKm)
+  const [ownSocietyOnly, setOwnSocietyOnly] = useState(false)
   const [query, setQuery] = useState(initialQuery)
   const [maxPrice, setMaxPrice] = useState(1000)
   const [availableToday, setAvailableToday] = useState(false)
@@ -45,21 +47,29 @@ export function Browse() {
 
   useEffect(() => {
     setSelectedCategory(categoryParam && categoryBySlug[categoryParam] ? categoryParam : 'all')
-    setSelectedArea(locationParam)
-  }, [categoryParam, locationParam])
+  }, [categoryParam])
 
-  const areas = useMemo(() => {
-    const merged = new Set<string>(listings.map((listing) => listing.location))
-    return [...merged]
-  }, [listings])
+  useEffect(() => {
+    setMaxDistanceKm(exchangeRadiusKm)
+  }, [exchangeRadiusKm])
 
   const filtered = useMemo(() => {
     const search = query.trim().toLowerCase()
+    const rangeStart = pickupDate || ''
+    const rangeEnd = returnDate || pickupDate || ''
     const result = listings.filter((listing) => {
       if (selectedCategory !== 'all' && listing.category !== selectedCategory) return false
-      if (selectedArea && listing.location !== selectedArea) return false
+      if (ownSocietyOnly && listing.societyId !== activeSociety.slug) return false
+      if (listing.distanceKm > maxDistanceKm) return false
       if (listing.pricePerDay > maxPrice) return false
       if (availableToday && !listing.availableToday) return false
+      if (rangeStart) {
+        if (rangeStart === today && !listing.availableToday) return false
+        const hasConflict = bookedRanges.some(
+          (b) => b.listingId === listing.id && b.start <= rangeEnd && b.end >= rangeStart,
+        )
+        if (hasConflict) return false
+      }
       if (search) {
         const haystack = `${listing.title} ${listing.subtitle} ${listing.location} ${categoryBySlug[listing.category].name}`.toLowerCase()
         if (!haystack.includes(search)) return false
@@ -73,10 +83,12 @@ export function Browse() {
       if (sort === 'rating') return b.rating - a.rating
       return a.distanceKm - b.distanceKm || Number(b.availableToday) - Number(a.availableToday) || b.rating - a.rating
     })
-  }, [listings, selectedCategory, selectedArea, maxPrice, availableToday, query, sort])
+  }, [listings, bookedRanges, selectedCategory, pickupDate, returnDate, today, ownSocietyOnly, activeSociety.slug, maxDistanceKm, maxPrice, availableToday, query, sort])
 
   const activeFilterCount =
-    Number(selectedArea !== '') +
+    Number(pickupDate !== '') +
+    Number(ownSocietyOnly) +
+    Number(maxDistanceKm < exchangeRadiusKm) +
     Number(maxPrice < 1000) +
     Number(availableToday)
 
@@ -90,7 +102,10 @@ export function Browse() {
 
   function resetFilters() {
     setSelectedCategory('all')
-    setSelectedArea('')
+    setPickupDate('')
+    setReturnDate('')
+    setOwnSocietyOnly(false)
+    setMaxDistanceKm(exchangeRadiusKm)
     setQuery('')
     setMaxPrice(1000)
     setAvailableToday(false)
@@ -101,26 +116,15 @@ export function Browse() {
   const activeCategory = selectedCategory === 'all' ? null : categoryBySlug[selectedCategory]
 
   return (
-    <main id="main" className="page-shell browse-page">
+    <main id="main" className="page-shell browse-page browse-page-compact">
       <div className="container">
-        <Link to="/" className="back-link">
-          <ArrowLeft size={15} /> Back home
-        </Link>
-
-        <div className="browse-head">
-          <div>
-            <span className="eyebrow">Within {exchangeRadiusKm} km · {userLocation.label}</span>
-            <h1>{activeCategory ? activeCategory.name : `Rentals within ${exchangeRadiusKm} km.`}</h1>
-            <p>
-              {activeCategory
-                ? activeCategory.description
-                : `Showing verified items within ${exchangeRadiusKm} km of your current browsing location. Every card includes society, distance and Google Map.`}
-            </p>
-          </div>
-          <div className="browse-head-mark">
-            <Compass size={28} />
-            <span>{listings.length} rentals<br />within {exchangeRadiusKm} km</span>
-          </div>
+        <div className="browse-compact-top">
+          <Link to="/" className="back-link">
+            <ArrowLeft size={15} /> Back home
+          </Link>
+          <h1 className="eyebrow section-title-single">
+            {filtered.length} {activeCategory ? activeCategory.name : filtered.length === 1 ? 'item' : 'items'} within {maxDistanceKm} km
+          </h1>
         </div>
 
         <div className="category-tabs" role="tablist" aria-label="Filter by category">
@@ -154,7 +158,11 @@ export function Browse() {
             <Search size={18} />
             <input
               type="search"
-              placeholder="Search toys, games, drills…"
+              placeholder={
+                activeCategory
+                  ? `Search in ${activeCategory.name}…`
+                  : 'Search toys, games, books, drills…'
+              }
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
@@ -197,55 +205,83 @@ export function Browse() {
 
             <div className="filter-block">
               <div className="filter-title">
-                <span>Category</span>
-                <button type="button" onClick={resetFilters}>Reset</button>
-              </div>
-              <div className="filter-radio-list">
-                <button
-                  type="button"
-                  className={selectedCategory === 'all' ? 'active' : ''}
-                  onClick={() => chooseCategory('all')}
-                >
-                  <span>All categories</span>
-                  <em>{listings.length}</em>
-                </button>
-                {categories.map((category) => (
+                <span>Availability dates</span>
+                {(pickupDate || returnDate || availableToday) && (
                   <button
                     type="button"
-                    key={category.slug}
-                    className={selectedCategory === category.slug ? 'active' : ''}
-                    onClick={() => chooseCategory(category.slug)}
+                    onClick={() => {
+                      setPickupDate('')
+                      setReturnDate('')
+                      setAvailableToday(false)
+                    }}
                   >
-                    <span><CategoryIcon icon={category.icon} size={15} /> {category.name}</span>
-                    <em>{listings.filter((listing) => listing.category === category.slug).length}</em>
+                    Clear
                   </button>
-                ))}
+                )}
               </div>
+              <div className="filter-date-grid">
+                <label className="filter-date-field">
+                  <span>From</span>
+                  <input
+                    type="date"
+                    min={today}
+                    value={pickupDate}
+                    onChange={(event) => {
+                      const next = event.target.value
+                      setPickupDate(next)
+                      if (returnDate && next && returnDate < next) setReturnDate(next)
+                    }}
+                  />
+                </label>
+                <label className="filter-date-field">
+                  <span>To</span>
+                  <input
+                    type="date"
+                    min={pickupDate || today}
+                    value={returnDate}
+                    onChange={(event) => setReturnDate(event.target.value)}
+                  />
+                </label>
+              </div>
+              <label className="filter-check" style={{ marginTop: 12 }}>
+                <input
+                  type="checkbox"
+                  checked={availableToday}
+                  onChange={(event) => setAvailableToday(event.target.checked)}
+                />
+                <span className="fake-check"><Check size={12} /></span>
+                Available today
+              </label>
             </div>
 
             <div className="filter-block">
               <div className="filter-title">
-                <span>Pickup tower / block</span>
+                <span>Distance range</span>
+                <strong>Up to {maxDistanceKm} km</strong>
               </div>
-              <div className="filter-area-list">
-                <button
-                  type="button"
-                  className={selectedArea === '' ? 'active' : ''}
-                  onClick={() => setSelectedArea('')}
-                >
-                  All within {exchangeRadiusKm} km
-                </button>
-                {areas.map((area) => (
-                  <button
-                    type="button"
-                    key={area}
-                    className={selectedArea === area ? 'active' : ''}
-                    onClick={() => setSelectedArea(area)}
-                  >
-                    {area}
-                  </button>
-                ))}
+              <input
+                type="range"
+                min="0.2"
+                max={String(exchangeRadiusKm)}
+                step="0.2"
+                value={maxDistanceKm}
+                onChange={(event) => setMaxDistanceKm(Number(event.target.value))}
+                className="filter-range"
+                aria-label="Maximum distance in km"
+              />
+              <div className="range-labels">
+                <span>0.2 km</span>
+                <span>{exchangeRadiusKm} km</span>
               </div>
+              <label className="filter-check" style={{ marginTop: 12 }}>
+                <input
+                  type="checkbox"
+                  checked={ownSocietyOnly}
+                  onChange={(event) => setOwnSocietyOnly(event.target.checked)}
+                />
+                <span className="fake-check"><Check size={12} /></span>
+                Own society only ({activeSociety.name})
+              </label>
             </div>
 
             <div className="filter-block">
@@ -266,16 +302,6 @@ export function Browse() {
               <div className="range-labels"><span>₹99</span><span>₹1,000+</span></div>
             </div>
 
-            <label className="filter-check">
-              <input
-                type="checkbox"
-                checked={availableToday}
-                onChange={(event) => setAvailableToday(event.target.checked)}
-              />
-              <span className="fake-check"><Check size={12} /></span>
-              Available today
-            </label>
-
             <button type="button" className="button button-primary filters-apply" onClick={() => setFiltersOpen(false)}>
               Show {filtered.length} rentals
             </button>
@@ -288,10 +314,22 @@ export function Browse() {
 
           <div className="browse-results">
             <div className="results-meta">
-              <p><strong>{filtered.length}</strong> {filtered.length === 1 ? 'item' : 'items'} in {activeSociety.name}</p>
-              {selectedArea && (
-                <button type="button" className="active-pill" onClick={() => setSelectedArea('')}>
-                  {selectedArea} <X size={12} />
+              <p><strong>{filtered.length}</strong> {filtered.length === 1 ? 'item' : 'items'} within {maxDistanceKm} km</p>
+              {pickupDate && (
+                <button
+                  type="button"
+                  className="active-pill"
+                  onClick={() => {
+                    setPickupDate('')
+                    setReturnDate('')
+                  }}
+                >
+                  {formatDateRange(pickupDate, returnDate || pickupDate)} <X size={12} />
+                </button>
+              )}
+              {ownSocietyOnly && (
+                <button type="button" className="active-pill" onClick={() => setOwnSocietyOnly(false)}>
+                  {activeSociety.name} only <X size={12} />
                 </button>
               )}
               {activeFilterCount > 0 && (
@@ -339,14 +377,6 @@ export function Browse() {
               </div>
             )}
 
-            <div className="browse-note">
-              <Sparkles size={17} />
-              <p>
-                <strong>We're deliberately small.</strong> Only three categories make it
-                easier to keep quality high and handovers simple.
-              </p>
-              <Link to="/list">List your item</Link>
-            </div>
           </div>
         </div>
       </div>

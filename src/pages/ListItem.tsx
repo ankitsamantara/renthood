@@ -4,14 +4,12 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  BadgeCheck,
   Camera,
   Check,
   CircleCheck,
-  ImagePlus,
   Info,
+  Link2,
   LoaderCircle,
-  Lock,
   MessageCircle,
   ShieldCheck,
   Sparkles,
@@ -23,16 +21,18 @@ import { ListingCard } from '../components/ListingCard'
 import { useApp } from '../store'
 import { trackEvent } from '../analytics'
 import {
+  calculateCrvPricing,
   categories,
   categoryBySlug,
   CONDITIONS,
+  DEFAULT_CATEGORY_MRP,
   formatINR,
   isValidIndianMobile,
   normalizeIndianMobile,
   optimizeImage,
-  prefixedRateFor,
   societyBroadcastMessage,
   societyGroupBroadcastUrl,
+  toISODate,
 } from '../lib'
 import type { CategorySlug, Listing, ListingDraft, ListingType } from '../types'
 
@@ -42,7 +42,8 @@ const samplePhotos: Record<CategorySlug, string[]> = {
   'kids-toys': ['/images/kids-train.webp', '/images/kids-lego.webp', '/images/kids-car.webp', '/images/kids-play.webp'],
   'board-games': ['/images/board-catan.webp', '/images/board-chess.webp', '/images/board-night.webp'],
   'diy-tools': ['/images/diy-drill.webp', '/images/diy-hammerdrill.webp', '/images/diy-hammer.webp', '/images/diy-tools.webp'],
-  other: ['/images/hero.webp', '/images/diy-tools.webp', '/images/board-night.webp'],
+  other: ['/images/category-other.jpg', '/images/diy-tools.webp', '/images/board-night.webp'],
+  books: ['/images/category-books.jpg'],
 }
 
 export function ListItem() {
@@ -61,31 +62,80 @@ export function ListItem() {
   const [listingType, setListingType] = useState<ListingType>('rent')
   const [category, setCategory] = useState<CategorySlug | null>(validInitialCategory)
   const [title, setTitle] = useState('')
-  const [condition, setCondition] = useState('Very good')
+  const [condition, setCondition] = useState('')
   const [area, setArea] = useState(listingSociety.towers[0] || 'Tower A')
   const [ownerName, setOwnerName] = useState(accountUser?.name || '')
   const [ownerPhone, setOwnerPhone] = useState(accountUser?.phone || '')
-  const [ownerFlat, setOwnerFlat] = useState(accountUser?.flat || '')
+  const ownerFlat = accountUser?.flat || ''
 
   useEffect(() => {
     setArea(listingSociety.towers[0] || listingSociety.pickupSpots[0] || 'Tower A')
   }, [listingSociety.slug, listingSociety.towers, listingSociety.pickupSpots])
+  const [includes, setIncludes] = useState('')
   const [description, setDescription] = useState('')
+  const [productUrl, setProductUrl] = useState('')
+  const [fetchingLink, setFetchingLink] = useState(false)
+  const [linkNote, setLinkNote] = useState('')
   const [image, setImage] = useState('')
-  const initialRate = prefixedRateFor(validInitialCategory ?? 'kids-toys', 'Very good')
-  const [price, setPrice] = useState(initialRate.price)
-  const [deposit, setDeposit] = useState(initialRate.deposit)
+  const [mrp, setMrp] = useState<number>(DEFAULT_CATEGORY_MRP[validInitialCategory ?? 'kids-toys'])
+  const [mrpFromLink, setMrpFromLink] = useState(false)
+  const crvPricing = useMemo(
+    () => calculateCrvPricing(category ?? 'kids-toys', condition || 'Very good', mrp),
+    [category, condition, mrp],
+  )
+  const recommendedThreeDay = Math.round((crvPricing.recommendedDaily * 2.5) / 10) * 10
+  const recommendedThreeDayDeposit = crvPricing.recommendedDeposit
+  const recommendedWeeklyDeposit = Math.min(
+    crvPricing.crv,
+    Math.round((crvPricing.recommendedDeposit * 1.15) / 50) * 50,
+  )
+  const recommendedMonthlyDeposit = Math.min(
+    crvPricing.crv,
+    Math.round((crvPricing.recommendedDeposit * 1.35) / 50) * 50,
+  )
+  const [price, setPrice] = useState(crvPricing.recommendedDaily)
+  const [threeDayPrice, setThreeDayPrice] = useState(recommendedThreeDay)
+  const [weeklyPrice, setWeeklyPrice] = useState(crvPricing.weeklyRate)
+  const [monthlyPrice, setMonthlyPrice] = useState(crvPricing.monthlyRate)
+  const [deposit, setDeposit] = useState(crvPricing.recommendedDeposit)
+  const [threeDayDeposit, setThreeDayDeposit] = useState(recommendedThreeDayDeposit)
+  const [weeklyDeposit, setWeeklyDeposit] = useState(recommendedWeeklyDeposit)
+  const [monthlyDeposit, setMonthlyDeposit] = useState(recommendedMonthlyDeposit)
+  const [todayIso] = useState(() => toISODate(new Date()))
+  const [availableFrom, setAvailableFrom] = useState(() => toISODate(new Date()))
+  const [availableTo, setAvailableTo] = useState('')
 
   useEffect(() => {
     if (listingType === 'donate') {
       setPrice(0)
+      setThreeDayPrice(0)
+      setWeeklyPrice(0)
+      setMonthlyPrice(0)
       setDeposit(0)
+      setThreeDayDeposit(0)
+      setWeeklyDeposit(0)
+      setMonthlyDeposit(0)
       return
     }
-    const rate = prefixedRateFor(category ?? 'kids-toys', condition)
-    setPrice(rate.price)
-    setDeposit(rate.deposit)
-  }, [listingType, category, condition])
+    setPrice(crvPricing.recommendedDaily)
+    setThreeDayPrice(recommendedThreeDay)
+    setWeeklyPrice(crvPricing.weeklyRate)
+    setMonthlyPrice(crvPricing.monthlyRate)
+    setDeposit(crvPricing.recommendedDeposit)
+    setThreeDayDeposit(recommendedThreeDayDeposit)
+    setWeeklyDeposit(recommendedWeeklyDeposit)
+    setMonthlyDeposit(recommendedMonthlyDeposit)
+  }, [
+    listingType,
+    crvPricing.recommendedDaily,
+    recommendedThreeDay,
+    crvPricing.weeklyRate,
+    crvPricing.monthlyRate,
+    crvPricing.recommendedDeposit,
+    recommendedThreeDayDeposit,
+    recommendedWeeklyDeposit,
+    recommendedMonthlyDeposit,
+  ])
   const [availability, setAvailability] = useState(true)
   const [terms, setTerms] = useState(true)
   const [uploading, setUploading] = useState(false)
@@ -98,7 +148,6 @@ export function ListItem() {
   const selectedCategory = category ? categoryBySlug[category] : null
   const fallbackImage = selectedCategory?.image ?? '/images/category-kids.webp'
   const previewImage = image || fallbackImage
-  const estimatedEarnings = Math.round(price * 8 * 0.9)
 
   const previewListing = useMemo<Listing>(
     () => ({
@@ -131,7 +180,7 @@ export function ListItem() {
       },
       condition,
       useCase: 'Your item',
-      includes: 'You decide',
+      includes: includes.trim() || 'You decide',
       description: description || 'Your description will appear here.',
       features: ['Locally owned', 'Handover nearby', 'Flexible dates'],
       handover: `Pickup from ${area}.`,
@@ -139,7 +188,7 @@ export function ListItem() {
       availableToday: availability,
       isUserListing: true,
     }),
-    [title, listingType, category, price, deposit, previewImage, area, currentUser, ownerName, ownerPhone, ownerFlat, condition, description, selectedCategory, availability, listingSociety.slug],
+    [title, listingType, category, price, deposit, previewImage, area, currentUser, ownerName, ownerPhone, ownerFlat, condition, includes, description, selectedCategory, availability, listingSociety.slug],
   )
 
   const phoneValid = isValidIndianMobile(ownerPhone)
@@ -150,16 +199,15 @@ export function ListItem() {
       : step === 2
         ? title.trim().length >= 4 &&
           description.trim().length >= 4 &&
+          Boolean(condition) &&
           ownerName.trim().length >= 2 &&
           phoneValid
-        : terms && (listingType === 'donate' || price > 0)
+        : terms && (listingType === 'donate' || (price > 0 && price <= crvPricing.crv))
 
   function chooseCategory(next: CategorySlug) {
     setCategory(next)
-    if (listingType === 'rent') {
-      const rate = prefixedRateFor(next, condition)
-      setPrice(rate.price)
-      setDeposit(rate.deposit)
+    if (!mrpFromLink) {
+      setMrp(DEFAULT_CATEGORY_MRP[next] ?? 2000)
     }
     setError('')
   }
@@ -188,6 +236,50 @@ export function ListItem() {
     }
   }
 
+  async function fetchFromProductLink() {
+    const trimmed = productUrl.trim()
+    if (!trimmed || fetchingLink) return
+    setFetchingLink(true)
+    setLinkNote('')
+    setError('')
+    try {
+      const response = await fetch('/api/fetch-product-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: trimmed, category: category || '' }),
+      })
+      const data = (await response.json().catch(() => ({}))) as {
+        title?: string
+        description?: string
+        includes?: string
+        image?: string
+        mrp?: number | null
+        note?: string
+        error?: string
+      }
+      if (!response.ok) {
+        setLinkNote(data.error || 'Could not read that link. You can enter the details manually below.')
+        return
+      }
+      if (data.title) setTitle(data.title.slice(0, 70))
+      if (data.description) setDescription(data.description.slice(0, 500))
+      if (data.includes) setIncludes(data.includes.slice(0, 120))
+      if (data.image) {
+        setImage(data.image)
+        setUploadedName('Fetched from product link')
+      }
+      if (typeof data.mrp === 'number' && data.mrp >= 50) {
+        setMrp(Math.round(data.mrp))
+        setMrpFromLink(true)
+      }
+      setLinkNote(data.note || 'Details filled! Review or edit any field below.')
+    } catch {
+      setLinkNote('Could not fetch from that link right now. You can add the details manually below.')
+    } finally {
+      setFetchingLink(false)
+    }
+  }
+
   async function publish() {
     if (!category || !terms) return
     setPublishing(true)
@@ -202,6 +294,7 @@ export function ListItem() {
         deposit: listingType === 'donate' ? 0 : deposit,
         location: area,
         condition,
+        includes: includes.trim() || undefined,
         description: description.trim(),
         image: previewImage,
         availableToday: availability,
@@ -361,19 +454,15 @@ export function ListItem() {
 
         <div className="list-head">
           <div>
-            <span className="eyebrow">Become a host</span>
+            <span className="eyebrow">Become a lender</span>
             <h1>List it. <em>Earn from it.</em></h1>
-            <p>
-              Your shelf has more value than you think. List in about 3 minutes —
-              we'll handle the payments, deposits and the awkward bits.
-            </p>
-          </div>
-          <div className="list-head-note">
-            <span className="list-head-note-icon"><BadgeCheck size={18} /></span>
-            <div>
-              <strong>Free to list</strong>
-              <span>10% only when you earn</span>
-            </div>
+            <p>Turn idle items into easy earnings, completely on your terms.</p>
+            <ul className="list-head-points">
+              <li><Sparkles size={14} /> AI-assisted photos for quick listings</li>
+              <li><ShieldCheck size={14} /> Deposit-protected rentals</li>
+              <li><Check size={14} /> Handoff at your door or gate—your choice</li>
+              <li><CircleCheck size={14} /> Paid automatically when someone borrows</li>
+            </ul>
           </div>
         </div>
 
@@ -396,30 +485,42 @@ export function ListItem() {
               <div className="form-step">
                 <div className="form-step-head">
                   <span className="step-kicker">Step 1 of 3</span>
-                  <h2>Rent it out or donate it?</h2>
-                  <p>Rent items at prefixed condition-based rates, or donate old books, clothes & toys for free (validated by our admin before publishing).</p>
                 </div>
 
                 <div className="listing-type-toggle" role="radiogroup" aria-label="Listing type">
                   <button
                     type="button"
+                    role="radio"
+                    aria-checked={listingType === 'rent'}
                     className={listingType === 'rent' ? 'active' : ''}
                     onClick={() => setListingType('rent')}
                   >
-                    <strong>Rent out</strong>
-                    <span>Earn prefixed daily rent based on condition</span>
+                    <i className="listing-type-radio" aria-hidden="true" />
+                    <div>
+                      <strong>Rent out</strong>
+                      <span>Earn daily rent based on value &amp; condition</span>
+                    </div>
                   </button>
                   <button
                     type="button"
+                    role="radio"
+                    aria-checked={listingType === 'donate'}
                     className={listingType === 'donate' ? 'active' : ''}
                     onClick={() => {
                       setListingType('donate')
                       if (!category) setCategory('other')
                     }}
                   >
-                    <strong>Donate for free (₹0)</strong>
-                    <span>Books, clothes, toys · Admin validated before going live</span>
+                    <i className="listing-type-radio" aria-hidden="true" />
+                    <div>
+                      <strong>Donate for free (₹0)</strong>
+                      <span>Books, clothes, toys · Admin validated</span>
+                    </div>
                   </button>
+                </div>
+
+                <div className="listing-step-divider">
+                  <span>Choose a category</span>
                 </div>
 
                 <div className="category-choice-grid">
@@ -455,9 +556,44 @@ export function ListItem() {
                 <div className="form-step-head">
                   <span className="step-kicker">Step 2 of 3</span>
                   <h2>Tell neighbours about it.</h2>
-                  <p>A clear description and one good photo are all it takes.</p>
+                  <p>Paste an Amazon or Flipkart link to auto-fill, or enter the details manually.</p>
                 </div>
 
+                <div className="link-import-card">
+                  <div className="link-import-head">
+                    <span><Link2 size={15} /> Quick fill by item name or Amazon/Flipkart link (optional)</span>
+                    <small>Auto-fills title, description, what&apos;s included &amp; photo</small>
+                  </div>
+                  <div className="link-import-row">
+                    <input
+                      type="text"
+                      value={productUrl}
+                      onChange={(event) => setProductUrl(event.target.value)}
+                      placeholder="e.g. Catan board game, Atomic Habits, or paste an Amazon / Flipkart link"
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') {
+                          event.preventDefault()
+                          fetchFromProductLink()
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="button button-primary"
+                      onClick={fetchFromProductLink}
+                      disabled={!productUrl.trim() || fetchingLink}
+                    >
+                      {fetchingLink ? (
+                        <><LoaderCircle size={15} className="spin" /> Fetching…</>
+                      ) : (
+                        <><Sparkles size={15} /> Auto-fill</>
+                      )}
+                    </button>
+                  </div>
+                  {linkNote && <p className="link-import-note">{linkNote}</p>}
+                </div>
+
+                <div className="form-group-label">Item details</div>
                 <div className="form-grid">
                   <label className="field field-full">
                     <span>Listing title</span>
@@ -471,74 +607,21 @@ export function ListItem() {
                             ? 'e.g. Catan family edition'
                             : category === 'other'
                               ? 'e.g. JBL party speaker or air fryer'
-                              : 'e.g. Wooden train set'
+                              : category === 'books'
+                                ? 'e.g. Atomic Habits or Harry Potter box set'
+                                : 'e.g. Wooden train set'
                       }
                       maxLength={70}
                     />
                     <em>{title.length}/70</em>
                   </label>
-                  <label className="field">
-                    <span>Your name</span>
+                  <label className="field field-full">
+                    <span>What&apos;s included (optional)</span>
                     <input
-                      value={ownerName}
-                      onChange={(event) => setOwnerName(event.target.value)}
-                      placeholder="Your full name"
-                      maxLength={60}
-                      required
-                    />
-                  </label>
-                  <label className="field">
-                    <span>Mobile number (10 digits, for handover)</span>
-                    <div className="phone-field">
-                      <span>+91</span>
-                      <input
-                        value={ownerPhone}
-                        onChange={(event) => setOwnerPhone(normalizeIndianMobile(event.target.value))}
-                        inputMode="numeric"
-                        pattern="[6-9][0-9]{9}"
-                        placeholder="9876543210"
-                        maxLength={10}
-                        required
-                      />
-                    </div>
-                    {ownerPhone.length > 0 && !phoneValid && (
-                      <small style={{ color: '#c43e2f' }}>
-                        Enter a valid 10-digit Indian mobile number (starts with 6–9)
-                      </small>
-                    )}
-                  </label>
-                  <label className="field">
-                    <span>Society</span>
-                    <select
-                      value={selectedSocietySlug}
-                      onChange={(event) => setSelectedSocietySlug(event.target.value)}
-                    >
-                      {societies.map((society) => (
-                        <option key={society.slug} value={society.slug}>
-                          {society.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="field">
-                    <span>Pickup in {listingSociety.name}</span>
-                    <select value={area} onChange={(event) => setArea(event.target.value)}>
-                      {areas.map((item) => <option key={item}>{item}</option>)}
-                    </select>
-                  </label>
-                  <label className="field">
-                    <span>Condition</span>
-                    <select value={condition} onChange={(event) => setCondition(event.target.value)}>
-                      {conditions.map((item) => <option key={item}>{item}</option>)}
-                    </select>
-                  </label>
-                  <label className="field">
-                    <span>Flat number (optional)</span>
-                    <input
-                      value={ownerFlat}
-                      onChange={(event) => setOwnerFlat(event.target.value)}
-                      placeholder="e.g. 1204"
-                      maxLength={16}
+                      value={includes}
+                      onChange={(event) => setIncludes(event.target.value)}
+                      placeholder="e.g. Complete box with 42 pieces, carry bag & instruction manual"
+                      maxLength={120}
                     />
                   </label>
                   <label className="field field-full">
@@ -551,6 +634,22 @@ export function ListItem() {
                       maxLength={500}
                     />
                     <em>{description.length}/500</em>
+                  </label>
+                  <label className="field field-full">
+                    <span>Condition (required)</span>
+                    <select
+                      value={condition}
+                      onChange={(event) => setCondition(event.target.value)}
+                      required
+                    >
+                      <option value="">Select item condition…</option>
+                      {conditions.map((item) => <option key={item} value={item}>{item}</option>)}
+                    </select>
+                    {!condition && (
+                      <small style={{ color: 'var(--muted)' }}>
+                        Choose the item&apos;s current condition to calculate its replacement value &amp; recommended rent.
+                      </small>
+                    )}
                   </label>
                 </div>
 
@@ -614,6 +713,59 @@ export function ListItem() {
                   )}
                 </div>
 
+                <div className="form-group-label form-group-label-spaced">Lender &amp; pickup details</div>
+                <div className="form-grid">
+                  <label className="field">
+                    <span>Your name</span>
+                    <input
+                      value={ownerName}
+                      onChange={(event) => setOwnerName(event.target.value)}
+                      placeholder="Your full name"
+                      maxLength={60}
+                      required
+                    />
+                  </label>
+                  <label className="field">
+                    <span>Mobile number (10 digits, for handover)</span>
+                    <div className="phone-field">
+                      <span>+91</span>
+                      <input
+                        value={ownerPhone}
+                        onChange={(event) => setOwnerPhone(normalizeIndianMobile(event.target.value))}
+                        inputMode="numeric"
+                        pattern="[6-9][0-9]{9}"
+                        placeholder="9876543210"
+                        maxLength={10}
+                        required
+                      />
+                    </div>
+                    {ownerPhone.length > 0 && !phoneValid && (
+                      <small style={{ color: '#c43e2f' }}>
+                        Enter a valid 10-digit Indian mobile number (starts with 6–9)
+                      </small>
+                    )}
+                  </label>
+                  <label className="field">
+                    <span>Society</span>
+                    <select
+                      value={selectedSocietySlug}
+                      onChange={(event) => setSelectedSocietySlug(event.target.value)}
+                    >
+                      {societies.map((society) => (
+                        <option key={society.slug} value={society.slug}>
+                          {society.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="field">
+                    <span>Pickup in {listingSociety.name}</span>
+                    <select value={area} onChange={(event) => setArea(event.target.value)}>
+                      {areas.map((item) => <option key={item}>{item}</option>)}
+                    </select>
+                  </label>
+                </div>
+
                 {error && <p className="form-error" role="alert">{error}</p>}
               </div>
             )}
@@ -622,11 +774,11 @@ export function ListItem() {
               <div className="form-step">
                 <div className="form-step-head">
                   <span className="step-kicker">Step 3 of 3</span>
-                  <h2>{listingType === 'donate' ? 'Review & submit donation.' : 'Prefixed rental rate.'}</h2>
+                  <h2>{listingType === 'donate' ? 'Review & submit donation.' : 'Set your rental pricing.'}</h2>
                   <p>
                     {listingType === 'donate'
                       ? 'Donations are ₹0 and go through a quick admin validation before appearing on the site.'
-                      : `Pricing is standardized across ${activeSociety.name} based on category (${selectedCategory?.name}) and item condition (${condition}) so every listing is fair.`}
+                      : 'We’ve suggested fair neighbourhood rates for you — tweak any number below before publishing.'}
                   </p>
                 </div>
 
@@ -637,48 +789,305 @@ export function ListItem() {
                       <strong>Free<em> (₹0)</em></strong>
                     </div>
                     <p className="publish-fineprint">
-                      <ShieldCheck size={14} /> Our admin team validates donated books, clothes, toys & essentials before publishing them live.
+                      <ShieldCheck size={14} /> Our admin team validates donated books, clothes, toys &amp; essentials before publishing them live.
                     </p>
                   </div>
                 ) : (
                   <>
-                    <div className="price-setter">
-                      <div className="price-setter-display">
-                        <span>Prefixed daily rent ({condition})</span>
-                        <strong>{formatINR(price)}<em>/day</em></strong>
-                      </div>
-                      <p className="publish-fineprint">
-                        <Info size={13} /> Standardized at ~4–6% of retail MRP/day. Change the condition in Step 2 to adjust the tier.
-                      </p>
+                    <div className="mrp-optional-card">
+                      <label className="field field-full">
+                        <span>Retail price / MRP (₹, optional)</span>
+                        <input
+                          type="number"
+                          min={100}
+                          max={500000}
+                          step={50}
+                          value={mrp}
+                          onChange={(event) => {
+                            const next = Number(event.target.value)
+                            setMrp(Number.isFinite(next) ? Math.max(100, next) : 100)
+                            setMrpFromLink(false)
+                          }}
+                          placeholder="e.g. 2200"
+                        />
+                        <small>
+                          {mrpFromLink
+                            ? 'Fetched from your link — edit anytime to refresh recommendations.'
+                            : 'Optional: share roughly what this costs new to fine-tune our recommendations.'}
+                        </small>
+                      </label>
                     </div>
 
-                    <div className="form-grid">
-                      <div className="earn-preview">
-                        <span>Prefixed refundable deposit</span>
-                        <strong>{formatINR(deposit)}</strong>
-                        <small>Held safely and returned after item handover back</small>
+                    <div className="pricing-table-card">
+                      <div className="pricing-table-head">
+                        <span>Rental &amp; security deposit</span>
+                        <button
+                          type="button"
+                          className="text-link"
+                          style={{ fontSize: 12 }}
+                          onClick={() => {
+                            setPrice(crvPricing.recommendedDaily)
+                            setThreeDayPrice(recommendedThreeDay)
+                            setWeeklyPrice(crvPricing.weeklyRate)
+                            setMonthlyPrice(crvPricing.monthlyRate)
+                            setDeposit(crvPricing.recommendedDeposit)
+                            setThreeDayDeposit(recommendedThreeDayDeposit)
+                            setWeeklyDeposit(recommendedWeeklyDeposit)
+                            setMonthlyDeposit(recommendedMonthlyDeposit)
+                          }}
+                        >
+                          Reset to recommended
+                        </button>
                       </div>
-                      <div className="earn-preview">
-                        <span>Estimated monthly earnings</span>
-                        <strong>{formatINR(estimatedEarnings)}</strong>
-                        <small>If rented 8 days a month, after 10% fee</small>
+
+                      <table className="pricing-rec-table">
+                        <thead>
+                          <tr>
+                            <th>Plan</th>
+                            <th>Rental (₹)</th>
+                            <th>Security deposit (₹)</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td>
+                              <strong>Daily</strong>
+                              <small>Per day</small>
+                            </td>
+                            <td>
+                              <div className="table-price-input">
+                                <span>₹</span>
+                                <input
+                                  type="number"
+                                  min={30}
+                                  max={crvPricing.maxDaily}
+                                  step={10}
+                                  value={price}
+                                  onChange={(event) => {
+                                    const next = Math.min(crvPricing.maxDaily, Math.max(0, Number(event.target.value) || 0))
+                                    setPrice(next)
+                                    setThreeDayPrice(Math.round((next * 2.5) / 10) * 10)
+                                    setWeeklyPrice(Math.round((next * 3.5) / 10) * 10)
+                                    setMonthlyPrice(Math.round((next * 9) / 10) * 10)
+                                  }}
+                                  aria-label="Daily rental price"
+                                />
+                              </div>
+                              {price !== crvPricing.recommendedDaily && (
+                                <small className="rec-hint">Recommended: {formatINR(crvPricing.recommendedDaily)}</small>
+                              )}
+                            </td>
+                            <td>
+                              <div className="table-price-input">
+                                <span>₹</span>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={crvPricing.crv}
+                                  step={50}
+                                  value={deposit}
+                                  onChange={(event) =>
+                                    setDeposit(Math.min(crvPricing.crv, Math.max(0, Number(event.target.value) || 0)))
+                                  }
+                                  aria-label="Daily security deposit"
+                                />
+                              </div>
+                              {deposit !== crvPricing.recommendedDeposit && (
+                                <small className="rec-hint">Recommended: {formatINR(crvPricing.recommendedDeposit)}</small>
+                              )}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td>
+                              <strong>3-day</strong>
+                              <small>Long weekend</small>
+                            </td>
+                            <td>
+                              <div className="table-price-input">
+                                <span>₹</span>
+                                <input
+                                  type="number"
+                                  min={40}
+                                  max={crvPricing.crv * 3}
+                                  step={10}
+                                  value={threeDayPrice}
+                                  onChange={(event) => setThreeDayPrice(Math.max(0, Number(event.target.value) || 0))}
+                                  aria-label="3-day rental price"
+                                />
+                              </div>
+                              {threeDayPrice !== recommendedThreeDay && (
+                                <small className="rec-hint">Recommended: {formatINR(recommendedThreeDay)}</small>
+                              )}
+                            </td>
+                            <td>
+                              <div className="table-price-input">
+                                <span>₹</span>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={crvPricing.crv}
+                                  step={50}
+                                  value={threeDayDeposit}
+                                  onChange={(event) =>
+                                    setThreeDayDeposit(Math.min(crvPricing.crv, Math.max(0, Number(event.target.value) || 0)))
+                                  }
+                                  aria-label="3-day security deposit"
+                                />
+                              </div>
+                              {threeDayDeposit !== recommendedThreeDayDeposit && (
+                                <small className="rec-hint">Recommended: {formatINR(recommendedThreeDayDeposit)}</small>
+                              )}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td>
+                              <strong>Weekly</strong>
+                              <small>7 days</small>
+                            </td>
+                            <td>
+                              <div className="table-price-input">
+                                <span>₹</span>
+                                <input
+                                  type="number"
+                                  min={50}
+                                  max={crvPricing.crv * 4}
+                                  step={10}
+                                  value={weeklyPrice}
+                                  onChange={(event) => setWeeklyPrice(Math.max(0, Number(event.target.value) || 0))}
+                                  aria-label="Weekly rental price"
+                                />
+                              </div>
+                              {weeklyPrice !== crvPricing.weeklyRate && (
+                                <small className="rec-hint">Recommended: {formatINR(crvPricing.weeklyRate)}</small>
+                              )}
+                            </td>
+                            <td>
+                              <div className="table-price-input">
+                                <span>₹</span>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={crvPricing.crv}
+                                  step={50}
+                                  value={weeklyDeposit}
+                                  onChange={(event) =>
+                                    setWeeklyDeposit(Math.min(crvPricing.crv, Math.max(0, Number(event.target.value) || 0)))
+                                  }
+                                  aria-label="Weekly security deposit"
+                                />
+                              </div>
+                              {weeklyDeposit !== recommendedWeeklyDeposit && (
+                                <small className="rec-hint">Recommended: {formatINR(recommendedWeeklyDeposit)}</small>
+                              )}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td>
+                              <strong>Monthly</strong>
+                              <small>30 days</small>
+                            </td>
+                            <td>
+                              <div className="table-price-input">
+                                <span>₹</span>
+                                <input
+                                  type="number"
+                                  min={100}
+                                  max={crvPricing.crv * 10}
+                                  step={10}
+                                  value={monthlyPrice}
+                                  onChange={(event) => setMonthlyPrice(Math.max(0, Number(event.target.value) || 0))}
+                                  aria-label="Monthly rental price"
+                                />
+                              </div>
+                              {monthlyPrice !== crvPricing.monthlyRate && (
+                                <small className="rec-hint">Recommended: {formatINR(crvPricing.monthlyRate)}</small>
+                              )}
+                            </td>
+                            <td>
+                              <div className="table-price-input">
+                                <span>₹</span>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={crvPricing.crv}
+                                  step={50}
+                                  value={monthlyDeposit}
+                                  onChange={(event) =>
+                                    setMonthlyDeposit(Math.min(crvPricing.crv, Math.max(0, Number(event.target.value) || 0)))
+                                  }
+                                  aria-label="Monthly security deposit"
+                                />
+                              </div>
+                              {monthlyDeposit !== recommendedMonthlyDeposit && (
+                                <small className="rec-hint">Recommended: {formatINR(recommendedMonthlyDeposit)}</small>
+                              )}
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+
+                      {price > Math.round(crvPricing.recommendedDaily * 1.25) && (
+                        <p className="price-nudge">
+                          <Info size={14} /> Items priced near <strong>{formatINR(crvPricing.recommendedDaily)}/day</strong> get rented 2× faster.
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="earnings-delight-banner">
+                      <span className="earnings-delight-icon" aria-hidden="true">
+                        <Sparkles size={22} />
+                      </span>
+                      <div className="earnings-delight-copy">
+                        <span className="earnings-delight-kicker">This listing&apos;s earning potential (after 10% fee)</span>
+                        <strong>This listing could earn up to {formatINR(Math.round(monthlyPrice * 0.9))}/month</strong>
                       </div>
                     </div>
                   </>
                 )}
 
-                <label className="availability-toggle">
-                  <div>
-                    <strong>Available from today</strong>
-                    <small>Neighbours can book pickup dates right away.</small>
+                <div className="availability-card">
+                  <label className="availability-toggle availability-toggle-inline">
+                    <div>
+                      <strong>Available from today</strong>
+                      <small>Neighbours can book pickup dates right away.</small>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={availability}
+                      onChange={(event) => {
+                        const checked = event.target.checked
+                        setAvailability(checked)
+                        if (checked) setAvailableFrom(todayIso)
+                      }}
+                    />
+                    <span className="toggle-switch"><i /></span>
+                  </label>
+                  <div className="availability-date-grid">
+                    <label className="field">
+                      <span>Available from</span>
+                      <input
+                        type="date"
+                        min={todayIso}
+                        value={availableFrom}
+                        onChange={(event) => {
+                          const next = event.target.value
+                          setAvailableFrom(next)
+                          setAvailability(next === todayIso)
+                          if (availableTo && next && availableTo < next) setAvailableTo(next)
+                        }}
+                      />
+                    </label>
+                    <label className="field">
+                      <span>Available until (optional)</span>
+                      <input
+                        type="date"
+                        min={availableFrom || todayIso}
+                        value={availableTo}
+                        onChange={(event) => setAvailableTo(event.target.value)}
+                      />
+                    </label>
                   </div>
-                  <input
-                    type="checkbox"
-                    checked={availability}
-                    onChange={(event) => setAvailability(event.target.checked)}
-                  />
-                  <span className="toggle-switch"><i /></span>
-                </label>
+                </div>
 
                 <label className="agreement publish-agreement">
                   <input type="checkbox" checked={terms} onChange={(event) => setTerms(event.target.checked)} />
@@ -686,7 +1095,7 @@ export function ListItem() {
                   <span>
                     {listingType === 'donate'
                       ? "I own this item, it's clean and usable, and I'm happy to donate it once approved by the admin."
-                      : "I own this item, it's in the condition described, and I agree to the prefixed host rate and 10% success fee."}
+                      : "I own this item, it's in the condition described, and I agree to the prefixed lender rate and 10% success fee."}
                   </span>
                 </label>
 
@@ -741,26 +1150,13 @@ export function ListItem() {
               <ListingCard listing={previewListing} compact />
             </div>
 
-            <div className="list-help-card">
-              <span className="list-help-icon"><MessageCircle size={20} /></span>
-              <h3>Direct neighbour handover</h3>
-              <p>
-                Publish directly here in under 2 minutes. When a neighbour books, they
-                reach you directly on the mobile number you entered to sort out pickup.
-              </p>
-            </div>
-
-            <div className="list-trust">
-              <span><ShieldCheck size={16} /> Verified borrowers</span>
-              <span><Lock size={16} /> Cashfree payments</span>
-              <span><ImagePlus size={16} /> Free photo help</span>
-            </div>
-
-            <div className="host-tip">
-              <span className="eyebrow eyebrow-light">Host tip</span>
-              <p>“A photo against a plain wall gets twice the clicks. It takes 10 seconds.”</p>
-              <span>— The RentHood team</span>
-            </div>
+            {step === 2 && (
+              <div className="host-tip">
+                <span className="eyebrow eyebrow-light">Lender tip</span>
+                <p>“A photo against a plain wall gets twice the clicks. It takes 10 seconds.”</p>
+                <span>— The RentHood team</span>
+              </div>
+            )}
           </aside>
         </div>
 

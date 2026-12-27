@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
   BadgeCheck,
@@ -104,7 +104,8 @@ interface CheckoutModalProps {
 }
 
 export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalProps) {
-  const { addBooking, accountUser, activeSociety, config } = useApp()
+  const { addBooking, accountUser, loginWithPhone, activeSociety, config } = useApp()
+  const navigate = useNavigate()
   const quote = useMemo(() => quoteFor(listing, start, end), [listing, start, end])
   const [stage, setStage] = useState<'details' | 'payment' | 'processing' | 'success' | 'error'>(
     'details',
@@ -125,10 +126,11 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'card'>('upi')
 
   const phoneValid = isValidIndianMobile(phone)
+  const emailValid = email.trim() === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
 
   const formValid =
     name.trim().length > 1 &&
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) &&
+    emailValid &&
     phoneValid &&
     flat.trim().length >= 1 &&
     agreed
@@ -286,6 +288,14 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
     }
 
     addBooking(newBooking)
+    if (!accountUser && newBooking.customer?.phone) {
+      loginWithPhone({
+        name: newBooking.customer.name || 'Resident',
+        phone: newBooking.customer.phone,
+        email: newBooking.customer.email || undefined,
+        flat: newBooking.customer.flat ? `${newBooking.customer.tower || tower}, Flat ${newBooking.customer.flat}` : undefined,
+      })
+    }
     trackEvent('booking_confirmed', {
       listingId: listing.id,
       societyId: activeSociety.slug,
@@ -295,7 +305,8 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
     })
     setBooking(newBooking)
     setPaying(false)
-    setStage('success')
+    onClose()
+    navigate(`/dashboard?tab=bookings&booked=${encodeURIComponent(newBooking.orderId)}`)
   }
 
   function retry() {
@@ -409,7 +420,7 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
                         />
                       </label>
                       <label className="field field-full">
-                        <span>Email for the receipt</span>
+                        <span>Email for the receipt (optional)</span>
                         <input
                           type="email"
                           value={email}
@@ -613,15 +624,17 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
               <div className="summary-host">
                 <span className="avatar avatar-small">{listing.owner.initials}</span>
                 <div>
-                  <span>Hosted by</span>
+                  <span>Lent by</span>
                   <strong>{listing.owner.name}</strong>
-                  {listing.owner.superhost && <em><BadgeCheck size={11} /> Super host</em>}
+                  {listing.owner.superhost && <em><BadgeCheck size={11} /> Top lender</em>}
                 </div>
               </div>
 
               <div className="summary-handover">
-                <span><CalendarDays size={14} /> Pickup</span>
-                <p>{listing.location} · details after payment</p>
+                <span><CalendarDays size={14} /> Next step · Self-pickup</span>
+                <p>
+                  You will pick up the item directly from <strong>{listing.location}</strong>. Once payment is done, you can chat with {listing.owner.name.split(' ')[0]} directly on WhatsApp to coordinate pickup.
+                </p>
               </div>
 
               <div className="payment-logos">
@@ -710,7 +723,7 @@ function SuccessPanel({
           rel="noreferrer"
           className="button button-whatsapp"
         >
-          <MessageCircle size={17} /> Coordinate pickup on WhatsApp
+          <MessageCircle size={17} /> Chat with {listing.owner.name.split(' ')[0]} on WhatsApp for pickup
         </a>
         <a
           className="button button-outline"

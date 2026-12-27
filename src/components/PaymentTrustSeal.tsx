@@ -13,11 +13,11 @@ export function PaymentTrustSeal({ compact = false }: PaymentTrustSealProps) {
         </span>
         <div>
           <strong>RentHood Verified Payment Protection</strong>
-          <span>256-bit SSL encrypted · Refundable deposit guarantee</span>
+          <span>Secure payment via Cashfree · 256-bit SSL encrypted · Refundable deposit guarantee</span>
         </div>
       </div>
       <div className="trust-seal-badges">
-        <span><Lock size={12} /> PCI-DSS / Cashfree</span>
+        <span><Lock size={12} /> Secured by Cashfree</span>
         <span><BadgeCheck size={12} /> Verified UPI</span>
         <span><ShieldCheck size={12} /> 100% Deposit Refund</span>
       </div>

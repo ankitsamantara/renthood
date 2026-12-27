@@ -1,4 +1,4 @@
-export type CategorySlug = 'kids-toys' | 'board-games' | 'diy-tools' | 'other'
+export type CategorySlug = 'kids-toys' | 'board-games' | 'diy-tools' | 'other' | 'books'
 export type ListingType = 'rent' | 'donate'
 export type ApprovalStatus = 'approved' | 'pending' | 'rejected'
 
@@ -60,7 +60,7 @@ export interface Category {
   startingAt: number
   count: number
   accent: 'butter' | 'coral' | 'mint'
-  icon: 'toy' | 'dice' | 'hammer' | 'package'
+  icon: 'toy' | 'dice' | 'hammer' | 'package' | 'book'
 }
 
 export interface UserLocation {
@@ -124,6 +124,7 @@ export interface ListingDraft {
   deposit: number
   location: string
   condition: string
+  includes?: string
   description: string
   image: string
   availableToday?: boolean
