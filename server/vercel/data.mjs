@@ -33,7 +33,7 @@ export const seedListings = [
       "Carry bag included"
     ],
     "handover": "Tower A lift lobby or flat handover. Exact flat shared after booking.",
-    "badge": "Society pilot",
+    "badge": "",
     "availableToday": true
   },
   {
@@ -67,7 +67,7 @@ export const seedListings = [
       "Idea cards"
     ],
     "handover": "Tower C lobby or Clubhouse handover.",
-    "badge": "Popular",
+    "badge": "Popular now",
     "availableToday": true
   },
   {
@@ -101,7 +101,7 @@ export const seedListings = [
       "40–60 min"
     ],
     "handover": "Tower B lobby pickup. Easy evening handover.",
-    "badge": "Weekend pick",
+    "badge": "Society favourite",
     "availableToday": true
   },
   {
@@ -135,7 +135,7 @@ export const seedListings = [
       "Tote included"
     ],
     "handover": "Tower D lobby or Clubhouse pickup.",
-    "badge": "Party pick",
+    "badge": "",
     "availableToday": true
   },
   {
@@ -169,7 +169,7 @@ export const seedListings = [
       "Complete tile set"
     ],
     "handover": "Tower A lobby or Clubhouse pickup, Godrej 24.",
-    "badge": "Community favourite",
+    "badge": "Society favourite",
     "availableToday": true
   },
   {
@@ -203,7 +203,7 @@ export const seedListings = [
       "Metal tin included"
     ],
     "handover": "Tower B lobby pickup, Godrej 24.",
-    "badge": "Family pick",
+    "badge": "Popular now",
     "availableToday": true
   },
   {
@@ -237,7 +237,7 @@ export const seedListings = [
       "Metal tin box"
     ],
     "handover": "Tower C lobby or Clubhouse pickup, Godrej 24.",
-    "badge": "Quick play",
+    "badge": "",
     "availableToday": true
   },
   {
@@ -271,7 +271,7 @@ export const seedListings = [
       "Carry case"
     ],
     "handover": "Tower A pickup. Quick 2-minute demo at handover.",
-    "badge": "Most requested",
+    "badge": "Popular now",
     "availableToday": true
   },
   {
@@ -305,7 +305,7 @@ export const seedListings = [
       "Beginner friendly"
     ],
     "handover": "Tower E lift lobby pickup. Available after 5pm.",
-    "badge": "Beginner pick",
+    "badge": "",
     "availableToday": true
   },
   {
@@ -339,7 +339,7 @@ export const seedListings = [
       "All ages"
     ],
     "handover": "Avalon Park lift lobby or Clubhouse handover, The Prestige City.",
-    "badge": "Society listing",
+    "badge": "",
     "availableToday": true
   },
   {
@@ -373,7 +373,7 @@ export const seedListings = [
       "Corded 750W"
     ],
     "handover": "Eden Park lobby pickup, The Prestige City. Quick walkthrough at handover.",
-    "badge": "Heavy duty",
+    "badge": "Society favourite",
     "availableToday": true
   }
 ]
