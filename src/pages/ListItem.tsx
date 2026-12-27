@@ -751,11 +751,13 @@ export function ListItem() {
               <span><ImagePlus size={16} /> Free photo help</span>
             </div>
 
-            <div className="host-tip">
-              <span className="eyebrow eyebrow-light">Lender tip</span>
-              <p>“A photo against a plain wall gets twice the clicks. It takes 10 seconds.”</p>
-              <span>— The RentHood team</span>
-            </div>
+            {step === 2 && (
+              <div className="host-tip">
+                <span className="eyebrow eyebrow-light">Lender tip</span>
+                <p>“A photo against a plain wall gets twice the clicks. It takes 10 seconds.”</p>
+                <span>— The RentHood team</span>
+              </div>
+            )}
           </aside>
         </div>
 
