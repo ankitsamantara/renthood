@@ -13,7 +13,7 @@ import {
 import { ListingCard } from '../components/ListingCard'
 import { CategoryIcon } from '../components/CategoryIcon'
 import { useApp } from '../store'
-import { categories, categoryBySlug, formatINR } from '../lib'
+import { categories, categoryBySlug, formatDateRange, formatINR, toISODate } from '../lib'
 import type { CategorySlug } from '../types'
 
 type SortOption = 'recommended' | 'price-low' | 'price-high' | 'rating'
@@ -21,6 +21,7 @@ type SortOption = 'recommended' | 'price-low' | 'price-high' | 'rating'
 export function Browse() {
   const {
     listings,
+    bookedRanges,
     activeSociety,
     exchangeRadiusKm,
     detectUserLocation,
@@ -29,10 +30,13 @@ export function Browse() {
   const [params, setParams] = useSearchParams()
   const categoryParam = params.get('category') as CategorySlug | null
   const initialQuery = params.get('q') ?? ''
+  const [today] = useState(() => toISODate(new Date()))
 
   const [selectedCategory, setSelectedCategory] = useState<'all' | CategorySlug>(
     categoryParam && categoryBySlug[categoryParam] ? categoryParam : 'all',
   )
+  const [pickupDate, setPickupDate] = useState('')
+  const [returnDate, setReturnDate] = useState('')
   const [maxDistanceKm, setMaxDistanceKm] = useState(exchangeRadiusKm)
   const [ownSocietyOnly, setOwnSocietyOnly] = useState(false)
   const [query, setQuery] = useState(initialQuery)
@@ -51,12 +55,21 @@ export function Browse() {
 
   const filtered = useMemo(() => {
     const search = query.trim().toLowerCase()
+    const rangeStart = pickupDate || ''
+    const rangeEnd = returnDate || pickupDate || ''
     const result = listings.filter((listing) => {
       if (selectedCategory !== 'all' && listing.category !== selectedCategory) return false
       if (ownSocietyOnly && listing.societyId !== activeSociety.slug) return false
       if (listing.distanceKm > maxDistanceKm) return false
       if (listing.pricePerDay > maxPrice) return false
       if (availableToday && !listing.availableToday) return false
+      if (rangeStart) {
+        if (rangeStart === today && !listing.availableToday) return false
+        const hasConflict = bookedRanges.some(
+          (b) => b.listingId === listing.id && b.start <= rangeEnd && b.end >= rangeStart,
+        )
+        if (hasConflict) return false
+      }
       if (search) {
         const haystack = `${listing.title} ${listing.subtitle} ${listing.location} ${categoryBySlug[listing.category].name}`.toLowerCase()
         if (!haystack.includes(search)) return false
@@ -70,9 +83,10 @@ export function Browse() {
       if (sort === 'rating') return b.rating - a.rating
       return a.distanceKm - b.distanceKm || Number(b.availableToday) - Number(a.availableToday) || b.rating - a.rating
     })
-  }, [listings, selectedCategory, ownSocietyOnly, activeSociety.slug, maxDistanceKm, maxPrice, availableToday, query, sort])
+  }, [listings, bookedRanges, selectedCategory, pickupDate, returnDate, today, ownSocietyOnly, activeSociety.slug, maxDistanceKm, maxPrice, availableToday, query, sort])
 
   const activeFilterCount =
+    Number(pickupDate !== '') +
     Number(ownSocietyOnly) +
     Number(maxDistanceKm < exchangeRadiusKm) +
     Number(maxPrice < 1000) +
@@ -88,6 +102,8 @@ export function Browse() {
 
   function resetFilters() {
     setSelectedCategory('all')
+    setPickupDate('')
+    setReturnDate('')
     setOwnSocietyOnly(false)
     setMaxDistanceKm(exchangeRadiusKm)
     setQuery('')
@@ -185,29 +201,42 @@ export function Browse() {
 
             <div className="filter-block">
               <div className="filter-title">
-                <span>Category</span>
-                <button type="button" onClick={resetFilters}>Reset</button>
-              </div>
-              <div className="filter-radio-list">
-                <button
-                  type="button"
-                  className={selectedCategory === 'all' ? 'active' : ''}
-                  onClick={() => chooseCategory('all')}
-                >
-                  <span>All categories</span>
-                  <em>{listings.length}</em>
-                </button>
-                {categories.map((category) => (
+                <span>Availability dates</span>
+                {(pickupDate || returnDate) && (
                   <button
                     type="button"
-                    key={category.slug}
-                    className={selectedCategory === category.slug ? 'active' : ''}
-                    onClick={() => chooseCategory(category.slug)}
+                    onClick={() => {
+                      setPickupDate('')
+                      setReturnDate('')
+                    }}
                   >
-                    <span><CategoryIcon icon={category.icon} size={15} /> {category.name}</span>
-                    <em>{listings.filter((listing) => listing.category === category.slug).length}</em>
+                    Clear
                   </button>
-                ))}
+                )}
+              </div>
+              <div className="filter-date-grid">
+                <label className="filter-date-field">
+                  <span>From</span>
+                  <input
+                    type="date"
+                    min={today}
+                    value={pickupDate}
+                    onChange={(event) => {
+                      const next = event.target.value
+                      setPickupDate(next)
+                      if (returnDate && next && returnDate < next) setReturnDate(next)
+                    }}
+                  />
+                </label>
+                <label className="filter-date-field">
+                  <span>To</span>
+                  <input
+                    type="date"
+                    min={pickupDate || today}
+                    value={returnDate}
+                    onChange={(event) => setReturnDate(event.target.value)}
+                  />
+                </label>
               </div>
             </div>
 
@@ -282,6 +311,18 @@ export function Browse() {
           <div className="browse-results">
             <div className="results-meta">
               <p><strong>{filtered.length}</strong> {filtered.length === 1 ? 'item' : 'items'} within {maxDistanceKm} km</p>
+              {pickupDate && (
+                <button
+                  type="button"
+                  className="active-pill"
+                  onClick={() => {
+                    setPickupDate('')
+                    setReturnDate('')
+                  }}
+                >
+                  {formatDateRange(pickupDate, returnDate || pickupDate)} <X size={12} />
+                </button>
+              )}
               {ownSocietyOnly && (
                 <button type="button" className="active-pill" onClick={() => setOwnSocietyOnly(false)}>
                   {activeSociety.name} only <X size={12} />

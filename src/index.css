@@ -10020,3 +10020,35 @@ h2.eyebrow.section-title-single {
 .browse-page-compact .category-tabs {
   margin: 0 0 20px;
 }
+
+/* Date range filter inputs in Browse sidebar */
+.filter-date-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.filter-date-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.filter-date-field span {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.filter-date-field input[type='date'] {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  font-family: inherit;
+}
