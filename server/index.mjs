@@ -362,7 +362,13 @@ function parseProductHtml(html, finalUrl) {
   let includes = ''
   let image = ''
 
-  // 1. JSON-LD Product schema
+  // 1. Amazon productTitle (most accurate when present)
+  const amzTitle = html.match(/id=["']productTitle["'][^>]*>([\s\S]*?)<\/span>/i)
+  if (amzTitle?.[1]) {
+    title = cleanRetailTitle(amzTitle[1].replace(/<[^>]+>/g, ''))
+  }
+
+  // 2. JSON-LD Product schema
   const ldMatches = html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)
   for (const m of ldMatches) {
     try {
@@ -392,14 +398,10 @@ function parseProductHtml(html, finalUrl) {
     }
   }
 
-  // 2. OpenGraph / standard meta tags
+  // 3. OpenGraph / standard meta tags
   if (!title) {
     const ogTitle = extractMeta(html, 'property', 'og:title') || extractMeta(html, 'name', 'twitter:title')
     if (ogTitle) title = cleanRetailTitle(ogTitle)
-  }
-  if (!title) {
-    const amzTitle = html.match(/id=["']productTitle["'][^>]*>([\s\S]*?)<\/span>/i)
-    if (amzTitle?.[1]) title = cleanRetailTitle(amzTitle[1].replace(/<[^>]+>/g, ''))
   }
   if (!title) {
     const docTitle = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)
@@ -413,31 +415,49 @@ function parseProductHtml(html, finalUrl) {
       ''
   }
 
-  // 3. Amazon feature bullets (great for description + what's included)
-  const bulletsSection = html.match(/id=["']feature-bullets["'][\s\S]*?<\/div>/i)?.[0] || ''
-  if (bulletsSection) {
-    const items = [...bulletsSection.matchAll(/<li[^>]*>\s*<span[^>]*>([\s\S]*?)<\/span>/gi)]
+  // 4. Amazon Included Components spec row (if available)
+  const includedSpec = html.match(
+    /Included\s+Components[\s\S]{0,200}?<td[^>]*>([\s\S]*?)<\/td>/i,
+  )
+  if (includedSpec?.[1]) {
+    includes = decodeHtmlEntities(includedSpec[1].replace(/<[^>]+>/g, '')).slice(0, 120)
+  }
+
+  // 5. Amazon feature bullets (great for description + what's included)
+  const bulletsWindow = html.match(/id=["']feature-bullets["'][\s\S]{0,10000}/i)?.[0] || ''
+  if (bulletsWindow) {
+    const ulMatch = bulletsWindow.match(/<ul[^>]*>([\s\S]*?)<\/ul>/i)?.[1] || bulletsWindow
+    const items = [...ulMatch.matchAll(/<span[^>]*class=["'][^"']*a-list-item[^"']*["'][^>]*>([\s\S]*?)<\/span>/gi)]
       .map((m) => decodeHtmlEntities(m[1].replace(/<[^>]+>/g, '')))
-      .filter((line) => line.length > 8 && !/^Make sure this fits/i.test(line))
+      .filter(
+        (line) =>
+          line.length > 10 &&
+          !/^Make sure this fits|^See more product details/i.test(line),
+      )
     if (items.length > 0) {
-      const boxItem = items.find((line) => /\b(includes?|in the box|contains?|package|set of|pieces?)\b/i.test(line))
-      if (boxItem) includes = boxItem.slice(0, 120)
-      if (!description || description.length < 40) {
-        description = items.slice(0, 3).join(' • ')
+      if (!includes) {
+        const boxItem = items.find((line) =>
+          /\b(includes?|in the box|contains?|package|set of|pieces?|tiles|cards|components)\b/i.test(line),
+        )
+        if (boxItem) includes = boxItem.slice(0, 120)
       }
+      description = items.slice(0, 3).join(' • ')
     }
   }
 
-  // 4. Image fallbacks (OG / Twitter / Amazon landingImage)
+  // 6. Image extraction (Amazon hiRes / large / data-old-hires, then OG / Twitter)
+  if (!image) {
+    const hiRes =
+      html.match(/"hiRes"\s*:\s*"(https:\/\/[^"]+)"/i) ||
+      html.match(/"large"\s*:\s*"(https:\/\/m\.media-amazon\.com\/images\/I\/[^"]+)"/i) ||
+      html.match(/data-old-hires=["'](https?:\/\/[^"']+)["']/i)
+    if (hiRes?.[1]) image = hiRes[1]
+  }
   if (!image) {
     image =
       extractMeta(html, 'property', 'og:image') ||
       extractMeta(html, 'name', 'twitter:image') ||
       ''
-  }
-  if (!image) {
-    const hires = html.match(/data-old-hires=["'](https?:\/\/[^"']+)["']/i)
-    if (hires?.[1]) image = hires[1]
   }
   if (!image) {
     const landing = html.match(/id=["']landingImage["'][^>]+src=["'](https?:\/\/[^"']+)["']/i)
@@ -458,9 +478,11 @@ function parseProductHtml(html, finalUrl) {
 
   // Check for CAPTCHA / bot challenge pages (never bypass — fall back gracefully)
   const looksBlocked =
-    /robot check|enter the characters you see below|sorry, we just need to make sure you're not a robot|access denied/i.test(
+    !amzTitle &&
+    (/robot check|enter the characters you see below|sorry, we just need to make sure you're not a robot|access denied/i.test(
       html.slice(0, 12000),
-    ) || /^Amazon\.in$|^Flipkart\.com$/i.test(title)
+    ) ||
+      /^Amazon\.in$|^Flipkart\.com$/i.test(title))
 
   if (looksBlocked) {
     const slugTitle = titleFromProductUrl(finalUrl)

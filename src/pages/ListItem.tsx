@@ -529,6 +529,7 @@ export function ListItem() {
                   {linkNote && <p className="link-import-note">{linkNote}</p>}
                 </div>
 
+                <div className="form-group-label">Item details</div>
                 <div className="form-grid">
                   <label className="field field-full">
                     <span>Listing title</span>
@@ -550,70 +551,6 @@ export function ListItem() {
                     />
                     <em>{title.length}/70</em>
                   </label>
-                  <label className="field">
-                    <span>Your name</span>
-                    <input
-                      value={ownerName}
-                      onChange={(event) => setOwnerName(event.target.value)}
-                      placeholder="Your full name"
-                      maxLength={60}
-                      required
-                    />
-                  </label>
-                  <label className="field">
-                    <span>Mobile number (10 digits, for handover)</span>
-                    <div className="phone-field">
-                      <span>+91</span>
-                      <input
-                        value={ownerPhone}
-                        onChange={(event) => setOwnerPhone(normalizeIndianMobile(event.target.value))}
-                        inputMode="numeric"
-                        pattern="[6-9][0-9]{9}"
-                        placeholder="9876543210"
-                        maxLength={10}
-                        required
-                      />
-                    </div>
-                    {ownerPhone.length > 0 && !phoneValid && (
-                      <small style={{ color: '#c43e2f' }}>
-                        Enter a valid 10-digit Indian mobile number (starts with 6–9)
-                      </small>
-                    )}
-                  </label>
-                  <label className="field">
-                    <span>Society</span>
-                    <select
-                      value={selectedSocietySlug}
-                      onChange={(event) => setSelectedSocietySlug(event.target.value)}
-                    >
-                      {societies.map((society) => (
-                        <option key={society.slug} value={society.slug}>
-                          {society.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="field">
-                    <span>Pickup in {listingSociety.name}</span>
-                    <select value={area} onChange={(event) => setArea(event.target.value)}>
-                      {areas.map((item) => <option key={item}>{item}</option>)}
-                    </select>
-                  </label>
-                  <label className="field">
-                    <span>Condition</span>
-                    <select value={condition} onChange={(event) => setCondition(event.target.value)}>
-                      {conditions.map((item) => <option key={item}>{item}</option>)}
-                    </select>
-                  </label>
-                  <label className="field">
-                    <span>Flat number (optional)</span>
-                    <input
-                      value={ownerFlat}
-                      onChange={(event) => setOwnerFlat(event.target.value)}
-                      placeholder="e.g. 1204"
-                      maxLength={16}
-                    />
-                  </label>
                   <label className="field field-full">
                     <span>What&apos;s included (optional)</span>
                     <input
@@ -633,6 +570,12 @@ export function ListItem() {
                       maxLength={500}
                     />
                     <em>{description.length}/500</em>
+                  </label>
+                  <label className="field field-full">
+                    <span>Condition</span>
+                    <select value={condition} onChange={(event) => setCondition(event.target.value)}>
+                      {conditions.map((item) => <option key={item}>{item}</option>)}
+                    </select>
                   </label>
                 </div>
 
@@ -694,6 +637,68 @@ export function ListItem() {
                       </div>
                     </div>
                   )}
+                </div>
+
+                <div className="form-group-label form-group-label-spaced">Lender &amp; pickup details</div>
+                <div className="form-grid">
+                  <label className="field">
+                    <span>Your name</span>
+                    <input
+                      value={ownerName}
+                      onChange={(event) => setOwnerName(event.target.value)}
+                      placeholder="Your full name"
+                      maxLength={60}
+                      required
+                    />
+                  </label>
+                  <label className="field">
+                    <span>Mobile number (10 digits, for handover)</span>
+                    <div className="phone-field">
+                      <span>+91</span>
+                      <input
+                        value={ownerPhone}
+                        onChange={(event) => setOwnerPhone(normalizeIndianMobile(event.target.value))}
+                        inputMode="numeric"
+                        pattern="[6-9][0-9]{9}"
+                        placeholder="9876543210"
+                        maxLength={10}
+                        required
+                      />
+                    </div>
+                    {ownerPhone.length > 0 && !phoneValid && (
+                      <small style={{ color: '#c43e2f' }}>
+                        Enter a valid 10-digit Indian mobile number (starts with 6–9)
+                      </small>
+                    )}
+                  </label>
+                  <label className="field">
+                    <span>Society</span>
+                    <select
+                      value={selectedSocietySlug}
+                      onChange={(event) => setSelectedSocietySlug(event.target.value)}
+                    >
+                      {societies.map((society) => (
+                        <option key={society.slug} value={society.slug}>
+                          {society.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="field">
+                    <span>Pickup in {listingSociety.name}</span>
+                    <select value={area} onChange={(event) => setArea(event.target.value)}>
+                      {areas.map((item) => <option key={item}>{item}</option>)}
+                    </select>
+                  </label>
+                  <label className="field field-full">
+                    <span>Flat number (optional)</span>
+                    <input
+                      value={ownerFlat}
+                      onChange={(event) => setOwnerFlat(event.target.value)}
+                      placeholder="e.g. 1204"
+                      maxLength={16}
+                    />
+                  </label>
                 </div>
 
                 {error && <p className="form-error" role="alert">{error}</p>}
