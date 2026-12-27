@@ -11,14 +11,14 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 import type { Booking } from '../types'
-import { formatDateRange, formatINR } from '../lib'
+import { bookingWhatsappLink, formatDateRange, formatINR, societyBySlug } from '../lib'
 import { useApp } from '../store'
 import { trackEvent } from '../analytics'
 
 type Status = 'loading' | 'paid' | 'failed' | 'pending' | 'error'
 
 export function CheckoutReturn() {
-  const { addBooking } = useApp()
+  const { addBooking, getListing } = useApp()
   const [params] = useSearchParams()
   const orderId = params.get('order_id') || params.get('orderId') || ''
   const [status, setStatus] = useState<Status>('loading')
@@ -89,7 +89,10 @@ export function CheckoutReturn() {
               <span className="success-icon"><Check size={32} /></span>
               <span className="eyebrow">Payment successful</span>
               <h1>You're booked.</h1>
-              <p>Cashfree confirmed your payment. Your pickup details are ready.</p>
+              <p>
+                Next step: go pick up the item directly from the lender. Tap below to chat with
+                them on WhatsApp and coordinate a convenient pickup time.
+              </p>
               {booking && (
                 <div className="success-receipt">
                   <div className="success-item">
@@ -104,11 +107,38 @@ export function CheckoutReturn() {
                   <div className="success-row"><span>Refundable deposit</span><strong>{formatINR(booking.deposit)}</strong></div>
                 </div>
               )}
-              <div className="return-actions">
-                <Link to="/dashboard" className="button button-primary">View your bookings <ArrowRight size={16} /></Link>
-                <Link to="/browse" className="button button-outline">Keep browsing</Link>
-              </div>
-              <p className="return-help"><MessageCircle size={14} /> Need help? Message us on WhatsApp.</p>
+              {(() => {
+                const matchedListing = booking ? getListing(booking.listingId) : undefined
+                const societyName = matchedListing
+                  ? societyBySlug[matchedListing.societyId]?.name
+                  : undefined
+                const flatInfo =
+                  booking?.customer.tower && booking?.customer.flat
+                    ? `${booking.customer.tower}, Flat ${booking.customer.flat}`
+                    : undefined
+                return (
+                  <div className="return-actions">
+                    {booking && matchedListing && (
+                      <a
+                        href={bookingWhatsappLink(
+                          matchedListing,
+                          booking.start,
+                          booking.end,
+                          flatInfo,
+                          societyName,
+                        )}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="button button-whatsapp"
+                      >
+                        <MessageCircle size={17} /> Chat with {matchedListing.owner.name.split(' ')[0]} on WhatsApp for pickup
+                      </a>
+                    )}
+                    <Link to="/dashboard" className="button button-primary">View your bookings <ArrowRight size={16} /></Link>
+                    <Link to="/browse" className="button button-outline">Keep browsing</Link>
+                  </div>
+                )
+              })()}
             </>
           )}
 

@@ -621,8 +621,10 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
               </div>
 
               <div className="summary-handover">
-                <span><CalendarDays size={14} /> Pickup</span>
-                <p>{listing.location} · details after payment</p>
+                <span><CalendarDays size={14} /> Next step · Self-pickup</span>
+                <p>
+                  You will pick up the item directly from <strong>{listing.location}</strong>. Once payment is done, you can chat with {listing.owner.name.split(' ')[0]} directly on WhatsApp to coordinate pickup.
+                </p>
               </div>
 
               <div className="payment-logos">
@@ -711,7 +713,7 @@ function SuccessPanel({
           rel="noreferrer"
           className="button button-whatsapp"
         >
-          <MessageCircle size={17} /> Coordinate pickup on WhatsApp
+          <MessageCircle size={17} /> Chat with {listing.owner.name.split(' ')[0]} on WhatsApp for pickup
         </a>
         <a
           className="button button-outline"
