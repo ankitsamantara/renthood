@@ -206,12 +206,13 @@ export function Browse() {
             <div className="filter-block">
               <div className="filter-title">
                 <span>Availability dates</span>
-                {(pickupDate || returnDate) && (
+                {(pickupDate || returnDate || availableToday) && (
                   <button
                     type="button"
                     onClick={() => {
                       setPickupDate('')
                       setReturnDate('')
+                      setAvailableToday(false)
                     }}
                   >
                     Clear
@@ -242,6 +243,15 @@ export function Browse() {
                   />
                 </label>
               </div>
+              <label className="filter-check" style={{ marginTop: 12 }}>
+                <input
+                  type="checkbox"
+                  checked={availableToday}
+                  onChange={(event) => setAvailableToday(event.target.checked)}
+                />
+                <span className="fake-check"><Check size={12} /></span>
+                Available today
+              </label>
             </div>
 
             <div className="filter-block">
@@ -291,16 +301,6 @@ export function Browse() {
               />
               <div className="range-labels"><span>₹99</span><span>₹1,000+</span></div>
             </div>
-
-            <label className="filter-check">
-              <input
-                type="checkbox"
-                checked={availableToday}
-                onChange={(event) => setAvailableToday(event.target.checked)}
-              />
-              <span className="fake-check"><Check size={12} /></span>
-              Available today
-            </label>
 
             <button type="button" className="button button-primary filters-apply" onClick={() => setFiltersOpen(false)}>
               Show {filtered.length} rentals
