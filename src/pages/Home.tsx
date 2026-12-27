@@ -86,7 +86,6 @@ export function Home() {
               <div className="hero-sticker hero-sticker-compact">
                 <span>From your shelf</span>
                 <strong>to your pocket</strong>
-                <ArrowUpRight size={16} />
               </div>
             </div>
           </div>
