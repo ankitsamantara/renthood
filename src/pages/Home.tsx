@@ -66,15 +66,17 @@ export function Home() {
               </div>
 
               <div className="hero-float-pill hero-float-tr">
-                <MapPin size={14} /> {exchangeRadiusKm} km pickup & drop
+                <IndianRupee size={14} /> Earn from idle items
               </div>
 
               <div className="hero-float-pill hero-float-bl">
                 <HeartHandshake size={14} /> Doorstep / gate handover
               </div>
 
-              <div className="hero-float-pill hero-float-br">
-                <IndianRupee size={14} /> Earn from idle items
+              <div className="hero-sticker hero-sticker-compact">
+                <span>From your shelf</span>
+                <strong>to your pocket</strong>
+                <ArrowUpRight size={16} />
               </div>
             </div>
           </div>
