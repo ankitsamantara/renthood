@@ -20,7 +20,7 @@ import { useApp } from '../store'
 import { categories, formatINR, whatsappLink } from '../lib'
 
 export function Home() {
-  const { listings, activeSociety, exchangeRadiusKm } = useApp()
+  const { listings } = useApp()
   const featured = listings.slice(0, 12)
 
   return (
@@ -84,10 +84,7 @@ export function Home() {
         <section className="section categories-section">
           <div className="container">
             <div className="section-head">
-              <div>
-                <span className="eyebrow">Small by design</span>
-                <h2>Three categories. Zero clutter.</h2>
-              </div>
+              <h2 className="eyebrow section-title-single">Browse by popular categories</h2>
             </div>
 
             <div className="category-grid">
@@ -123,10 +120,7 @@ export function Home() {
         <section className="section listings-section">
           <div className="container">
             <div className="section-head section-head-row">
-              <div>
-                <span className="eyebrow">Within {exchangeRadiusKm} km of {activeSociety.name}</span>
-                <h2>Available in your community.</h2>
-              </div>
+              <h2 className="eyebrow section-title-single">Available in your community</h2>
               <Link to="/browse" className="text-link">
                 Browse all {listings.length} rentals <ArrowRight size={16} />
               </Link>
@@ -148,8 +142,7 @@ export function Home() {
         <section className="section how-section" id="how-it-works">
           <div className="container how-grid">
             <div className="how-copy">
-              <span className="eyebrow">How it works</span>
-              <h2>Renting, without the awkward bits.</h2>
+              <h2 className="eyebrow section-title-single">How it works</h2>
               <p className="how-lede">
                 No stranger DMs. No cash guesswork. Just a clear booking, a secure
                 payment and a friendly handover nearby.
@@ -234,8 +227,7 @@ export function Home() {
         <section className="section earn-section" id="earn">
           <div className="container earn-shell">
             <div className="earn-copy">
-              <span className="eyebrow eyebrow-yellow">For hosts</span>
-              <h2>Your shelf is an <em>income stream.</em></h2>
+              <h2 className="eyebrow eyebrow-yellow section-title-single">For hosts · Earn from your shelf</h2>
               <p>
                 That drill you use twice a year? The board game everyone has already
                 played? List it once, set your own dates, and let the neighbourhood
@@ -266,10 +258,7 @@ export function Home() {
         <section className="section safety-section" id="safety">
           <div className="container">
             <div className="section-head section-head-row">
-              <div>
-                <span className="eyebrow">Trust, built in</span>
-                <h2>Every borrow, backed.</h2>
-              </div>
+              <h2 className="eyebrow section-title-single">Trust, built in</h2>
               <p>Borrowing from a neighbour should feel as easy as borrowing a cup of sugar.</p>
             </div>
 
@@ -305,10 +294,7 @@ export function Home() {
         <section className="section testimonials-section">
           <div className="container">
             <div className="section-head">
-              <div>
-                <span className="eyebrow">Neighbourly notes</span>
-                <h2>Loved by borrowers and hosts.</h2>
-              </div>
+              <h2 className="eyebrow section-title-single">Loved by borrowers and hosts</h2>
             </div>
             <div className="testimonial-grid">
               <article className="testimonial testimonial-cream">
@@ -363,8 +349,7 @@ export function Home() {
         <section className="section faq-section" id="faq">
           <div className="container faq-grid">
             <div>
-              <span className="eyebrow">Good questions</span>
-              <h2>The small print,<br />without the fine print.</h2>
+              <h2 className="eyebrow section-title-single">Good questions</h2>
               <p className="faq-lede">
                 Everything you need to know before your first borrow or your first listing.
               </p>

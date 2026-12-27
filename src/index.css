@@ -9909,3 +9909,18 @@ button.back-link {
     gap: 18px;
   }
 }
+
+/* Single-line sans-serif section headers */
+h2.eyebrow.section-title-single {
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  margin: 0 0 12px;
+}
+
+.section-head h2.eyebrow.section-title-single {
+  margin-bottom: 0;
+}
