@@ -32,7 +32,7 @@ export function Home() {
           <div className="container hero-compact-grid">
             <div className="hero-compact-left">
               <h1 className="fade-up">
-                Good things, <em>shared</em> in your society.
+                Good things, <em>shared</em> in your neighbourhood.
               </h1>
               <p className="hero-lede fade-up delay-1">
                 Borrow everyday items from neighbours at minimal cost, or lend what's sitting idle and earn.
