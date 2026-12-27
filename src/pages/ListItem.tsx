@@ -83,17 +83,23 @@ export function ListItem() {
     [category, condition, mrp],
   )
   const [price, setPrice] = useState(crvPricing.recommendedDaily)
+  const [weeklyPrice, setWeeklyPrice] = useState(crvPricing.weeklyRate)
+  const [monthlyPrice, setMonthlyPrice] = useState(crvPricing.monthlyRate)
   const [deposit, setDeposit] = useState(crvPricing.recommendedDeposit)
 
   useEffect(() => {
     if (listingType === 'donate') {
       setPrice(0)
+      setWeeklyPrice(0)
+      setMonthlyPrice(0)
       setDeposit(0)
       return
     }
     setPrice(crvPricing.recommendedDaily)
+    setWeeklyPrice(crvPricing.weeklyRate)
+    setMonthlyPrice(crvPricing.monthlyRate)
     setDeposit(crvPricing.recommendedDeposit)
-  }, [listingType, crvPricing.recommendedDaily, crvPricing.recommendedDeposit])
+  }, [listingType, crvPricing.recommendedDaily, crvPricing.weeklyRate, crvPricing.monthlyRate, crvPricing.recommendedDeposit])
   const [availability, setAvailability] = useState(true)
   const [terms, setTerms] = useState(true)
   const [uploading, setUploading] = useState(false)
@@ -733,11 +739,11 @@ export function ListItem() {
               <div className="form-step">
                 <div className="form-step-head">
                   <span className="step-kicker">Step 3 of 3</span>
-                  <h2>{listingType === 'donate' ? 'Review & submit donation.' : 'Recommended rental pricing.'}</h2>
+                  <h2>{listingType === 'donate' ? 'Review & submit donation.' : 'Set your rental pricing.'}</h2>
                   <p>
                     {listingType === 'donate'
                       ? 'Donations are ₹0 and go through a quick admin validation before appearing on the site.'
-                      : `Anchored to your item's Current Replacement Value (CRV) after applying the ${condition} condition factor (${Math.round(crvPricing.multiplier * 100)}%).`}
+                      : 'We’ve suggested fair neighbourhood rates for you — tweak any number below before publishing.'}
                   </p>
                 </div>
 
@@ -753,108 +759,166 @@ export function ListItem() {
                   </div>
                 ) : (
                   <>
-                    <div className="crv-card">
-                      <div className="crv-input-row">
-                        <label className="field">
-                          <span>Online retail price / MRP (₹)</span>
-                          <input
-                            type="number"
-                            min={100}
-                            max={500000}
-                            step={50}
-                            value={mrp}
-                            onChange={(event) => {
-                              const next = Number(event.target.value)
-                              setMrp(Number.isFinite(next) ? Math.max(100, next) : 100)
-                              setMrpFromLink(false)
-                            }}
-                          />
-                          <small>
-                            {mrpFromLink
-                              ? 'Fetched from product link · edit if needed'
-                              : 'Roughly what this costs new online today'}
-                          </small>
-                        </label>
-                        <div className="crv-summary-box">
-                          <span>Current Replacement Value (CRV)</span>
-                          <strong>{formatINR(crvPricing.crv)}</strong>
-                          <small>
-                            {condition} ({Math.round(crvPricing.multiplier * 100)}%) · {crvPricing.riskTier}
-                          </small>
-                        </div>
-                      </div>
+                    <div className="mrp-optional-card">
+                      <label className="field field-full">
+                        <span>Retail price / MRP (₹, optional)</span>
+                        <input
+                          type="number"
+                          min={100}
+                          max={500000}
+                          step={50}
+                          value={mrp}
+                          onChange={(event) => {
+                            const next = Number(event.target.value)
+                            setMrp(Number.isFinite(next) ? Math.max(100, next) : 100)
+                            setMrpFromLink(false)
+                          }}
+                          placeholder="e.g. 2200"
+                        />
+                        <small>
+                          {mrpFromLink
+                            ? 'Fetched from your link — edit anytime to refresh recommendations.'
+                            : 'Optional: share roughly what this costs new to fine-tune our recommendations.'}
+                        </small>
+                      </label>
                     </div>
 
-                    <div className="price-setter">
-                      <div className="price-setter-display">
-                        <span>Your daily rent (max {formatINR(crvPricing.crv)})</span>
-                        <strong>{formatINR(price)}<em>/day</em></strong>
-                      </div>
-                      <div className="price-slider-wrap">
-                        <input
-                          type="range"
-                          min={crvPricing.minDaily}
-                          max={crvPricing.maxDaily}
-                          step={10}
-                          value={Math.min(crvPricing.maxDaily, Math.max(crvPricing.minDaily, price))}
-                          onChange={(event) => setPrice(Number(event.target.value))}
-                          className="filter-range"
-                          aria-label="Daily rental price"
-                        />
-                        <div className="range-labels">
-                          <span>Floor {formatINR(crvPricing.minDaily)}</span>
-                          <button
-                            type="button"
-                            className="text-link"
-                            style={{ fontSize: 12 }}
-                            onClick={() => setPrice(crvPricing.recommendedDaily)}
-                          >
-                            Recommended: {formatINR(crvPricing.recommendedDaily)}/day
-                          </button>
-                          <span>Max CRV {formatINR(crvPricing.crv)}</span>
-                        </div>
+                    <div className="pricing-table-card">
+                      <div className="pricing-table-head">
+                        <span>Recommended rates &amp; deposit</span>
+                        <button
+                          type="button"
+                          className="text-link"
+                          style={{ fontSize: 12 }}
+                          onClick={() => {
+                            setPrice(crvPricing.recommendedDaily)
+                            setWeeklyPrice(crvPricing.weeklyRate)
+                            setMonthlyPrice(crvPricing.monthlyRate)
+                            setDeposit(crvPricing.recommendedDeposit)
+                          }}
+                        >
+                          Reset to recommended
+                        </button>
                       </div>
 
-                      {price > Math.round(crvPricing.recommendedDaily * 1.25) ? (
+                      <table className="pricing-rec-table">
+                        <thead>
+                          <tr>
+                            <th>Plan</th>
+                            <th>Recommended</th>
+                            <th>Your price (₹)</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td>
+                              <strong>Daily rent</strong>
+                              <small>Per day</small>
+                            </td>
+                            <td className="rec-val">{formatINR(crvPricing.recommendedDaily)}</td>
+                            <td>
+                              <div className="table-price-input">
+                                <span>₹</span>
+                                <input
+                                  type="number"
+                                  min={30}
+                                  max={crvPricing.maxDaily}
+                                  step={10}
+                                  value={price}
+                                  onChange={(event) => {
+                                    const next = Math.min(crvPricing.maxDaily, Math.max(0, Number(event.target.value) || 0))
+                                    setPrice(next)
+                                    setWeeklyPrice(Math.round((next * 3.5) / 10) * 10)
+                                    setMonthlyPrice(Math.round((next * 9) / 10) * 10)
+                                  }}
+                                  aria-label="Daily rental price"
+                                />
+                              </div>
+                            </td>
+                          </tr>
+                          <tr>
+                            <td>
+                              <strong>Weekly rent</strong>
+                              <small>7 days</small>
+                            </td>
+                            <td className="rec-val">{formatINR(crvPricing.weeklyRate)}</td>
+                            <td>
+                              <div className="table-price-input">
+                                <span>₹</span>
+                                <input
+                                  type="number"
+                                  min={50}
+                                  max={crvPricing.crv * 4}
+                                  step={10}
+                                  value={weeklyPrice}
+                                  onChange={(event) => setWeeklyPrice(Math.max(0, Number(event.target.value) || 0))}
+                                  aria-label="Weekly rental price"
+                                />
+                              </div>
+                            </td>
+                          </tr>
+                          <tr>
+                            <td>
+                              <strong>Monthly rent</strong>
+                              <small>30 days</small>
+                            </td>
+                            <td className="rec-val">{formatINR(crvPricing.monthlyRate)}</td>
+                            <td>
+                              <div className="table-price-input">
+                                <span>₹</span>
+                                <input
+                                  type="number"
+                                  min={100}
+                                  max={crvPricing.crv * 10}
+                                  step={10}
+                                  value={monthlyPrice}
+                                  onChange={(event) => setMonthlyPrice(Math.max(0, Number(event.target.value) || 0))}
+                                  aria-label="Monthly rental price"
+                                />
+                              </div>
+                            </td>
+                          </tr>
+                          <tr className="deposit-row">
+                            <td>
+                              <strong>Security deposit</strong>
+                              <small>100% refundable to borrower</small>
+                            </td>
+                            <td className="rec-val">{formatINR(crvPricing.recommendedDeposit)}</td>
+                            <td>
+                              <div className="table-price-input">
+                                <span>₹</span>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={crvPricing.crv}
+                                  step={50}
+                                  value={deposit}
+                                  onChange={(event) =>
+                                    setDeposit(Math.min(crvPricing.crv, Math.max(0, Number(event.target.value) || 0)))
+                                  }
+                                  aria-label="Security deposit"
+                                />
+                              </div>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+
+                      {price > Math.round(crvPricing.recommendedDaily * 1.25) && (
                         <p className="price-nudge">
                           <Info size={14} /> Items priced near <strong>{formatINR(crvPricing.recommendedDaily)}/day</strong> get rented 2× faster.
                         </p>
-                      ) : (
-                        <p className="publish-fineprint">
-                          <Sparkles size={13} /> Sweet spot ({Math.round(crvPricing.dailyRatePct * 1000) / 10}% of CRV) — great deal for neighbours and recovers value in ~25–35 rentals.
-                        </p>
                       )}
-
-                      <div className="multiday-strip">
-                        <div>
-                          <span>Weekend (2 days)</span>
-                          <strong>{formatINR(price * 2)}</strong>
-                        </div>
-                        <div>
-                          <span>Weekly (3.5×)</span>
-                          <strong>{formatINR(Math.round((price * 3.5) / 10) * 10)}</strong>
-                        </div>
-                        <div>
-                          <span>Monthly (9×)</span>
-                          <strong>{formatINR(Math.round((price * 9) / 10) * 10)}</strong>
-                        </div>
-                      </div>
                     </div>
 
-                    <div className="form-grid">
-                      <div className="earn-preview">
-                        <span>Recommended security deposit ({Math.round(crvPricing.depositPct * 100)}% of CRV)</span>
-                        <strong>{formatINR(deposit)}</strong>
-                        <small>
-                          {crvPricing.highValueCapped
-                            ? 'Capped at 35% + verified community badge for high-value items'
-                            : 'Held safely and refunded after clean return'}
-                        </small>
-                      </div>
-                      <div className="earn-preview">
-                        <span>Estimated monthly earnings</span>
-                        <strong>{formatINR(estimatedEarnings)}</strong>
-                        <small>If rented 8 days a month, after 10% fee</small>
+                    <div className="earnings-delight-banner">
+                      <span className="earnings-delight-icon" aria-hidden="true">
+                        <Sparkles size={22} />
+                      </span>
+                      <div className="earnings-delight-copy">
+                        <span className="earnings-delight-kicker">Your shelf&apos;s earning potential</span>
+                        <strong>You could earn up to {formatINR(Math.max(estimatedEarnings, Math.round(monthlyPrice * 0.9)))}/month</strong>
+                        <p>Effortless extra income from an item sitting idle — paid directly when neighbours borrow.</p>
                       </div>
                     </div>
                   </>

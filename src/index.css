@@ -10338,3 +10338,166 @@ h2.eyebrow.section-title-single {
     grid-template-columns: 1fr;
   }
 }
+
+.mrp-optional-card {
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--cream);
+}
+
+.pricing-table-card {
+  margin-bottom: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+.pricing-table-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.pricing-table-head span {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--forest);
+}
+
+.pricing-rec-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.pricing-rec-table th {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.pricing-rec-table td {
+  padding: 12px 6px;
+  border-bottom: 1px solid rgba(29, 42, 32, 0.08);
+  vertical-align: middle;
+}
+
+.pricing-rec-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.pricing-rec-table td strong {
+  display: block;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.pricing-rec-table td small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.pricing-rec-table .rec-val {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.pricing-rec-table .deposit-row td {
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+}
+
+.table-price-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: 118px;
+  padding: 0 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.table-price-input:focus-within {
+  border-color: var(--forest);
+  box-shadow: 0 0 0 3px rgba(31, 59, 44, 0.08);
+}
+
+.table-price-input span {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.table-price-input input {
+  width: 100%;
+  height: 36px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--forest);
+  font-family: inherit;
+}
+
+.earnings-delight-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #1b3526 0%, #274c37 100%);
+  color: var(--cream);
+  box-shadow: 0 10px 26px rgba(27, 53, 38, 0.16);
+}
+
+.earnings-delight-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  border-radius: 14px;
+  background: var(--yellow);
+  color: var(--forest);
+}
+
+.earnings-delight-kicker {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--yellow);
+}
+
+.earnings-delight-copy strong {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 550;
+  color: #fff;
+}
+
+.earnings-delight-copy p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: rgba(247, 242, 231, 0.84);
+}
