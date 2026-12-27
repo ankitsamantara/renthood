@@ -389,8 +389,6 @@ export function ListItem() {
               <div className="form-step">
                 <div className="form-step-head">
                   <span className="step-kicker">Step 1 of 3</span>
-                  <h2>Rent it out or donate it?</h2>
-                  <p>Rent items at prefixed condition-based rates, or donate old books, clothes & toys for free (validated by our admin before publishing).</p>
                 </div>
 
                 <div className="listing-type-toggle" role="radiogroup" aria-label="Listing type">
