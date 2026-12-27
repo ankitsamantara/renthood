@@ -404,14 +404,6 @@ export function Home() {
                   will help you get the listing live.
                 </p>
               </details>
-              <details>
-                <summary>Is Cashfree live on this site?</summary>
-                <p>
-                  This build runs Cashfree in sandbox mode until production keys are
-                  added. Payments are simulated in the checkout so you can test the
-                  entire booking flow without being charged.
-                </p>
-              </details>
             </div>
           </div>
         </section>
