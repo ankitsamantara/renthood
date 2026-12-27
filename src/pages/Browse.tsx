@@ -339,14 +339,6 @@ export function Browse() {
               </div>
             )}
 
-            <div className="browse-note">
-              <Sparkles size={17} />
-              <p>
-                <strong>We're deliberately small.</strong> Only three categories make it
-                easier to keep quality high and handovers simple.
-              </p>
-              <Link to="/list">List your item</Link>
-            </div>
           </div>
         </div>
       </div>
