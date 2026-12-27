@@ -4,12 +4,14 @@ import {
   ArrowUpRight,
   BadgeCheck,
   CircleCheck,
+  CreditCard,
   HeartHandshake,
   IndianRupee,
   Lock,
   MapPin,
   MessageCircle,
   Package,
+  Search,
   ShieldCheck,
   Sparkles,
   Star,
@@ -159,21 +161,27 @@ export function Home() {
 
               <div className="step-list">
                 <div className="step-item">
-                  <span className="step-number">01</span>
+                  <span className="step-icon step-icon-green" aria-hidden="true">
+                    <Search size={20} />
+                  </span>
                   <div>
                     <h3>Find it two streets away</h3>
                     <p>Filter by category and neighbourhood. Every listing is checked by a real person.</p>
                   </div>
                 </div>
                 <div className="step-item">
-                  <span className="step-number">02</span>
+                  <span className="step-icon step-icon-yellow" aria-hidden="true">
+                    <CreditCard size={20} />
+                  </span>
                   <div>
                     <h3>Book and pay in one go</h3>
                     <p>Rent and the refundable deposit are paid safely through Cashfree. Pickup details unlock instantly.</p>
                   </div>
                 </div>
                 <div className="step-item">
-                  <span className="step-number">03</span>
+                  <span className="step-icon step-icon-coral" aria-hidden="true">
+                    <HeartHandshake size={20} />
+                  </span>
                   <div>
                     <h3>Meet, borrow, return</h3>
                     <p>Sort the handover on WhatsApp. Return by the date and your deposit comes back.</p>

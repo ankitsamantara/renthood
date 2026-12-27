@@ -9949,3 +9949,29 @@ h2.eyebrow.section-title-single {
   flex-shrink: 0;
   color: var(--forest);
 }
+
+/* Visual icon badges for How It Works steps */
+.step-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 14px;
+}
+
+.step-icon-green {
+  background: rgba(31, 59, 44, 0.12);
+  color: var(--forest);
+}
+
+.step-icon-yellow {
+  background: rgba(242, 194, 78, 0.28);
+  color: #8a5c00;
+}
+
+.step-icon-coral {
+  background: rgba(229, 113, 84, 0.16);
+  color: #c24b2e;
+}
