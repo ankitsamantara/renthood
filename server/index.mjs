@@ -88,6 +88,15 @@ function round(value) {
   return Math.round(value)
 }
 
+function multiDaySubtotal(pricePerDay, days) {
+  if (days <= 0 || pricePerDay <= 0) return 0
+  const weeklyCap = Math.round((pricePerDay * 3.5) / 10) * 10
+  const monthlyCap = Math.round((pricePerDay * 9) / 10) * 10
+  if (days >= 30) return Math.round((pricePerDay * 9 * (days / 30)) / 10) * 10
+  if (days >= 7) return Math.min(monthlyCap, Math.round((pricePerDay * 3.5 * (days / 7)) / 10) * 10)
+  return Math.min(pricePerDay * days, weeklyCap)
+}
+
 function quoteFor(listing, start, end) {
   const startMs = Date.parse(`${start}T00:00:00Z`)
   const endMs = Date.parse(`${end}T00:00:00Z`)
@@ -97,7 +106,7 @@ function quoteFor(listing, start, end) {
   if (listing.listingType === 'donate' || listing.pricePerDay === 0) {
     return { days, subtotal: 0, serviceFee: 0, deposit: 0, total: 0 }
   }
-  const subtotal = listing.pricePerDay * days
+  const subtotal = multiDaySubtotal(listing.pricePerDay, days)
   const serviceFee = Math.max(19, round(subtotal * 0.06))
   const deposit = listing.deposit
   return {
@@ -361,6 +370,7 @@ function parseProductHtml(html, finalUrl) {
   let description = ''
   let includes = ''
   let image = ''
+  let mrp = null
 
   // 1. Amazon productTitle (most accurate when present)
   const amzTitle = html.match(/id=["']productTitle["'][^>]*>([\s\S]*?)<\/span>/i)
@@ -390,6 +400,13 @@ function parseProductHtml(html, finalUrl) {
             if (typeof node.image === 'string') image = node.image
             else if (Array.isArray(node.image) && typeof node.image[0] === 'string') image = node.image[0]
             else if (typeof node.image?.url === 'string') image = node.image.url
+          }
+          if (!mrp && node.offers) {
+            const offer = Array.isArray(node.offers) ? node.offers[0] : node.offers
+            const rawPrice = Number(String(offer?.price ?? offer?.lowPrice ?? '').replace(/[^0-9.]/g, ''))
+            if (Number.isFinite(rawPrice) && rawPrice >= 50 && rawPrice <= 500000) {
+              mrp = Math.round(rawPrice)
+            }
           }
         }
       }
@@ -469,6 +486,29 @@ function parseProductHtml(html, finalUrl) {
     image = ''
   }
 
+  // 7. Retail price (MRP) extraction (Amazon / Flipkart / OG meta)
+  if (!mrp) {
+    const metaPrice =
+      extractMeta(html, 'property', 'product:price:amount') ||
+      extractMeta(html, 'property', 'og:price:amount')
+    const parsedMeta = Number(String(metaPrice || '').replace(/[^0-9.]/g, ''))
+    if (Number.isFinite(parsedMeta) && parsedMeta >= 50 && parsedMeta <= 500000) {
+      mrp = Math.round(parsedMeta)
+    }
+  }
+  if (!mrp) {
+    const priceMatch =
+      html.match(/"priceAmount"\s*:\s*([0-9]+(?:\.[0-9]+)?)/i) ||
+      html.match(/class=["'][^"']*a-price-whole[^"']*["'][^>]*>([\d,]+)/i) ||
+      html.match(/class=["'][^"']*(?:Nx9bqj|_30jeq3)[^"']*["'][^>]*>₹?\s*([\d,]+)/i)
+    if (priceMatch?.[1]) {
+      const parsed = Number(priceMatch[1].replace(/,/g, ''))
+      if (Number.isFinite(parsed) && parsed >= 50 && parsed <= 500000) {
+        mrp = Math.round(parsed)
+      }
+    }
+  }
+
   // Clean up site boilerplate in description
   description = description
     .replace(/^Buy\s+.+?\s+online at best price in India\.\s*/i, '')
@@ -499,6 +539,7 @@ function parseProductHtml(html, finalUrl) {
       description: '',
       includes: '',
       image: '',
+      mrp: null,
     }
   }
 
@@ -512,6 +553,7 @@ function parseProductHtml(html, finalUrl) {
     description,
     includes,
     image,
+    mrp,
   }
 }
 
@@ -742,6 +784,7 @@ app.post('/api/fetch-product-link', async (req, res) => {
     description: '',
     includes: '',
     image: '',
+    mrp: null,
   }
 
   const controller = new AbortController()
@@ -791,6 +834,7 @@ app.post('/api/fetch-product-link', async (req, res) => {
     extracted.description && 'description',
     extracted.includes && "what's included",
     extracted.image && 'photo',
+    extracted.mrp && 'retail price',
   ].filter(Boolean)
 
   res.json({
@@ -801,6 +845,7 @@ app.post('/api/fetch-product-link', async (req, res) => {
     description: extracted.description,
     includes: extracted.includes,
     image: extracted.image,
+    mrp: extracted.mrp,
     note:
       foundFields.length === 0
         ? `Could not auto-read details from ${source}. Enter the item name above or fill manually below.`
@@ -840,12 +885,12 @@ app.post('/api/listings', async (req, res, next) => {
       res.status(400).json({ error: 'Add a description of at least 4 characters.' })
       return
     }
-    if (!isDonation && (!Number.isFinite(pricePerDay) || pricePerDay < 49 || pricePerDay > 5000)) {
-      res.status(400).json({ error: 'Daily price must be between ₹49 and ₹5,000.' })
+    if (!isDonation && (!Number.isFinite(pricePerDay) || pricePerDay < 30 || pricePerDay > 25000)) {
+      res.status(400).json({ error: 'Daily price must be between ₹30 and ₹25,000.' })
       return
     }
-    if (!isDonation && (!Number.isFinite(deposit) || deposit < 0 || deposit > 20000)) {
-      res.status(400).json({ error: 'Deposit must be between ₹0 and ₹20,000.' })
+    if (!isDonation && (!Number.isFinite(deposit) || deposit < 0 || deposit > 50000)) {
+      res.status(400).json({ error: 'Deposit must be between ₹0 and ₹50,000.' })
       return
     }
     const ownerName = cleanString(body.owner?.name, 60)

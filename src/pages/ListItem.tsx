@@ -21,14 +21,15 @@ import { ListingCard } from '../components/ListingCard'
 import { useApp } from '../store'
 import { trackEvent } from '../analytics'
 import {
+  calculateCrvPricing,
   categories,
   categoryBySlug,
   CONDITIONS,
+  DEFAULT_CATEGORY_MRP,
   formatINR,
   isValidIndianMobile,
   normalizeIndianMobile,
   optimizeImage,
-  prefixedRateFor,
   societyBroadcastMessage,
   societyGroupBroadcastUrl,
 } from '../lib'
@@ -60,7 +61,7 @@ export function ListItem() {
   const [listingType, setListingType] = useState<ListingType>('rent')
   const [category, setCategory] = useState<CategorySlug | null>(validInitialCategory)
   const [title, setTitle] = useState('')
-  const [condition, setCondition] = useState('Very good')
+  const [condition, setCondition] = useState('')
   const [area, setArea] = useState(listingSociety.towers[0] || 'Tower A')
   const [ownerName, setOwnerName] = useState(accountUser?.name || '')
   const [ownerPhone, setOwnerPhone] = useState(accountUser?.phone || '')
@@ -75,9 +76,14 @@ export function ListItem() {
   const [fetchingLink, setFetchingLink] = useState(false)
   const [linkNote, setLinkNote] = useState('')
   const [image, setImage] = useState('')
-  const initialRate = prefixedRateFor(validInitialCategory ?? 'kids-toys', 'Very good')
-  const [price, setPrice] = useState(initialRate.price)
-  const [deposit, setDeposit] = useState(initialRate.deposit)
+  const [mrp, setMrp] = useState<number>(DEFAULT_CATEGORY_MRP[validInitialCategory ?? 'kids-toys'])
+  const [mrpFromLink, setMrpFromLink] = useState(false)
+  const crvPricing = useMemo(
+    () => calculateCrvPricing(category ?? 'kids-toys', condition || 'Very good', mrp),
+    [category, condition, mrp],
+  )
+  const [price, setPrice] = useState(crvPricing.recommendedDaily)
+  const [deposit, setDeposit] = useState(crvPricing.recommendedDeposit)
 
   useEffect(() => {
     if (listingType === 'donate') {
@@ -85,10 +91,9 @@ export function ListItem() {
       setDeposit(0)
       return
     }
-    const rate = prefixedRateFor(category ?? 'kids-toys', condition)
-    setPrice(rate.price)
-    setDeposit(rate.deposit)
-  }, [listingType, category, condition])
+    setPrice(crvPricing.recommendedDaily)
+    setDeposit(crvPricing.recommendedDeposit)
+  }, [listingType, crvPricing.recommendedDaily, crvPricing.recommendedDeposit])
   const [availability, setAvailability] = useState(true)
   const [terms, setTerms] = useState(true)
   const [uploading, setUploading] = useState(false)
@@ -153,16 +158,15 @@ export function ListItem() {
       : step === 2
         ? title.trim().length >= 4 &&
           description.trim().length >= 4 &&
+          Boolean(condition) &&
           ownerName.trim().length >= 2 &&
           phoneValid
-        : terms && (listingType === 'donate' || price > 0)
+        : terms && (listingType === 'donate' || (price > 0 && price <= crvPricing.crv))
 
   function chooseCategory(next: CategorySlug) {
     setCategory(next)
-    if (listingType === 'rent') {
-      const rate = prefixedRateFor(next, condition)
-      setPrice(rate.price)
-      setDeposit(rate.deposit)
+    if (!mrpFromLink) {
+      setMrp(DEFAULT_CATEGORY_MRP[next] ?? 2000)
     }
     setError('')
   }
@@ -208,6 +212,7 @@ export function ListItem() {
         description?: string
         includes?: string
         image?: string
+        mrp?: number | null
         note?: string
         error?: string
       }
@@ -221,6 +226,10 @@ export function ListItem() {
       if (data.image) {
         setImage(data.image)
         setUploadedName('Fetched from product link')
+      }
+      if (typeof data.mrp === 'number' && data.mrp >= 50) {
+        setMrp(Math.round(data.mrp))
+        setMrpFromLink(true)
       }
       setLinkNote(data.note || 'Details filled! Review or edit any field below.')
     } catch {
@@ -572,10 +581,20 @@ export function ListItem() {
                     <em>{description.length}/500</em>
                   </label>
                   <label className="field field-full">
-                    <span>Condition</span>
-                    <select value={condition} onChange={(event) => setCondition(event.target.value)}>
-                      {conditions.map((item) => <option key={item}>{item}</option>)}
+                    <span>Condition (required)</span>
+                    <select
+                      value={condition}
+                      onChange={(event) => setCondition(event.target.value)}
+                      required
+                    >
+                      <option value="">Select item condition…</option>
+                      {conditions.map((item) => <option key={item} value={item}>{item}</option>)}
                     </select>
+                    {!condition && (
+                      <small style={{ color: 'var(--muted)' }}>
+                        Choose the item&apos;s current condition to calculate its replacement value &amp; recommended rent.
+                      </small>
+                    )}
                   </label>
                 </div>
 
@@ -709,11 +728,11 @@ export function ListItem() {
               <div className="form-step">
                 <div className="form-step-head">
                   <span className="step-kicker">Step 3 of 3</span>
-                  <h2>{listingType === 'donate' ? 'Review & submit donation.' : 'Prefixed rental rate.'}</h2>
+                  <h2>{listingType === 'donate' ? 'Review & submit donation.' : 'Recommended rental pricing.'}</h2>
                   <p>
                     {listingType === 'donate'
                       ? 'Donations are ₹0 and go through a quick admin validation before appearing on the site.'
-                      : `Pricing is standardized across ${activeSociety.name} based on category (${selectedCategory?.name}) and item condition (${condition}) so every listing is fair.`}
+                      : `Anchored to your item's Current Replacement Value (CRV) after applying the ${condition} condition factor (${Math.round(crvPricing.multiplier * 100)}%).`}
                   </p>
                 </div>
 
@@ -724,26 +743,108 @@ export function ListItem() {
                       <strong>Free<em> (₹0)</em></strong>
                     </div>
                     <p className="publish-fineprint">
-                      <ShieldCheck size={14} /> Our admin team validates donated books, clothes, toys & essentials before publishing them live.
+                      <ShieldCheck size={14} /> Our admin team validates donated books, clothes, toys &amp; essentials before publishing them live.
                     </p>
                   </div>
                 ) : (
                   <>
+                    <div className="crv-card">
+                      <div className="crv-input-row">
+                        <label className="field">
+                          <span>Online retail price / MRP (₹)</span>
+                          <input
+                            type="number"
+                            min={100}
+                            max={500000}
+                            step={50}
+                            value={mrp}
+                            onChange={(event) => {
+                              const next = Number(event.target.value)
+                              setMrp(Number.isFinite(next) ? Math.max(100, next) : 100)
+                              setMrpFromLink(false)
+                            }}
+                          />
+                          <small>
+                            {mrpFromLink
+                              ? 'Fetched from product link · edit if needed'
+                              : 'Roughly what this costs new online today'}
+                          </small>
+                        </label>
+                        <div className="crv-summary-box">
+                          <span>Current Replacement Value (CRV)</span>
+                          <strong>{formatINR(crvPricing.crv)}</strong>
+                          <small>
+                            {condition} ({Math.round(crvPricing.multiplier * 100)}%) · {crvPricing.riskTier}
+                          </small>
+                        </div>
+                      </div>
+                    </div>
+
                     <div className="price-setter">
                       <div className="price-setter-display">
-                        <span>Prefixed daily rent ({condition})</span>
+                        <span>Your daily rent (max {formatINR(crvPricing.crv)})</span>
                         <strong>{formatINR(price)}<em>/day</em></strong>
                       </div>
-                      <p className="publish-fineprint">
-                        <Info size={13} /> Standardized at ~4–6% of retail MRP/day. Change the condition in Step 2 to adjust the tier.
-                      </p>
+                      <div className="price-slider-wrap">
+                        <input
+                          type="range"
+                          min={crvPricing.minDaily}
+                          max={crvPricing.maxDaily}
+                          step={10}
+                          value={Math.min(crvPricing.maxDaily, Math.max(crvPricing.minDaily, price))}
+                          onChange={(event) => setPrice(Number(event.target.value))}
+                          className="filter-range"
+                          aria-label="Daily rental price"
+                        />
+                        <div className="range-labels">
+                          <span>Floor {formatINR(crvPricing.minDaily)}</span>
+                          <button
+                            type="button"
+                            className="text-link"
+                            style={{ fontSize: 12 }}
+                            onClick={() => setPrice(crvPricing.recommendedDaily)}
+                          >
+                            Recommended: {formatINR(crvPricing.recommendedDaily)}/day
+                          </button>
+                          <span>Max CRV {formatINR(crvPricing.crv)}</span>
+                        </div>
+                      </div>
+
+                      {price > Math.round(crvPricing.recommendedDaily * 1.25) ? (
+                        <p className="price-nudge">
+                          <Info size={14} /> Items priced near <strong>{formatINR(crvPricing.recommendedDaily)}/day</strong> get rented 2× faster.
+                        </p>
+                      ) : (
+                        <p className="publish-fineprint">
+                          <Sparkles size={13} /> Sweet spot ({Math.round(crvPricing.dailyRatePct * 1000) / 10}% of CRV) — great deal for neighbours and recovers value in ~25–35 rentals.
+                        </p>
+                      )}
+
+                      <div className="multiday-strip">
+                        <div>
+                          <span>Weekend (2 days)</span>
+                          <strong>{formatINR(price * 2)}</strong>
+                        </div>
+                        <div>
+                          <span>Weekly (3.5×)</span>
+                          <strong>{formatINR(Math.round((price * 3.5) / 10) * 10)}</strong>
+                        </div>
+                        <div>
+                          <span>Monthly (9×)</span>
+                          <strong>{formatINR(Math.round((price * 9) / 10) * 10)}</strong>
+                        </div>
+                      </div>
                     </div>
 
                     <div className="form-grid">
                       <div className="earn-preview">
-                        <span>Prefixed refundable deposit</span>
+                        <span>Recommended security deposit ({Math.round(crvPricing.depositPct * 100)}% of CRV)</span>
                         <strong>{formatINR(deposit)}</strong>
-                        <small>Held safely and returned after item handover back</small>
+                        <small>
+                          {crvPricing.highValueCapped
+                            ? 'Capped at 35% + verified community badge for high-value items'
+                            : 'Held safely and refunded after clean return'}
+                        </small>
                       </div>
                       <div className="earn-preview">
                         <span>Estimated monthly earnings</span>

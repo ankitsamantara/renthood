@@ -10165,3 +10165,98 @@ h2.eyebrow.section-title-single {
 .form-group-label-spaced {
   margin-top: 24px;
 }
+
+.crv-card {
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--cream);
+}
+
+.crv-input-row {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 14px;
+  align-items: stretch;
+}
+
+.crv-summary-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+
+.crv-summary-box span {
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.crv-summary-box strong {
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-size: 26px;
+  color: var(--forest);
+}
+
+.crv-summary-box small {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.price-slider-wrap {
+  margin-top: 12px;
+}
+
+.price-nudge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #fff4df;
+  color: #7c4d00;
+  font-size: 12.5px;
+}
+
+.multiday-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+}
+
+.multiday-strip > div {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 253, 247, 0.7);
+}
+
+.multiday-strip span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.multiday-strip strong {
+  font-size: 15px;
+  color: var(--forest);
+}
+
+@media (max-width: 640px) {
+  .crv-input-row {
+    grid-template-columns: 1fr;
+  }
+}
