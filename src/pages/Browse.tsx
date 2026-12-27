@@ -127,12 +127,42 @@ export function Browse() {
           </h1>
         </div>
 
+        <div className="category-tabs" role="tablist" aria-label="Filter by category">
+          <button
+            type="button"
+            className={selectedCategory === 'all' ? 'active' : ''}
+            onClick={() => chooseCategory('all')}
+            role="tab"
+            aria-selected={selectedCategory === 'all'}
+          >
+            <Sparkles size={15} /> All finds
+            <span>{listings.length}</span>
+          </button>
+          {categories.map((category) => (
+            <button
+              type="button"
+              key={category.slug}
+              className={selectedCategory === category.slug ? 'active' : ''}
+              onClick={() => chooseCategory(category.slug)}
+              role="tab"
+              aria-selected={selectedCategory === category.slug}
+            >
+              <CategoryIcon icon={category.icon} size={15} /> {category.name}
+              <span>{listings.filter((listing) => listing.category === category.slug).length}</span>
+            </button>
+          ))}
+        </div>
+
         <div className="browse-toolbar">
           <label className="search-input">
             <Search size={18} />
             <input
               type="search"
-              placeholder="Search toys, games, drills…"
+              placeholder={
+                activeCategory
+                  ? `Search in ${activeCategory.name}…`
+                  : 'Search toys, games, books, drills…'
+              }
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
@@ -162,32 +192,6 @@ export function Browse() {
             </select>
             <ChevronDown size={14} />
           </label>
-        </div>
-
-        <div className="category-tabs" role="tablist" aria-label="Filter by category">
-          <button
-            type="button"
-            className={selectedCategory === 'all' ? 'active' : ''}
-            onClick={() => chooseCategory('all')}
-            role="tab"
-            aria-selected={selectedCategory === 'all'}
-          >
-            <Sparkles size={15} /> All finds
-            <span>{listings.length}</span>
-          </button>
-          {categories.map((category) => (
-            <button
-              type="button"
-              key={category.slug}
-              className={selectedCategory === category.slug ? 'active' : ''}
-              onClick={() => chooseCategory(category.slug)}
-              role="tab"
-              aria-selected={selectedCategory === category.slug}
-            >
-              <CategoryIcon icon={category.icon} size={15} /> {category.name}
-              <span>{listings.filter((listing) => listing.category === category.slug).length}</span>
-            </button>
-          ))}
         </div>
 
         <div className="browse-layout">
