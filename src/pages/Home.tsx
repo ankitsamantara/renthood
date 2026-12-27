@@ -3,9 +3,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   BadgeCheck,
-  Check,
   CircleCheck,
-  HeartHandshake,
   Lock,
   MapPin,
   MessageCircle,
@@ -74,15 +72,6 @@ export function Home() {
                 <strong>to your pocket</strong>
                 <ArrowUpRight size={16} />
               </div>
-            </div>
-          </div>
-
-          <div className="container">
-            <div className="hero-trust-single-line">
-              <span><ShieldCheck size={15} /> Verified societies within {exchangeRadiusKm} km</span>
-              <span><Lock size={15} /> Cashfree or UPI at pickup</span>
-              <span><HeartHandshake size={15} /> Gate / lobby handover</span>
-              <span><Check size={15} /> Admin-verified listings</span>
             </div>
           </div>
         </section>
