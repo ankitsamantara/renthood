@@ -7,7 +7,6 @@ import {
   MapPin,
   Menu,
   Plus,
-  Search,
   Sparkles,
   User,
   X,
@@ -66,10 +65,14 @@ export function Header() {
           <nav className="desktop-nav" aria-label="Primary navigation">
             <NavLink to="/browse">Browse</NavLink>
             <Link to="/#how-it-works">How it works</Link>
-            <Link to="/#earn">Earn from your things</Link>
           </nav>
 
           <div className="header-actions">
+            <Link to="/dashboard?tab=saved" className="icon-button saved-button" aria-label="Saved items">
+              <Heart size={19} />
+              {wishlist.length > 0 && <span className="icon-count">{wishlist.length}</span>}
+            </Link>
+
             <button
               type="button"
               className="location-button"
@@ -80,20 +83,6 @@ export function Header() {
               <LocateFixed size={15} />
               <span>{locating ? 'Locating…' : userLocation.label}</span>
             </button>
-
-            <Link to="/browse" className="icon-button header-search" aria-label="Search items">
-              <Search size={19} />
-            </Link>
-
-            <Link to="/dashboard?tab=saved" className="icon-button saved-button" aria-label="Saved items">
-              <Heart size={19} />
-              {wishlist.length > 0 && <span className="icon-count">{wishlist.length}</span>}
-            </Link>
-
-            <Link to="/list" className="button button-primary header-list-button">
-              <Plus size={17} />
-              List an item
-            </Link>
 
             <Link to="/dashboard" className="account-header-btn" aria-label="Your account">
               {accountUser ? (
@@ -107,6 +96,11 @@ export function Header() {
                   <span>Sign in</span>
                 </>
               )}
+            </Link>
+
+            <Link to="/list" className="button button-primary header-list-button">
+              <Plus size={17} />
+              List your item
             </Link>
 
             <button
