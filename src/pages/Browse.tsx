@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   Check,
   ChevronDown,
-  Compass,
   RotateCcw,
   Search,
   SlidersHorizontal,
@@ -23,7 +22,6 @@ export function Browse() {
   const {
     listings,
     activeSociety,
-    userLocation,
     exchangeRadiusKm,
     detectUserLocation,
     resetToServiceableZone,
@@ -102,52 +100,15 @@ export function Browse() {
   const activeCategory = selectedCategory === 'all' ? null : categoryBySlug[selectedCategory]
 
   return (
-    <main id="main" className="page-shell browse-page">
+    <main id="main" className="page-shell browse-page browse-page-compact">
       <div className="container">
-        <Link to="/" className="back-link">
-          <ArrowLeft size={15} /> Back home
-        </Link>
-
-        <div className="browse-head">
-          <div>
-            <span className="eyebrow">Within {exchangeRadiusKm} km · {userLocation.label}</span>
-            <h1>{activeCategory ? activeCategory.name : `Rentals within ${exchangeRadiusKm} km.`}</h1>
-            <p>
-              {activeCategory
-                ? activeCategory.description
-                : `Showing verified items within ${exchangeRadiusKm} km of your current browsing location. Every card includes society, distance and Google Map.`}
-            </p>
-          </div>
-          <div className="browse-head-mark">
-            <Compass size={28} />
-            <span>{listings.length} rentals<br />within {exchangeRadiusKm} km</span>
-          </div>
-        </div>
-
-        <div className="category-tabs" role="tablist" aria-label="Filter by category">
-          <button
-            type="button"
-            className={selectedCategory === 'all' ? 'active' : ''}
-            onClick={() => chooseCategory('all')}
-            role="tab"
-            aria-selected={selectedCategory === 'all'}
-          >
-            <Sparkles size={15} /> All finds
-            <span>{listings.length}</span>
-          </button>
-          {categories.map((category) => (
-            <button
-              type="button"
-              key={category.slug}
-              className={selectedCategory === category.slug ? 'active' : ''}
-              onClick={() => chooseCategory(category.slug)}
-              role="tab"
-              aria-selected={selectedCategory === category.slug}
-            >
-              <CategoryIcon icon={category.icon} size={15} /> {category.name}
-              <span>{listings.filter((listing) => listing.category === category.slug).length}</span>
-            </button>
-          ))}
+        <div className="browse-compact-top">
+          <Link to="/" className="back-link">
+            <ArrowLeft size={15} /> Back home
+          </Link>
+          <h1 className="eyebrow section-title-single">
+            {filtered.length} {activeCategory ? activeCategory.name : filtered.length === 1 ? 'item' : 'items'} within {maxDistanceKm} km
+          </h1>
         </div>
 
         <div className="browse-toolbar">
@@ -185,6 +146,32 @@ export function Browse() {
             </select>
             <ChevronDown size={14} />
           </label>
+        </div>
+
+        <div className="category-tabs" role="tablist" aria-label="Filter by category">
+          <button
+            type="button"
+            className={selectedCategory === 'all' ? 'active' : ''}
+            onClick={() => chooseCategory('all')}
+            role="tab"
+            aria-selected={selectedCategory === 'all'}
+          >
+            <Sparkles size={15} /> All finds
+            <span>{listings.length}</span>
+          </button>
+          {categories.map((category) => (
+            <button
+              type="button"
+              key={category.slug}
+              className={selectedCategory === category.slug ? 'active' : ''}
+              onClick={() => chooseCategory(category.slug)}
+              role="tab"
+              aria-selected={selectedCategory === category.slug}
+            >
+              <CategoryIcon icon={category.icon} size={15} /> {category.name}
+              <span>{listings.filter((listing) => listing.category === category.slug).length}</span>
+            </button>
+          ))}
         </div>
 
         <div className="browse-layout">
