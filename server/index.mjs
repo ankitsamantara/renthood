@@ -443,10 +443,10 @@ app.post('/api/create-order', async (req, res, next) => {
     }
     if (
       customer.name.length < 2 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email) ||
+      (customer.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)) ||
       !isValidIndianMobile(customer.phone)
     ) {
-      res.status(400).json({ error: 'Add a valid name, email and 10-digit Indian mobile number (starting with 6–9).' })
+      res.status(400).json({ error: 'Add a valid name and 10-digit Indian mobile number (starting with 6–9).' })
       return
     }
 
@@ -499,7 +499,7 @@ app.post('/api/create-order', async (req, res, next) => {
           customer_details: {
             customer_id: `cust_${customer.phone}`,
             customer_name: customer.name,
-            customer_email: customer.email,
+            customer_email: customer.email || `resident.${customer.phone}@renthood.in`,
             customer_phone: customer.phone,
           },
           order_meta: {

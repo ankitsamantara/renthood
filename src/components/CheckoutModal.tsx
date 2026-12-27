@@ -125,10 +125,11 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'card'>('upi')
 
   const phoneValid = isValidIndianMobile(phone)
+  const emailValid = email.trim() === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
 
   const formValid =
     name.trim().length > 1 &&
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) &&
+    emailValid &&
     phoneValid &&
     flat.trim().length >= 1 &&
     agreed
@@ -409,7 +410,7 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
                         />
                       </label>
                       <label className="field field-full">
-                        <span>Email for the receipt</span>
+                        <span>Email for the receipt (optional)</span>
                         <input
                           type="email"
                           value={email}
