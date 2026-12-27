@@ -187,10 +187,18 @@ async function cashfreeRequest(endpoint, options = {}) {
 }
 
 function appOrigin(req) {
+  const reqOrigin = req.get('origin') || ''
+  const reqHost = req.get('host') || ''
+  const isLocalRequest =
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(reqOrigin) ||
+    /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(reqHost)
+  if (isLocalRequest) {
+    return (reqOrigin || `${req.protocol}://${reqHost}`).replace(/\/$/, '')
+  }
   return (
     process.env.PUBLIC_APP_URL ||
-    req.get('origin') ||
-    `${req.protocol}://${req.get('host')}`
+    reqOrigin ||
+    `${req.protocol}://${reqHost}`
   ).replace(/\/$/, '')
 }
 
