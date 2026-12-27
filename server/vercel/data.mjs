@@ -33,7 +33,7 @@ export const seedListings = [
       "Carry bag included"
     ],
     "handover": "Tower A lift lobby or flat handover. Exact flat shared after booking.",
-    "badge": "",
+    "badge": "Society listing",
     "availableToday": true
   },
   {
@@ -67,7 +67,7 @@ export const seedListings = [
       "Idea cards"
     ],
     "handover": "Tower C lobby or Clubhouse handover.",
-    "badge": "Popular now",
+    "badge": "Most used",
     "availableToday": true
   },
   {
@@ -101,7 +101,7 @@ export const seedListings = [
       "40–60 min"
     ],
     "handover": "Tower B lobby pickup. Easy evening handover.",
-    "badge": "Society favourite",
+    "badge": "Community favourite",
     "availableToday": true
   },
   {
@@ -169,7 +169,7 @@ export const seedListings = [
       "Complete tile set"
     ],
     "handover": "Tower A lobby or Clubhouse pickup, Godrej 24.",
-    "badge": "Society favourite",
+    "badge": "Community favourite",
     "availableToday": true
   },
   {
@@ -203,7 +203,7 @@ export const seedListings = [
       "Metal tin included"
     ],
     "handover": "Tower B lobby pickup, Godrej 24.",
-    "badge": "Popular now",
+    "badge": "Most used",
     "availableToday": true
   },
   {
@@ -237,7 +237,7 @@ export const seedListings = [
       "Metal tin box"
     ],
     "handover": "Tower C lobby or Clubhouse pickup, Godrej 24.",
-    "badge": "",
+    "badge": "Society listing",
     "availableToday": true
   },
   {
@@ -271,7 +271,7 @@ export const seedListings = [
       "Carry case"
     ],
     "handover": "Tower A pickup. Quick 2-minute demo at handover.",
-    "badge": "Popular now",
+    "badge": "Most used",
     "availableToday": true
   },
   {
@@ -339,7 +339,7 @@ export const seedListings = [
       "All ages"
     ],
     "handover": "Avalon Park lift lobby or Clubhouse handover, The Prestige City.",
-    "badge": "",
+    "badge": "Society listing",
     "availableToday": true
   },
   {
@@ -373,7 +373,7 @@ export const seedListings = [
       "Corded 750W"
     ],
     "handover": "Eden Park lobby pickup, The Prestige City. Quick walkthrough at handover.",
-    "badge": "Society favourite",
+    "badge": "Community favourite",
     "availableToday": true
   }
 ]

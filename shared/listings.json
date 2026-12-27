@@ -25,7 +25,7 @@
     "description": "Smooth beechwood tracks, a little bridge and a soft drawstring bag for easy carry across towers. Great for a weekend or grandparent visit.",
     "features": ["Age 3+", "42 pieces", "Wipe-clean wood", "Carry bag included"],
     "handover": "Tower A lift lobby or flat handover. Exact flat shared after booking.",
-    "badge": "",
+    "badge": "Society listing",
     "availableToday": true
   },
   {
@@ -54,7 +54,7 @@
     "description": "A big mixed box of classic LEGO with wheels, windows and minifigures. Sorted into two trays so it packs away quickly.",
     "features": ["790 bricks", "Wheels & windows", "Two sorting trays", "Idea cards"],
     "handover": "Tower C lobby or Clubhouse handover.",
-    "badge": "Popular now",
+    "badge": "Most used",
     "availableToday": true
   },
   {
@@ -83,7 +83,7 @@
     "description": "The family-friendly edition with the 5–6 player extension, so no one has to sit out. All cards counted, tiles sorted and rulebook included.",
     "features": ["3–6 players", "Extension included", "Pieces counted", "40–60 min"],
     "handover": "Tower B lobby pickup. Easy evening handover.",
-    "badge": "Society favourite",
+    "badge": "Community favourite",
     "availableToday": true
   },
   {
@@ -141,7 +141,7 @@
     "description": "Beautiful tile-drafting strategy game that's easy to learn in 5 minutes and fun for both families and adults. Complete set with all 100 resin tiles and drawstring bag.",
     "features": ["2–4 players", "30–45 min", "Ages 8+", "Complete tile set"],
     "handover": "Tower A lobby or Clubhouse pickup, Godrej 24.",
-    "badge": "Society favourite",
+    "badge": "Community favourite",
     "availableToday": true
   },
   {
@@ -170,7 +170,7 @@
     "description": "Fast, super-fun visual matching card game in a compact metal tin — every pair of cards shares exactly one matching symbol. Great for kids, families and party warm-ups.",
     "features": ["2–8 players", "10–15 min", "Ages 6+", "Metal tin included"],
     "handover": "Tower B lobby pickup, Godrej 24.",
-    "badge": "Popular now",
+    "badge": "Most used",
     "availableToday": true
   },
   {
@@ -199,7 +199,7 @@
     "description": "Fast, super-fun card drafting game where you pick the best sushi combos. All 108 cards counted and kept neat in the original tin.",
     "features": ["2–5 players", "15 min", "Ages 8+", "Metal tin box"],
     "handover": "Tower C lobby or Clubhouse pickup, Godrej 24.",
-    "badge": "",
+    "badge": "Society listing",
     "availableToday": true
   },
   {
@@ -228,7 +228,7 @@
     "description": "A reliable 18V cordless drill for hanging shelves, curtain rods and frames. Comes with a full bit set and two charged batteries.",
     "features": ["18V cordless", "2 batteries", "24-piece bit set", "Carry case"],
     "handover": "Tower A pickup. Quick 2-minute demo at handover.",
-    "badge": "Popular now",
+    "badge": "Most used",
     "availableToday": true
   },
   {
@@ -286,7 +286,7 @@
     "description": "A wooden tournament chess set with weighted pieces and a roll-up mat. Easy pickup from Avalon Park lobby.",
     "features": ["Wooden pieces", "Roll-up board", "Storage bag", "All ages"],
     "handover": "Avalon Park lift lobby or Clubhouse handover, The Prestige City.",
-    "badge": "",
+    "badge": "Society listing",
     "availableToday": true
   },
   {
@@ -315,7 +315,7 @@
     "description": "Heavy-duty hammer drill for concrete walls and TV mounts. Includes masonry bits, depth gauge and safety goggles.",
     "features": ["Hammer mode", "8 masonry bits", "Safety goggles", "Corded 750W"],
     "handover": "Eden Park lobby pickup, The Prestige City. Quick walkthrough at handover.",
-    "badge": "Society favourite",
+    "badge": "Community favourite",
     "availableToday": true
   }
 ]
