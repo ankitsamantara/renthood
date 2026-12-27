@@ -129,7 +129,7 @@ export function Home() {
         <section className="section listings-section">
           <div className="container">
             <div className="section-head section-head-row">
-              <h2 className="eyebrow section-title-single">Available in your community</h2>
+              <h2 className="eyebrow section-title-single">Available within 1 km of your location</h2>
               <Link to="/browse" className="text-link">
                 Browse all {listings.length} rentals <ArrowRight size={16} />
               </Link>
