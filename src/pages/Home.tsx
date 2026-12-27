@@ -22,7 +22,7 @@ import { useApp } from '../store'
 import { categories, formatINR, whatsappLink } from '../lib'
 
 export function Home() {
-  const { listings, activeSociety, nearbySocieties, userLocation, exchangeRadiusKm } = useApp()
+  const { listings, activeSociety, nearbySocieties, exchangeRadiusKm } = useApp()
   const featured = listings.slice(0, 12)
   const partnerNames = nearbySocieties
     .filter((society) => society.slug !== activeSociety.slug)
@@ -32,47 +32,71 @@ export function Home() {
     <>
       <main id="main">
         <section className="hero hero-compact">
-          <div className="hero-banner">
-            <img
-              src="/images/hero.webp"
-              alt=""
-              className="hero-banner-bg"
-              aria-hidden="true"
-            />
-            <div className="hero-banner-overlay" aria-hidden="true" />
-            <div className="container hero-banner-inner">
-              <div className="hero-compact-copy">
-                <div className="eyebrow-pill hero-pill-light fade-up">
-                  <span className="live-dot" />
-                  Within {exchangeRadiusKm} km · {userLocation.label}
-                </div>
-                <h1 className="fade-up delay-1">
-                  Good things, <em>shared</em> in your society.
-                </h1>
-                <p className="hero-lede fade-up delay-2">
-                  Borrow toys, board games & DIY tools from neighbours within {exchangeRadiusKm} km
-                  {partnerNames.length > 0 ? ` (${activeSociety.name}, ${partnerNames.slice(0, 2).join(', ')} & more)` : ''} — no strangers, no shipping.
-                </p>
+          <div className="hero-grain" />
+          <div className="container hero-compact-grid">
+            <div className="hero-compact-left">
+              <h1 className="fade-up">
+                Good things, <em>shared</em> in your society.
+              </h1>
+              <p className="hero-lede fade-up delay-1">
+                Borrow toys, board games & DIY tools from neighbours within {exchangeRadiusKm} km
+                {partnerNames.length > 0 ? ` (${activeSociety.name}, ${partnerNames.slice(0, 2).join(', ')} & more)` : ''} — no strangers, no shipping.
+              </p>
 
-                <div className="hero-banner-features fade-up delay-2">
-                  <span><ShieldCheck size={14} /> Verified societies within {exchangeRadiusKm} km</span>
-                  <span><Lock size={14} /> Cashfree or UPI at pickup</span>
-                  <span><HeartHandshake size={14} /> Gate / lobby handover</span>
-                  <span><Check size={14} /> Admin-verified listings</span>
-                </div>
-              </div>
-
-              <div className="hero-search-bridge fade-up delay-3">
+              <div className="hero-search-inline fade-up delay-2">
                 <SearchBar />
-                <div className="hero-quick-links">
-                  <Link to="/browse" className="text-link">
-                    Explore all {listings.length} items within {exchangeRadiusKm} km <ArrowRight size={15} />
-                  </Link>
-                  <Link to="/list" className="text-link">
-                    <Store size={14} /> List or donate an item <ArrowUpRight size={14} />
-                  </Link>
-                </div>
               </div>
+
+              <div className="hero-quick-links fade-up delay-3">
+                <Link to="/browse" className="text-link">
+                  Explore all {listings.length} items within {exchangeRadiusKm} km <ArrowRight size={15} />
+                </Link>
+                <Link to="/list" className="text-link">
+                  <Store size={14} /> List or donate an item <ArrowUpRight size={14} />
+                </Link>
+              </div>
+            </div>
+
+            <div className="hero-compact-visual fade-up delay-2">
+              <div className="hero-shape hero-shape-yellow" />
+              <svg className="hero-squiggle" viewBox="0 0 140 70" fill="none" aria-hidden="true">
+                <path
+                  d="M3 49C22 9 41 7 52 30c8 17-4 33-14 24-12-11 8-39 35-41 18-1 34 8 50 2"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                />
+              </svg>
+
+              <figure className="hero-photo hero-photo-compact">
+                <img
+                  src="/images/hero.webp"
+                  alt="A child playing with colourful toys at home"
+                />
+              </figure>
+
+              <div className="hero-float-pill hero-float-tl">
+                <BadgeCheck size={15} /> Verified within {exchangeRadiusKm} km
+              </div>
+
+              <div className="hero-float-pill hero-float-bl">
+                <Lock size={14} /> Cashfree or UPI at pickup
+              </div>
+
+              <div className="hero-sticker hero-sticker-compact">
+                <span>From your shelf</span>
+                <strong>to your pocket</strong>
+                <ArrowUpRight size={16} />
+              </div>
+            </div>
+          </div>
+
+          <div className="container">
+            <div className="hero-trust-single-line">
+              <span><ShieldCheck size={15} /> Verified societies within {exchangeRadiusKm} km</span>
+              <span><Lock size={15} /> Cashfree or UPI at pickup</span>
+              <span><HeartHandshake size={15} /> Gate / lobby handover</span>
+              <span><Check size={15} /> Admin-verified listings</span>
             </div>
           </div>
         </section>
