@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  BadgeCheck,
   Camera,
   Check,
   CircleCheck,
@@ -368,13 +367,6 @@ export function ListItem() {
               Your shelf has more value than you think. List in about 3 minutes —
               we'll handle the payments, deposits and the awkward bits.
             </p>
-          </div>
-          <div className="list-head-note">
-            <span className="list-head-note-icon"><BadgeCheck size={18} /></span>
-            <div>
-              <strong>Free to list</strong>
-              <span>10% only when you earn</span>
-            </div>
           </div>
         </div>
 
