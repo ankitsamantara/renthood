@@ -5,7 +5,6 @@ import {
   ArrowRight,
   BadgeCheck,
   CalendarDays,
-  Check,
   ChevronRight,
   Clock3,
   Heart,
@@ -201,11 +200,6 @@ export function ListingDetail() {
             <section className="detail-section">
               <h2>About this item</h2>
               <p>{listing.description}</p>
-              <div className="feature-chips">
-                {listing.features.map((feature) => (
-                  <span key={feature}><Check size={13} /> {feature}</span>
-                ))}
-              </div>
             </section>
 
             <section className="detail-section">
