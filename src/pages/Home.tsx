@@ -70,7 +70,7 @@ export function Home() {
               </div>
 
               <div className="hero-float-pill hero-float-bl">
-                <HeartHandshake size={14} /> Doorstep / gate handover
+                <HeartHandshake size={14} /> Doorstep / gate pickup
               </div>
 
               <div className="hero-sticker hero-sticker-compact">
