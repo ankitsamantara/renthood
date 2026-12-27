@@ -83,6 +83,8 @@ export function ListItem() {
     () => calculateCrvPricing(category ?? 'kids-toys', condition || 'Very good', mrp),
     [category, condition, mrp],
   )
+  const recommendedThreeDay = Math.round((crvPricing.recommendedDaily * 2.5) / 10) * 10
+  const recommendedThreeDayDeposit = crvPricing.recommendedDeposit
   const recommendedWeeklyDeposit = Math.min(
     crvPricing.crv,
     Math.round((crvPricing.recommendedDeposit * 1.15) / 50) * 50,
@@ -92,9 +94,11 @@ export function ListItem() {
     Math.round((crvPricing.recommendedDeposit * 1.35) / 50) * 50,
   )
   const [price, setPrice] = useState(crvPricing.recommendedDaily)
+  const [threeDayPrice, setThreeDayPrice] = useState(recommendedThreeDay)
   const [weeklyPrice, setWeeklyPrice] = useState(crvPricing.weeklyRate)
   const [monthlyPrice, setMonthlyPrice] = useState(crvPricing.monthlyRate)
   const [deposit, setDeposit] = useState(crvPricing.recommendedDeposit)
+  const [threeDayDeposit, setThreeDayDeposit] = useState(recommendedThreeDayDeposit)
   const [weeklyDeposit, setWeeklyDeposit] = useState(recommendedWeeklyDeposit)
   const [monthlyDeposit, setMonthlyDeposit] = useState(recommendedMonthlyDeposit)
   const [todayIso] = useState(() => toISODate(new Date()))
@@ -104,25 +108,31 @@ export function ListItem() {
   useEffect(() => {
     if (listingType === 'donate') {
       setPrice(0)
+      setThreeDayPrice(0)
       setWeeklyPrice(0)
       setMonthlyPrice(0)
       setDeposit(0)
+      setThreeDayDeposit(0)
       setWeeklyDeposit(0)
       setMonthlyDeposit(0)
       return
     }
     setPrice(crvPricing.recommendedDaily)
+    setThreeDayPrice(recommendedThreeDay)
     setWeeklyPrice(crvPricing.weeklyRate)
     setMonthlyPrice(crvPricing.monthlyRate)
     setDeposit(crvPricing.recommendedDeposit)
+    setThreeDayDeposit(recommendedThreeDayDeposit)
     setWeeklyDeposit(recommendedWeeklyDeposit)
     setMonthlyDeposit(recommendedMonthlyDeposit)
   }, [
     listingType,
     crvPricing.recommendedDaily,
+    recommendedThreeDay,
     crvPricing.weeklyRate,
     crvPricing.monthlyRate,
     crvPricing.recommendedDeposit,
+    recommendedThreeDayDeposit,
     recommendedWeeklyDeposit,
     recommendedMonthlyDeposit,
   ])
@@ -138,7 +148,6 @@ export function ListItem() {
   const selectedCategory = category ? categoryBySlug[category] : null
   const fallbackImage = selectedCategory?.image ?? '/images/category-kids.webp'
   const previewImage = image || fallbackImage
-  const estimatedEarnings = Math.round(price * 8 * 0.9)
 
   const previewListing = useMemo<Listing>(
     () => ({
@@ -818,9 +827,11 @@ export function ListItem() {
                           style={{ fontSize: 12 }}
                           onClick={() => {
                             setPrice(crvPricing.recommendedDaily)
+                            setThreeDayPrice(recommendedThreeDay)
                             setWeeklyPrice(crvPricing.weeklyRate)
                             setMonthlyPrice(crvPricing.monthlyRate)
                             setDeposit(crvPricing.recommendedDeposit)
+                            setThreeDayDeposit(recommendedThreeDayDeposit)
                             setWeeklyDeposit(recommendedWeeklyDeposit)
                             setMonthlyDeposit(recommendedMonthlyDeposit)
                           }}
@@ -855,6 +866,7 @@ export function ListItem() {
                                   onChange={(event) => {
                                     const next = Math.min(crvPricing.maxDaily, Math.max(0, Number(event.target.value) || 0))
                                     setPrice(next)
+                                    setThreeDayPrice(Math.round((next * 2.5) / 10) * 10)
                                     setWeeklyPrice(Math.round((next * 3.5) / 10) * 10)
                                     setMonthlyPrice(Math.round((next * 9) / 10) * 10)
                                   }}
@@ -882,6 +894,48 @@ export function ListItem() {
                               </div>
                               {deposit !== crvPricing.recommendedDeposit && (
                                 <small className="rec-hint">Recommended: {formatINR(crvPricing.recommendedDeposit)}</small>
+                              )}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td>
+                              <strong>3-day</strong>
+                              <small>Long weekend</small>
+                            </td>
+                            <td>
+                              <div className="table-price-input">
+                                <span>₹</span>
+                                <input
+                                  type="number"
+                                  min={40}
+                                  max={crvPricing.crv * 3}
+                                  step={10}
+                                  value={threeDayPrice}
+                                  onChange={(event) => setThreeDayPrice(Math.max(0, Number(event.target.value) || 0))}
+                                  aria-label="3-day rental price"
+                                />
+                              </div>
+                              {threeDayPrice !== recommendedThreeDay && (
+                                <small className="rec-hint">Recommended: {formatINR(recommendedThreeDay)}</small>
+                              )}
+                            </td>
+                            <td>
+                              <div className="table-price-input">
+                                <span>₹</span>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={crvPricing.crv}
+                                  step={50}
+                                  value={threeDayDeposit}
+                                  onChange={(event) =>
+                                    setThreeDayDeposit(Math.min(crvPricing.crv, Math.max(0, Number(event.target.value) || 0)))
+                                  }
+                                  aria-label="3-day security deposit"
+                                />
+                              </div>
+                              {threeDayDeposit !== recommendedThreeDayDeposit && (
+                                <small className="rec-hint">Recommended: {formatINR(recommendedThreeDayDeposit)}</small>
                               )}
                             </td>
                           </tr>
@@ -984,8 +1038,8 @@ export function ListItem() {
                         <Sparkles size={22} />
                       </span>
                       <div className="earnings-delight-copy">
-                        <span className="earnings-delight-kicker">This listing&apos;s earning potential</span>
-                        <strong>This listing could earn up to {formatINR(Math.max(estimatedEarnings, Math.round(monthlyPrice * 0.9)))}/month</strong>
+                        <span className="earnings-delight-kicker">This listing&apos;s earning potential (after 10% fee)</span>
+                        <strong>This listing could earn up to {formatINR(Math.round(monthlyPrice * 0.9))}/month</strong>
                       </div>
                     </div>
                   </>
