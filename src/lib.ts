@@ -57,8 +57,10 @@ export const categoryBySlug = Object.fromEntries(
   categories.map((category) => [category.slug, category]),
 ) as Record<CategorySlug, Category>
 
+export const SUPPORT_WHATSAPP_NUMBER = '919953455617'
+
 export const DEMO_WHATSAPP_NUMBER = (
-  import.meta.env.VITE_WHATSAPP_NUMBER || '919148738996'
+  import.meta.env.VITE_WHATSAPP_NUMBER || SUPPORT_WHATSAPP_NUMBER
 ).replace(/\D/g, '')
 
 export const PLATFORM_FEE_RATE = 0.06
