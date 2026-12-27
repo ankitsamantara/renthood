@@ -421,7 +421,7 @@ export const categories = [
     "shortName": "Other",
     "tagline": "Kitchen gear, party speakers, travel & more.",
     "description": "Useful home, travel, fitness or party items shared by neighbours within 1 km — anything handy that doesn’t fit the first three.",
-    "image": "/images/hero.webp",
+    "image": "/images/category-other.jpg",
     "startingAt": 99,
     "count": 0,
     "accent": "butter",

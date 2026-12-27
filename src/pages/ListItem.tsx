@@ -42,7 +42,7 @@ const samplePhotos: Record<CategorySlug, string[]> = {
   'kids-toys': ['/images/kids-train.webp', '/images/kids-lego.webp', '/images/kids-car.webp', '/images/kids-play.webp'],
   'board-games': ['/images/board-catan.webp', '/images/board-chess.webp', '/images/board-night.webp'],
   'diy-tools': ['/images/diy-drill.webp', '/images/diy-hammerdrill.webp', '/images/diy-hammer.webp', '/images/diy-tools.webp'],
-  other: ['/images/hero.webp', '/images/diy-tools.webp', '/images/board-night.webp'],
+  other: ['/images/category-other.jpg', '/images/diy-tools.webp', '/images/board-night.webp'],
 }
 
 export function ListItem() {
