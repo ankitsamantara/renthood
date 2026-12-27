@@ -255,7 +255,7 @@ export function Home() {
                 <li><CircleCheck size={18} /> Free to list — we only earn when you do.</li>
                 <li><CircleCheck size={18} /> You set the price, dates and handover spot.</li>
                 <li><CircleCheck size={18} /> Deposits are collected upfront and refunded after return.</li>
-                <li><CircleCheck size={18} /> Payouts land in your bank via Cashfree.</li>
+                <li><CircleCheck size={18} /> You are paid when your item is rented.</li>
               </ul>
 
               <div className="earn-host-note">
