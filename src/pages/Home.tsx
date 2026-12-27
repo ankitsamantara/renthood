@@ -4,6 +4,8 @@ import {
   ArrowUpRight,
   BadgeCheck,
   CircleCheck,
+  HeartHandshake,
+  IndianRupee,
   Lock,
   MapPin,
   MessageCircle,
@@ -60,17 +62,19 @@ export function Home() {
               </figure>
 
               <div className="hero-float-pill hero-float-tl">
-                <BadgeCheck size={15} /> Verified within {exchangeRadiusKm} km
+                <BadgeCheck size={15} /> Admin-verified items
+              </div>
+
+              <div className="hero-float-pill hero-float-tr">
+                <MapPin size={14} /> {exchangeRadiusKm} km pickup & drop
               </div>
 
               <div className="hero-float-pill hero-float-bl">
-                <Lock size={14} /> Cashfree or UPI at pickup
+                <HeartHandshake size={14} /> Doorstep / gate handover
               </div>
 
-              <div className="hero-sticker hero-sticker-compact">
-                <span>From your shelf</span>
-                <strong>to your pocket</strong>
-                <ArrowUpRight size={16} />
+              <div className="hero-float-pill hero-float-br">
+                <IndianRupee size={14} /> Earn from idle items
               </div>
             </div>
           </div>
