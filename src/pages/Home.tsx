@@ -12,7 +12,6 @@ import {
   ShieldCheck,
   Sparkles,
   Star,
-  Store,
 } from 'lucide-react'
 import { SearchBar } from '../components/SearchBar'
 import { CategoryIcon } from '../components/CategoryIcon'
@@ -41,15 +40,6 @@ export function Home() {
 
               <div className="hero-search-inline fade-up delay-2">
                 <SearchBar />
-              </div>
-
-              <div className="hero-quick-links fade-up delay-3">
-                <Link to="/browse" className="text-link">
-                  Explore all {listings.length} items within {exchangeRadiusKm} km <ArrowRight size={15} />
-                </Link>
-                <Link to="/list" className="text-link">
-                  <Store size={14} /> List or donate an item <ArrowUpRight size={14} />
-                </Link>
               </div>
             </div>
 
