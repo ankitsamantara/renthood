@@ -32,6 +32,7 @@ import {
   optimizeImage,
   societyBroadcastMessage,
   societyGroupBroadcastUrl,
+  toISODate,
 } from '../lib'
 import type { CategorySlug, Listing, ListingDraft, ListingType } from '../types'
 
@@ -82,10 +83,23 @@ export function ListItem() {
     () => calculateCrvPricing(category ?? 'kids-toys', condition || 'Very good', mrp),
     [category, condition, mrp],
   )
+  const recommendedWeeklyDeposit = Math.min(
+    crvPricing.crv,
+    Math.round((crvPricing.recommendedDeposit * 1.15) / 50) * 50,
+  )
+  const recommendedMonthlyDeposit = Math.min(
+    crvPricing.crv,
+    Math.round((crvPricing.recommendedDeposit * 1.35) / 50) * 50,
+  )
   const [price, setPrice] = useState(crvPricing.recommendedDaily)
   const [weeklyPrice, setWeeklyPrice] = useState(crvPricing.weeklyRate)
   const [monthlyPrice, setMonthlyPrice] = useState(crvPricing.monthlyRate)
   const [deposit, setDeposit] = useState(crvPricing.recommendedDeposit)
+  const [weeklyDeposit, setWeeklyDeposit] = useState(recommendedWeeklyDeposit)
+  const [monthlyDeposit, setMonthlyDeposit] = useState(recommendedMonthlyDeposit)
+  const [todayIso] = useState(() => toISODate(new Date()))
+  const [availableFrom, setAvailableFrom] = useState(() => toISODate(new Date()))
+  const [availableTo, setAvailableTo] = useState('')
 
   useEffect(() => {
     if (listingType === 'donate') {
@@ -93,13 +107,25 @@ export function ListItem() {
       setWeeklyPrice(0)
       setMonthlyPrice(0)
       setDeposit(0)
+      setWeeklyDeposit(0)
+      setMonthlyDeposit(0)
       return
     }
     setPrice(crvPricing.recommendedDaily)
     setWeeklyPrice(crvPricing.weeklyRate)
     setMonthlyPrice(crvPricing.monthlyRate)
     setDeposit(crvPricing.recommendedDeposit)
-  }, [listingType, crvPricing.recommendedDaily, crvPricing.weeklyRate, crvPricing.monthlyRate, crvPricing.recommendedDeposit])
+    setWeeklyDeposit(recommendedWeeklyDeposit)
+    setMonthlyDeposit(recommendedMonthlyDeposit)
+  }, [
+    listingType,
+    crvPricing.recommendedDaily,
+    crvPricing.weeklyRate,
+    crvPricing.monthlyRate,
+    crvPricing.recommendedDeposit,
+    recommendedWeeklyDeposit,
+    recommendedMonthlyDeposit,
+  ])
   const [availability, setAvailability] = useState(true)
   const [terms, setTerms] = useState(true)
   const [uploading, setUploading] = useState(false)
@@ -785,7 +811,7 @@ export function ListItem() {
 
                     <div className="pricing-table-card">
                       <div className="pricing-table-head">
-                        <span>Recommended rates &amp; deposit</span>
+                        <span>Rental &amp; security deposit</span>
                         <button
                           type="button"
                           className="text-link"
@@ -795,6 +821,8 @@ export function ListItem() {
                             setWeeklyPrice(crvPricing.weeklyRate)
                             setMonthlyPrice(crvPricing.monthlyRate)
                             setDeposit(crvPricing.recommendedDeposit)
+                            setWeeklyDeposit(recommendedWeeklyDeposit)
+                            setMonthlyDeposit(recommendedMonthlyDeposit)
                           }}
                         >
                           Reset to recommended
@@ -805,17 +833,16 @@ export function ListItem() {
                         <thead>
                           <tr>
                             <th>Plan</th>
-                            <th>Recommended</th>
-                            <th>Your price (₹)</th>
+                            <th>Rental (₹)</th>
+                            <th>Security deposit (₹)</th>
                           </tr>
                         </thead>
                         <tbody>
                           <tr>
                             <td>
-                              <strong>Daily rent</strong>
+                              <strong>Daily</strong>
                               <small>Per day</small>
                             </td>
-                            <td className="rec-val">{formatINR(crvPricing.recommendedDaily)}</td>
                             <td>
                               <div className="table-price-input">
                                 <span>₹</span>
@@ -834,14 +861,35 @@ export function ListItem() {
                                   aria-label="Daily rental price"
                                 />
                               </div>
+                              {price !== crvPricing.recommendedDaily && (
+                                <small className="rec-hint">Recommended: {formatINR(crvPricing.recommendedDaily)}</small>
+                              )}
+                            </td>
+                            <td>
+                              <div className="table-price-input">
+                                <span>₹</span>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={crvPricing.crv}
+                                  step={50}
+                                  value={deposit}
+                                  onChange={(event) =>
+                                    setDeposit(Math.min(crvPricing.crv, Math.max(0, Number(event.target.value) || 0)))
+                                  }
+                                  aria-label="Daily security deposit"
+                                />
+                              </div>
+                              {deposit !== crvPricing.recommendedDeposit && (
+                                <small className="rec-hint">Recommended: {formatINR(crvPricing.recommendedDeposit)}</small>
+                              )}
                             </td>
                           </tr>
                           <tr>
                             <td>
-                              <strong>Weekly rent</strong>
+                              <strong>Weekly</strong>
                               <small>7 days</small>
                             </td>
-                            <td className="rec-val">{formatINR(crvPricing.weeklyRate)}</td>
                             <td>
                               <div className="table-price-input">
                                 <span>₹</span>
@@ -855,14 +903,35 @@ export function ListItem() {
                                   aria-label="Weekly rental price"
                                 />
                               </div>
+                              {weeklyPrice !== crvPricing.weeklyRate && (
+                                <small className="rec-hint">Recommended: {formatINR(crvPricing.weeklyRate)}</small>
+                              )}
+                            </td>
+                            <td>
+                              <div className="table-price-input">
+                                <span>₹</span>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={crvPricing.crv}
+                                  step={50}
+                                  value={weeklyDeposit}
+                                  onChange={(event) =>
+                                    setWeeklyDeposit(Math.min(crvPricing.crv, Math.max(0, Number(event.target.value) || 0)))
+                                  }
+                                  aria-label="Weekly security deposit"
+                                />
+                              </div>
+                              {weeklyDeposit !== recommendedWeeklyDeposit && (
+                                <small className="rec-hint">Recommended: {formatINR(recommendedWeeklyDeposit)}</small>
+                              )}
                             </td>
                           </tr>
                           <tr>
                             <td>
-                              <strong>Monthly rent</strong>
+                              <strong>Monthly</strong>
                               <small>30 days</small>
                             </td>
-                            <td className="rec-val">{formatINR(crvPricing.monthlyRate)}</td>
                             <td>
                               <div className="table-price-input">
                                 <span>₹</span>
@@ -876,14 +945,10 @@ export function ListItem() {
                                   aria-label="Monthly rental price"
                                 />
                               </div>
+                              {monthlyPrice !== crvPricing.monthlyRate && (
+                                <small className="rec-hint">Recommended: {formatINR(crvPricing.monthlyRate)}</small>
+                              )}
                             </td>
-                          </tr>
-                          <tr className="deposit-row">
-                            <td>
-                              <strong>Security deposit</strong>
-                              <small>100% refundable to borrower</small>
-                            </td>
-                            <td className="rec-val">{formatINR(crvPricing.recommendedDeposit)}</td>
                             <td>
                               <div className="table-price-input">
                                 <span>₹</span>
@@ -892,13 +957,16 @@ export function ListItem() {
                                   min={0}
                                   max={crvPricing.crv}
                                   step={50}
-                                  value={deposit}
+                                  value={monthlyDeposit}
                                   onChange={(event) =>
-                                    setDeposit(Math.min(crvPricing.crv, Math.max(0, Number(event.target.value) || 0)))
+                                    setMonthlyDeposit(Math.min(crvPricing.crv, Math.max(0, Number(event.target.value) || 0)))
                                   }
-                                  aria-label="Security deposit"
+                                  aria-label="Monthly security deposit"
                                 />
                               </div>
+                              {monthlyDeposit !== recommendedMonthlyDeposit && (
+                                <small className="rec-hint">Recommended: {formatINR(recommendedMonthlyDeposit)}</small>
+                              )}
                             </td>
                           </tr>
                         </tbody>
@@ -916,26 +984,56 @@ export function ListItem() {
                         <Sparkles size={22} />
                       </span>
                       <div className="earnings-delight-copy">
-                        <span className="earnings-delight-kicker">Your shelf&apos;s earning potential</span>
-                        <strong>You could earn up to {formatINR(Math.max(estimatedEarnings, Math.round(monthlyPrice * 0.9)))}/month</strong>
-                        <p>Effortless extra income from an item sitting idle — paid directly when neighbours borrow.</p>
+                        <span className="earnings-delight-kicker">This listing&apos;s earning potential</span>
+                        <strong>This listing could earn up to {formatINR(Math.max(estimatedEarnings, Math.round(monthlyPrice * 0.9)))}/month</strong>
                       </div>
                     </div>
                   </>
                 )}
 
-                <label className="availability-toggle">
-                  <div>
-                    <strong>Available from today</strong>
-                    <small>Neighbours can book pickup dates right away.</small>
+                <div className="availability-card">
+                  <label className="availability-toggle availability-toggle-inline">
+                    <div>
+                      <strong>Available from today</strong>
+                      <small>Neighbours can book pickup dates right away.</small>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={availability}
+                      onChange={(event) => {
+                        const checked = event.target.checked
+                        setAvailability(checked)
+                        if (checked) setAvailableFrom(todayIso)
+                      }}
+                    />
+                    <span className="toggle-switch"><i /></span>
+                  </label>
+                  <div className="availability-date-grid">
+                    <label className="field">
+                      <span>Available from</span>
+                      <input
+                        type="date"
+                        min={todayIso}
+                        value={availableFrom}
+                        onChange={(event) => {
+                          const next = event.target.value
+                          setAvailableFrom(next)
+                          setAvailability(next === todayIso)
+                          if (availableTo && next && availableTo < next) setAvailableTo(next)
+                        }}
+                      />
+                    </label>
+                    <label className="field">
+                      <span>Available until (optional)</span>
+                      <input
+                        type="date"
+                        min={availableFrom || todayIso}
+                        value={availableTo}
+                        onChange={(event) => setAvailableTo(event.target.value)}
+                      />
+                    </label>
                   </div>
-                  <input
-                    type="checkbox"
-                    checked={availability}
-                    onChange={(event) => setAvailability(event.target.checked)}
-                  />
-                  <span className="toggle-switch"><i /></span>
-                </label>
+                </div>
 
                 <label className="agreement publish-agreement">
                   <input type="checkbox" checked={terms} onChange={(event) => setTerms(event.target.checked)} />
