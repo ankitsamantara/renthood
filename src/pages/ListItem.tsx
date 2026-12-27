@@ -363,10 +363,13 @@ export function ListItem() {
           <div>
             <span className="eyebrow">Become a lender</span>
             <h1>List it. <em>Earn from it.</em></h1>
-            <p>
-              Your shelf has more value than you think. List in about 3 minutes —
-              we'll handle the payments, deposits and the awkward bits.
-            </p>
+            <p>Turn idle items into easy earnings, completely on your terms.</p>
+            <ul className="list-head-points">
+              <li><Sparkles size={14} /> AI-assisted photos for quick listings</li>
+              <li><ShieldCheck size={14} /> Deposit-protected rentals</li>
+              <li><Check size={14} /> Handoff at your door or gate—your choice</li>
+              <li><CircleCheck size={14} /> Paid automatically when someone borrows</li>
+            </ul>
           </div>
         </div>
 

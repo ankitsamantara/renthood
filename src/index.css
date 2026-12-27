@@ -10056,3 +10056,32 @@ h2.eyebrow.section-title-single {
   font-size: 15px !important;
   font-weight: 650 !important;
 }
+
+.list-head-points {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  gap: 8px 24px;
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.list-head-points li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.list-head-points svg {
+  color: var(--forest);
+  flex: 0 0 auto;
+}
+
+@media (max-width: 680px) {
+  .list-head-points {
+    grid-template-columns: 1fr;
+  }
+}
