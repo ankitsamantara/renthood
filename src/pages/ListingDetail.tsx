@@ -30,7 +30,6 @@ import {
   formatINR,
   googleMapsEmbedUrl,
   googleMapsLink,
-  inquiryWhatsappLink,
   isValidDateRange,
   quoteFor,
   societyBySlug,
@@ -312,14 +311,6 @@ export function ListingDetail() {
                   <span><MessageCircle size={13} /> WhatsApp handover</span>
                 </div>
               </div>
-              <a
-                href={inquiryWhatsappLink(listing, dates.start, dates.end)}
-                target="_blank"
-                rel="noreferrer"
-                className="button button-ghost"
-              >
-                Say hello
-              </a>
             </section>
           </div>
 

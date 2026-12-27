@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
   BadgeCheck,
@@ -104,7 +104,8 @@ interface CheckoutModalProps {
 }
 
 export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalProps) {
-  const { addBooking, accountUser, activeSociety, config } = useApp()
+  const { addBooking, accountUser, loginWithPhone, activeSociety, config } = useApp()
+  const navigate = useNavigate()
   const quote = useMemo(() => quoteFor(listing, start, end), [listing, start, end])
   const [stage, setStage] = useState<'details' | 'payment' | 'processing' | 'success' | 'error'>(
     'details',
@@ -287,6 +288,14 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
     }
 
     addBooking(newBooking)
+    if (!accountUser && newBooking.customer?.phone) {
+      loginWithPhone({
+        name: newBooking.customer.name || 'Resident',
+        phone: newBooking.customer.phone,
+        email: newBooking.customer.email || undefined,
+        flat: newBooking.customer.flat ? `${newBooking.customer.tower || tower}, Flat ${newBooking.customer.flat}` : undefined,
+      })
+    }
     trackEvent('booking_confirmed', {
       listingId: listing.id,
       societyId: activeSociety.slug,
@@ -296,7 +305,8 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
     })
     setBooking(newBooking)
     setPaying(false)
-    setStage('success')
+    onClose()
+    navigate(`/dashboard?tab=bookings&booked=${encodeURIComponent(newBooking.orderId)}`)
   }
 
   function retry() {

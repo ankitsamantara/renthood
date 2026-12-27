@@ -22,6 +22,7 @@ import {
 import { ListingCard } from '../components/ListingCard'
 import { useApp } from '../store'
 import {
+  bookingWhatsappLink,
   categoryBySlug,
   formatDate,
   formatIndianMobile,
@@ -48,6 +49,7 @@ export function Dashboard() {
     loginWithPhone,
     logout,
     listings,
+    getListing,
     bookings: localBookings,
     wishlist,
     activeSociety,
@@ -60,6 +62,7 @@ export function Dashboard() {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const initialTab = params.get('tab') as Tab | null
+  const justBookedOrderId = params.get('booked')
   const [tab, setTab] = useState<Tab>(
     initialTab && tabs.some((item) => item.id === initialTab) ? initialTab : 'listings',
   )
@@ -469,6 +472,30 @@ export function Dashboard() {
 
         {tab === 'bookings' && (
           <div className="dashboard-content">
+            {justBookedOrderId && (
+              <div
+                className="panel"
+                style={{
+                  marginBottom: 18,
+                  background: '#eef7f0',
+                  borderColor: '#b7dec0',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                }}
+              >
+                <CheckCircle2 size={22} style={{ color: '#1b6d3c', flexShrink: 0 }} />
+                <div>
+                  <strong style={{ display: 'block', color: 'var(--forest)' }}>
+                    Payment confirmed — you&apos;re booked!
+                  </strong>
+                  <span style={{ fontSize: 13.5, color: 'var(--ink-soft)' }}>
+                    Next step: tap <strong>Chat with owner</strong> below to coordinate direct pickup on WhatsApp.
+                  </span>
+                </div>
+              </div>
+            )}
+
             <div className="tab-head">
               <div>
                 <h2>My Bookings</h2>
@@ -480,23 +507,52 @@ export function Dashboard() {
             {mergedBookings.length > 0 ? (
               <section className="panel bookings-panel">
                 <div className="activity-list activity-list-large">
-                  {mergedBookings.map((item) => (
-                    <div className="booking-row" key={item.id}>
-                      <img src={item.listingImage} alt={item.listingTitle} />
-                      <div className="booking-main">
-                        <div>
-                          <strong>{item.listingTitle}</strong>
-                          <span className="status-pill status-confirmed">Confirmed</span>
+                  {mergedBookings.map((item) => {
+                    const matchedListing = getListing(item.listingId)
+                    const societyName = matchedListing
+                      ? societyBySlug[matchedListing.societyId]?.name
+                      : activeSociety.name
+                    const flatInfo =
+                      item.customer?.tower && item.customer?.flat
+                        ? `${item.customer.tower}, Flat ${item.customer.flat}`
+                        : undefined
+                    return (
+                      <div className="booking-row" key={item.id}>
+                        <img src={item.listingImage} alt={item.listingTitle} />
+                        <div className="booking-main">
+                          <div>
+                            <strong>{item.listingTitle}</strong>
+                            <span className="status-pill status-confirmed">Confirmed</span>
+                          </div>
+                          <p><CalendarDays size={13} /> {formatDate(item.start)} → {formatDate(item.end)}</p>
+                          <p>Order: {item.orderId.slice(-10).toUpperCase()} · {item.mode === 'cashfree' ? 'Paid via Cashfree' : 'Pay at handover'}</p>
+                          {matchedListing && (
+                            <div style={{ marginTop: 10 }}>
+                              <a
+                                href={bookingWhatsappLink(
+                                  matchedListing,
+                                  item.start,
+                                  item.end,
+                                  flatInfo,
+                                  societyName,
+                                )}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="button button-whatsapp"
+                                style={{ padding: '8px 14px', fontSize: 13 }}
+                              >
+                                <MessageCircle size={15} /> Chat with {matchedListing.owner.name.split(' ')[0]} on WhatsApp
+                              </a>
+                            </div>
+                          )}
                         </div>
-                        <p><CalendarDays size={13} /> {formatDate(item.start)} → {formatDate(item.end)}</p>
-                        <p>Order: {item.orderId.slice(-10).toUpperCase()} · {item.mode === 'cashfree' ? 'Paid via Cashfree' : 'Pay at handover'}</p>
+                        <div className="booking-amount">
+                          <span>Total</span>
+                          <strong>{item.total === 0 ? 'Free' : formatINR(item.total)}</strong>
+                        </div>
                       </div>
-                      <div className="booking-amount">
-                        <span>Total</span>
-                        <strong>{item.total === 0 ? 'Free' : formatINR(item.total)}</strong>
-                      </div>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
               </section>
             ) : (

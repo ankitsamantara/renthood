@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight,
   CalendarDays,
@@ -18,7 +18,8 @@ import { trackEvent } from '../analytics'
 type Status = 'loading' | 'paid' | 'failed' | 'pending' | 'error'
 
 export function CheckoutReturn() {
-  const { addBooking, getListing } = useApp()
+  const { addBooking, accountUser, loginWithPhone, getListing } = useApp()
+  const navigate = useNavigate()
   const [params] = useSearchParams()
   const orderId = params.get('order_id') || params.get('orderId') || ''
   const [status, setStatus] = useState<Status>('loading')
@@ -45,6 +46,17 @@ export function CheckoutReturn() {
           if (data.booking) {
             setBooking(data.booking)
             addBooking(data.booking)
+            if (!accountUser && data.booking.customer?.phone) {
+              loginWithPhone({
+                name: data.booking.customer.name || 'Resident',
+                phone: data.booking.customer.phone,
+                email: data.booking.customer.email || undefined,
+                flat:
+                  data.booking.customer.tower && data.booking.customer.flat
+                    ? `${data.booking.customer.tower}, Flat ${data.booking.customer.flat}`
+                    : undefined,
+              })
+            }
             trackEvent('booking_confirmed', {
               listingId: data.booking.listingId,
               societyId: data.booking.societyId,
@@ -52,8 +64,12 @@ export function CheckoutReturn() {
               total: data.booking.total,
               days: data.booking.days,
             })
+            navigate(`/dashboard?tab=bookings&booked=${encodeURIComponent(data.booking.orderId)}`, {
+              replace: true,
+            })
           } else {
             setBooking(null)
+            navigate('/dashboard?tab=bookings&booked=confirmed', { replace: true })
           }
         } else if (data.status === 'ACTIVE' || data.status === 'CREATED') {
           setStatus('pending')
@@ -69,7 +85,7 @@ export function CheckoutReturn() {
     return () => {
       cancelled = true
     }
-  }, [orderId, addBooking])
+  }, [orderId, addBooking, accountUser, loginWithPhone, navigate])
 
   return (
     <main id="main" className="page-shell return-page">
