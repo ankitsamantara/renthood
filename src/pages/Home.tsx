@@ -6,11 +6,9 @@ import {
   CircleCheck,
   CreditCard,
   HeartHandshake,
-  IndianRupee,
   Lock,
   MapPin,
   MessageCircle,
-  Package,
   Search,
   ShieldCheck,
   Sparkles,
@@ -35,18 +33,11 @@ export function Home() {
           <div className="container hero-compact-grid">
             <div className="hero-compact-left">
               <h1 className="fade-up">
-                Good things, <em>shared</em> in your neighbourhood.
+                Skip the buy, <em>borrow</em> nearby
               </h1>
-              <ul className="hero-lede-list fade-up delay-1">
-                <li>
-                  <Package size={16} />
-                  <span>Borrow everyday items from neighbours at minimal cost</span>
-                </li>
-                <li>
-                  <IndianRupee size={16} />
-                  <span>Lend what's sitting idle and earn</span>
-                </li>
-              </ul>
+              <p className="hero-lede fade-up delay-1">
+                Your neighborhood&apos;s shared shelf—Borrow what you need for a fraction. Lend what&apos;s sitting idle and earn
+              </p>
 
               <div className="hero-search-inline fade-up delay-2">
                 <SearchBar />
