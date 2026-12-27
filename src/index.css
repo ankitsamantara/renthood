@@ -10052,3 +10052,9 @@ h2.eyebrow.section-title-single {
   font-size: 13px;
   font-family: inherit;
 }
+
+/* Make refundable deposit reassurance stand out in checkout summary */
+.summary-refund {
+  font-size: 15px !important;
+  font-weight: 650 !important;
+}
