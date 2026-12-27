@@ -89,10 +89,6 @@ export function Home() {
                 <span className="eyebrow">Small by design</span>
                 <h2>Three categories. Zero clutter.</h2>
               </div>
-              <p>
-                We're not trying to rent you everything. Just the things neighbours
-                actually need — and the things gathering dust in your home.
-              </p>
             </div>
 
             <div className="category-grid">
