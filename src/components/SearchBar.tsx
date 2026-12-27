@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowRight, Search, Sparkles } from 'lucide-react'
+import { Search, Sparkles } from 'lucide-react'
 import { categories } from '../lib'
-import { CategoryIcon } from './CategoryIcon'
 
 export function SearchBar() {
   const navigate = useNavigate()
@@ -42,21 +41,6 @@ export function SearchBar() {
           <span>Search</span>
         </button>
       </form>
-
-      <div className="search-suggestions">
-        <span>Popular right now</span>
-        {categories.map((item) => (
-          <button
-            type="button"
-            key={item.slug}
-            onClick={() => navigate(`/browse?category=${item.slug}`)}
-          >
-            <CategoryIcon icon={item.icon} size={14} />
-            {item.shortName}
-            <ArrowRight size={12} />
-          </button>
-        ))}
-      </div>
     </div>
   )
 }
