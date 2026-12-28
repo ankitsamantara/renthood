@@ -32,6 +32,7 @@ import {
   optimizeImage,
   societyBroadcastMessage,
   societyGroupBroadcastUrl,
+  summarizeSubtitle,
   toISODate,
 } from '../lib'
 import type { CategorySlug, Listing, ListingDraft, ListingType } from '../types'
@@ -155,7 +156,9 @@ export function ListItem() {
       societyId: listingSociety.slug,
       listingType,
       title: title || (selectedCategory ? `Your ${selectedCategory.shortName.toLowerCase()} listing` : 'Your item'),
-      subtitle: listingType === 'donate' ? 'Free donation preview' : 'Your listing preview',
+      subtitle:
+        summarizeSubtitle(description, includes) ||
+        (listingType === 'donate' ? 'Free donation preview' : 'Short summary from your description'),
       category: category ?? 'kids-toys',
       pricePerDay: listingType === 'donate' ? 0 : price,
       deposit: listingType === 'donate' ? 0 : deposit,
@@ -289,6 +292,7 @@ export function ListItem() {
         societyId: listingSociety.slug,
         listingType,
         title: title.trim(),
+        subtitle: summarizeSubtitle(description, includes) || undefined,
         category,
         pricePerDay: listingType === 'donate' ? 0 : price,
         deposit: listingType === 'donate' ? 0 : deposit,

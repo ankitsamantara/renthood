@@ -121,6 +121,7 @@ export interface ListingDraft {
   societyId?: string
   listingType?: ListingType
   title: string
+  subtitle?: string
   category: CategorySlug
   pricePerDay: number
   deposit: number

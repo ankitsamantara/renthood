@@ -211,6 +211,19 @@ function appOrigin(req) {
   ).replace(/\/$/, '')
 }
 
+function summarizeSubtitle(description, includes, maxLen = 52) {
+  const desc = cleanString(description, 500)
+  const inc = cleanString(includes, 120)
+  const source = desc || (!/^see description$|^you decide$/i.test(inc) ? inc : '')
+  if (!source) return ''
+  const firstChunk = source.split(/(?<=[.!?])\s+|\s+[•|—–]\s+/)[0].trim()
+  const candidate = firstChunk.replace(/[.!?,;:\s]+$/, '')
+  if (candidate.length <= maxLen) return candidate
+  const clipped = candidate.slice(0, maxLen)
+  const lastSpace = clipped.lastIndexOf(' ')
+  return `${(lastSpace > 18 ? clipped.slice(0, lastSpace) : clipped).replace(/[,;:\s-]+$/, '')}…`
+}
+
 function makeBooking(order) {
   return {
     id: bookingId(),
@@ -911,7 +924,10 @@ app.post('/api/listings', async (req, res, next) => {
       listingType,
       approvalStatus: 'pending',
       title,
-      subtitle: cleanString(body.subtitle, 80) || (isDonation ? `Free donation in ${society.name}` : `Listed in ${society.name}`),
+      subtitle:
+        cleanString(body.subtitle, 80) ||
+        summarizeSubtitle(description, body.includes) ||
+        (isDonation ? `Free donation in ${society.name}` : `Listed in ${society.name}`),
       category,
       pricePerDay,
       deposit,
@@ -1333,6 +1349,7 @@ app.patch('/api/listings/:id', async (req, res, next) => {
         return
       }
       listing.description = nextDesc
+      listing.subtitle = summarizeSubtitle(nextDesc, body.includes ?? listing.includes) || listing.subtitle
     }
     if (body.includes !== undefined) {
       listing.includes = cleanString(body.includes, 120) || 'See description'

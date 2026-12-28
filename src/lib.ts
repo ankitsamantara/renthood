@@ -70,6 +70,32 @@ export function cn(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(' ')
 }
 
+/**
+ * Generates a crisp 1-line subtitle (<= 52 chars) from a listing's description
+ * or "what's included" field so every product card has a meaningful summary.
+ */
+export function summarizeSubtitle(description?: string, includes?: string, maxLen = 52): string {
+  const clean = (value?: string) =>
+    String(value || '')
+      .replace(/\s+/g, ' ')
+      .trim()
+
+  const desc = clean(description)
+  const inc = clean(includes)
+  const genericInc = /^see description$|^you decide$/i.test(inc)
+  const source = desc || (!genericInc ? inc : '')
+  if (!source) return ''
+
+  // Prefer the first sentence or clause
+  const firstChunk = source.split(/(?<=[.!?])\s+|\s+[•|—–]\s+/)[0].trim()
+  const candidate = firstChunk.replace(/[.!?,;:\s]+$/, '')
+  if (candidate.length <= maxLen) return candidate
+
+  const clipped = candidate.slice(0, maxLen)
+  const lastSpace = clipped.lastIndexOf(' ')
+  return `${(lastSpace > 18 ? clipped.slice(0, lastSpace) : clipped).replace(/[,;:\s-]+$/, '')}…`
+}
+
 export function formatINR(value: number) {
   return `₹${Math.round(value).toLocaleString('en-IN')}`
 }
