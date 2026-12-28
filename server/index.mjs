@@ -6,6 +6,7 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import {
+  activeStateId,
   hasSupabase,
   persistListingImage,
   persistenceInfo,
@@ -1660,6 +1661,6 @@ if (fs.existsSync(distDir)) {
 app.listen(PORT, () => {
   console.log(`\n  RentHood API → http://localhost:${PORT}`)
   console.log(`  Cashfree: ${hasCashfreeKeys ? `${CASHFREE_ENV} keys loaded` : 'demo mode (no keys)'}`)
-  console.log(`  Storage: ${hasSupabase ? 'Supabase Postgres + Storage' : 'local JSON + embedded images'}`)
+  console.log(`  Storage: ${hasSupabase ? `Supabase Postgres (state: ${activeStateId}) + Storage` : 'local JSON (server/db.json) + embedded images'}`)
   if (!fs.existsSync(distDir)) console.log('  Frontend: run `npm run dev` for Vite HMR\n')
 })
