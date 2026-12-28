@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Clock3,
   Heart,
+  IndianRupee,
   Info,
   ListChecks,
   LocateFixed,
@@ -46,11 +47,28 @@ import {
 } from '../lib'
 import type { Booking, Listing } from '../types'
 
-type Tab = 'listings' | 'bookings' | 'saved'
+type Tab = 'listings' | 'bookings' | 'earnings' | 'saved'
+
+interface AccountEarnings {
+  totalGross: number
+  totalNet: number
+  platformFee: number
+  rentalCount: number
+  byListing: Record<string, { gross: number; net: number; count: number }>
+}
+
+const emptyEarnings: AccountEarnings = {
+  totalGross: 0,
+  totalNet: 0,
+  platformFee: 0,
+  rentalCount: 0,
+  byListing: {},
+}
 
 const tabs: Array<{ id: Tab; label: string; icon: typeof ListChecks }> = [
   { id: 'listings', label: 'My Listings', icon: ListChecks },
   { id: 'bookings', label: 'My Bookings', icon: CalendarDays },
+  { id: 'earnings', label: 'Earnings', icon: IndianRupee },
   { id: 'saved', label: 'Saved', icon: Heart },
 ]
 
@@ -89,6 +107,8 @@ export function Dashboard() {
   const [accountListings, setAccountListings] = useState<Listing[]>([])
   const [accountBookings, setAccountBookings] = useState<Booking[]>([])
   const [listingBookings, setListingBookings] = useState<Booking[]>([])
+  const [lenderBookings, setLenderBookings] = useState<Booking[]>([])
+  const [earnings, setEarnings] = useState<AccountEarnings>(emptyEarnings)
   const [loading, setLoading] = useState(false)
 
   // Lender edit / cancel / renew listing state (2-step modal mirroring ListItem)
@@ -127,10 +147,14 @@ export function Dashboard() {
         listings?: Listing[]
         bookings?: Booking[]
         listingBookings?: Booking[]
+        lenderBookings?: Booking[]
+        earnings?: AccountEarnings
       }
       setAccountListings(Array.isArray(data.listings) ? data.listings : [])
       setAccountBookings(Array.isArray(data.bookings) ? data.bookings : [])
       setListingBookings(Array.isArray(data.listingBookings) ? data.listingBookings : [])
+      setLenderBookings(Array.isArray(data.lenderBookings) ? data.lenderBookings : [])
+      setEarnings(data.earnings || emptyEarnings)
     } catch {
       // Offline fallback: keep local state.
     } finally {
@@ -477,7 +501,28 @@ export function Dashboard() {
           </div>
         </div>
 
-        <div className="stat-grid">
+        <div className="stat-grid stat-grid-5">
+          <article
+            className="stat-card stat-card-earnings"
+            role="button"
+            tabIndex={0}
+            onClick={() => chooseTab('earnings')}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                chooseTab('earnings')
+              }
+            }}
+          >
+            <span className="stat-icon stat-icon-mint"><IndianRupee size={18} /></span>
+            <span className="stat-label">Total earnings</span>
+            <strong>{formatINR(earnings.totalNet)}</strong>
+            <span className="stat-trend">
+              {earnings.rentalCount > 0
+                ? `Net after 10% fee · ${earnings.rentalCount} ${earnings.rentalCount === 1 ? 'rental' : 'rentals'}`
+                : 'Net take-home from listings'}
+            </span>
+          </article>
           <article className="stat-card">
             <span className="stat-icon stat-icon-yellow"><Clock3 size={18} /></span>
             <span className="stat-label">Pending verification</span>
@@ -512,7 +557,9 @@ export function Dashboard() {
                 ? accountListings.length
                 : item.id === 'bookings'
                   ? mergedBookings.length
-                  : wishlist.length
+                  : item.id === 'earnings'
+                    ? earnings.rentalCount
+                    : wishlist.length
             return (
               <button
                 type="button"
@@ -674,6 +721,11 @@ export function Dashboard() {
                             {activeForListing.length > 0 && (
                               <span className="status-pill status-tomorrow">
                                 {activeForListing.length} active {activeForListing.length === 1 ? 'booking' : 'bookings'}
+                              </span>
+                            )}
+                            {(earnings.byListing[item.id]?.net ?? 0) > 0 && (
+                              <span className="status-pill status-confirmed">
+                                Earned {formatINR(earnings.byListing[item.id].net)}
                               </span>
                             )}
                           </div>
@@ -976,6 +1028,81 @@ export function Dashboard() {
                 <h3>No bookings yet.</h3>
                 <p>Browse rentals available within 1 km of {activeSociety.name}.</p>
                 <Link to="/browse" className="button button-primary">Browse items <ArrowRight size={16} /></Link>
+              </div>
+            )}
+          </div>
+        )}
+
+        {tab === 'earnings' && (
+          <div className="dashboard-content">
+            <div className="tab-head">
+              <div>
+                <h2>My Earnings</h2>
+                <p>Rental income earned from your listed items (net after 10% platform fee).</p>
+              </div>
+              <Link to="/list" className="button button-primary"><Plus size={16} /> List another item</Link>
+            </div>
+
+            <div className="earnings-overview-grid">
+              <div className="earnings-overview-card earnings-overview-primary">
+                <span>Net earnings (your take-home)</span>
+                <strong>{formatINR(earnings.totalNet)}</strong>
+                <small>Across {earnings.rentalCount} {earnings.rentalCount === 1 ? 'paid rental' : 'paid rentals'}</small>
+              </div>
+              <div className="earnings-overview-card">
+                <span>Gross rental value</span>
+                <strong>{formatINR(earnings.totalGross)}</strong>
+                <small>Total rent paid by borrowers</small>
+              </div>
+              <div className="earnings-overview-card">
+                <span>Platform fee (10%)</span>
+                <strong>{formatINR(earnings.platformFee)}</strong>
+                <small>Covers support &amp; payment handling</small>
+              </div>
+            </div>
+
+            {lenderBookings.length > 0 ? (
+              <section className="panel bookings-panel">
+                <div className="panel-head">
+                  <div>
+                    <span className="eyebrow">Payout Breakdown</span>
+                    <h3>Completed &amp; confirmed rentals ({lenderBookings.length})</h3>
+                  </div>
+                </div>
+                <div className="activity-list activity-list-large">
+                  {lenderBookings.map((booking) => {
+                    const gross = Math.max(0, Number(booking.subtotal) || 0)
+                    const net = gross - Math.round(gross * 0.1)
+                    return (
+                      <div className="booking-row" key={booking.id}>
+                        <img src={booking.listingImage} alt={booking.listingTitle} />
+                        <div className="booking-main">
+                          <div>
+                            <strong>{booking.listingTitle}</strong>
+                            <span className="status-pill status-confirmed">Paid rental</span>
+                          </div>
+                          <p>
+                            <CalendarDays size={13} /> {formatDate(booking.start)} → {formatDate(booking.end)} ({booking.days} {booking.days === 1 ? 'day' : 'days'})
+                          </p>
+                          <p>
+                            Borrower: {booking.customer?.name || 'Neighbour'} · Rent {formatINR(gross)} − 10% fee ({formatINR(gross - net)})
+                          </p>
+                        </div>
+                        <div className="booking-amount">
+                          <span>Your payout</span>
+                          <strong>{formatINR(net)}</strong>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </section>
+            ) : (
+              <div className="dashboard-empty">
+                <span><IndianRupee size={28} /></span>
+                <h3>No earnings yet.</h3>
+                <p>As soon as a neighbour rents one of your listed items, your net payout will appear here.</p>
+                <Link to="/list" className="button button-primary">List an item <ArrowRight size={16} /></Link>
               </div>
             )}
           </div>
