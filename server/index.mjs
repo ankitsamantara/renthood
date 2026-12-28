@@ -205,9 +205,11 @@ function appOrigin(req) {
   if (isLocalRequest) {
     return (reqOrigin || `${req.protocol}://${reqHost}`).replace(/\/$/, '')
   }
+  const vercelOrigin = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : ''
   return (
     process.env.PUBLIC_APP_URL ||
     reqOrigin ||
+    vercelOrigin ||
     `${req.protocol}://${reqHost}`
   ).replace(/\/$/, '')
 }
@@ -1683,9 +1685,13 @@ if (fs.existsSync(distDir)) {
   })
 }
 
-app.listen(PORT, () => {
-  console.log(`\n  RentHood API → http://localhost:${PORT}`)
-  console.log(`  Cashfree: ${hasCashfreeKeys ? `${CASHFREE_ENV} keys loaded` : 'demo mode (no keys)'}`)
-  console.log(`  Storage: ${hasSupabase ? `Supabase Postgres (state: ${activeStateId}) + Storage` : 'local JSON (server/db.json) + embedded images'}`)
-  if (!fs.existsSync(distDir)) console.log('  Frontend: run `npm run dev` for Vite HMR\n')
-})
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`\n  RentHood API → http://localhost:${PORT}`)
+    console.log(`  Cashfree: ${hasCashfreeKeys ? `${CASHFREE_ENV} keys loaded` : 'demo mode (no keys)'}`)
+    console.log(`  Storage: ${hasSupabase ? `Supabase Postgres (state: ${activeStateId}) + Storage` : 'local JSON (server/db.json) + embedded images'}`)
+    if (!fs.existsSync(distDir)) console.log('  Frontend: run `npm run dev` for Vite HMR\n')
+  })
+}
+
+export default app
