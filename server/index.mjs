@@ -1272,17 +1272,42 @@ app.get('/api/account', async (req, res, next) => {
     )
     const myListingIds = new Set(myListings.map((item) => item.id))
     const todayIso = new Date().toISOString().slice(0, 10)
-    const listingBookings = db.bookings.filter(
+    const allLenderBookings = db.bookings.filter(
       (booking) =>
         myListingIds.has(booking.listingId) &&
-        booking.status !== 'cancelled' &&
-        String(booking.end || '') >= todayIso,
+        booking.status !== 'cancelled',
     )
+    const listingBookings = allLenderBookings.filter(
+      (booking) => String(booking.end || '') >= todayIso,
+    )
+    let totalGross = 0
+    let totalNet = 0
+    const byListing = {}
+    for (const booking of allLenderBookings) {
+      const gross = Math.max(0, Number(booking.subtotal) || 0)
+      const net = gross - Math.round(gross * 0.1)
+      totalGross += gross
+      totalNet += net
+      if (!byListing[booking.listingId]) {
+        byListing[booking.listingId] = { gross: 0, net: 0, count: 0 }
+      }
+      byListing[booking.listingId].gross += gross
+      byListing[booking.listingId].net += net
+      byListing[booking.listingId].count += 1
+    }
     res.json({
       phone,
       listings: myListings,
       bookings: myBookings,
       listingBookings,
+      lenderBookings: allLenderBookings,
+      earnings: {
+        totalGross,
+        totalNet,
+        platformFee: Math.max(0, totalGross - totalNet),
+        rentalCount: allLenderBookings.length,
+        byListing,
+      },
     })
   } catch (error) {
     next(error)
