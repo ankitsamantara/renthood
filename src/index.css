@@ -11028,6 +11028,428 @@ h2.eyebrow.section-title-single {
 }
 
 /* ==========================================================================
+   Native Mobile App-Feel Polish (feat/ui-mobile-friendly)
+   Decluttered sticky header (Logo + Location pill only), horizontal swipe
+   category strip, minimal listing cards, bottom-sheet modals, safe-area nav
+   ========================================================================== */
+
+@keyframes rhSlideUp {
+  from {
+    transform: translateY(100%);
+    opacity: 0.7;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@media (max-width: 760px) {
+  body {
+    -webkit-tap-highlight-color: transparent;
+    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* 1. Decluttered sticky app header: Logo + Location Pill ONLY */
+  .announcement {
+    display: none;
+  }
+
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgba(247, 242, 231, 0.94);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(29, 42, 32, 0.08);
+  }
+
+  .header-inner {
+    height: 56px;
+    gap: 8px;
+  }
+
+  .logo-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+  }
+
+  .brand-word {
+    font-size: 20px;
+  }
+
+  .header-actions .saved-button,
+  .header-actions .account-header-btn,
+  .header-actions .header-list-button,
+  .header-actions .mobile-menu-button {
+    display: none !important;
+  }
+
+  .location-button {
+    height: 34px;
+    max-width: 195px;
+    padding: 0 11px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid rgba(29, 42, 32, 0.12);
+    box-shadow: 0 1px 4px rgba(29, 42, 32, 0.06);
+  }
+
+  .location-popover {
+    right: 0;
+    width: 240px;
+  }
+
+  /* 2. Tight, app-first Hero: Headline + Search immediately above the fold */
+  .hero.hero-compact {
+    padding-top: 14px;
+    padding-bottom: 12px;
+  }
+
+  .hero-compact-grid {
+    gap: 0;
+  }
+
+  .hero-compact-visual {
+    display: none;
+  }
+
+  .hero.hero-compact h1 {
+    font-size: 28px;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+  }
+
+  .hero-lede-kicker {
+    margin-top: 6px !important;
+    margin-bottom: 4px !important;
+    font-size: 13px !important;
+  }
+
+  .hero-lede-list {
+    gap: 4px;
+    margin-top: 4px;
+  }
+
+  .hero-lede-list li {
+    font-size: 12.5px;
+    gap: 6px;
+  }
+
+  .hero-lede-list svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .hero-search-inline {
+    margin-top: 12px;
+  }
+
+  .search-wrap {
+    margin-top: 0;
+  }
+
+  .search-card.search-card-single {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 6px 5px 12px;
+    border-radius: 999px;
+    box-shadow: 0 6px 20px rgba(29, 42, 32, 0.08);
+  }
+
+  .search-card.search-card-single .search-field {
+    flex: 1;
+    min-width: 0;
+    padding: 4px 0;
+  }
+
+  .search-card.search-card-single .search-field label {
+    display: none;
+  }
+
+  .search-card.search-card-single .search-control svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .search-rotating-placeholder {
+    font-size: 13.5px;
+  }
+
+  .search-card.search-card-single .search-submit {
+    width: auto;
+    height: 38px;
+    margin-top: 0;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  .search-card.search-card-single .search-submit span {
+    display: none;
+  }
+
+  /* 3. Horizontal swipe carousel for Categories (compact app tiles) */
+  .hero.hero-compact + .categories-section {
+    padding-top: 16px;
+    padding-bottom: 12px;
+  }
+
+  .categories-section .section-head {
+    margin-bottom: 10px;
+  }
+
+  .category-grid {
+    display: flex !important;
+    flex-wrap: nowrap;
+    gap: 10px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    padding: 2px 2px 6px;
+    scrollbar-width: none;
+  }
+
+  .category-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .category-card,
+  .category-card:first-child {
+    flex: 0 0 132px;
+    width: 132px;
+    min-height: 144px !important;
+    height: 144px;
+    border-radius: 16px;
+    scroll-snap-align: start;
+  }
+
+  .category-top {
+    padding: 8px 8px 0;
+  }
+
+  .category-number {
+    display: none;
+  }
+
+  .category-count {
+    padding: 3px 7px;
+    font-size: 9px;
+    gap: 3px;
+  }
+
+  .category-count svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  .category-content {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+  }
+
+  .category-content h3 {
+    font-size: 16px;
+    line-height: 1.15;
+  }
+
+  .category-content > p {
+    display: none;
+  }
+
+  .category-foot {
+    margin-top: 6px;
+    padding-top: 6px;
+    font-size: 10px;
+  }
+
+  .category-arrow {
+    width: 22px;
+    height: 22px;
+  }
+
+  .category-arrow svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  /* 4. Cleaner, less-cluttered 2-column app Listing Cards */
+  .listings-section {
+    padding-top: 14px;
+    padding-bottom: 24px;
+  }
+
+  .listings-section .section-head {
+    margin-bottom: 12px;
+  }
+
+  .listing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .listing-card {
+    border-radius: 14px;
+  }
+
+  .listing-card-media {
+    aspect-ratio: 4 / 3;
+  }
+
+  .listing-badge {
+    font-size: 9px;
+    padding: 3px 7px;
+  }
+
+  .heart-button {
+    width: 30px;
+    height: 30px;
+    top: 8px;
+    right: 8px;
+  }
+
+  .heart-button svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .listing-distance {
+    font-size: 9.5px;
+    padding: 3px 7px;
+    bottom: 7px;
+    left: 7px;
+  }
+
+  .listing-card-body {
+    padding: 10px;
+  }
+
+  .listing-card-eyebrow {
+    font-size: 9.5px;
+    margin-bottom: 3px;
+  }
+
+  .listing-card-eyebrow em {
+    display: none;
+  }
+
+  .listing-card h3 {
+    font-size: 14px;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .listing-subtitle {
+    display: none;
+  }
+
+  .listing-card-location-row {
+    margin-top: 5px;
+    font-size: 10.5px;
+  }
+
+  .listing-card-location-row .listing-map-link {
+    display: none;
+  }
+
+  .listing-card-footer {
+    margin-top: 8px;
+    padding-top: 7px;
+  }
+
+  .listing-card-footer .owner-mini {
+    display: none;
+  }
+
+  .listing-card .price strong {
+    font-size: 15px;
+  }
+
+  .listing-card .price span {
+    font-size: 10px;
+  }
+
+  .available-dot {
+    font-size: 10px;
+    margin-top: 4px;
+  }
+
+  /* 5. Compact bottom tab bar with iOS safe-area & smaller circular WhatsApp button */
+  .mobile-nav {
+    height: auto;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: rgba(255, 253, 247, 0.96);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid rgba(29, 42, 32, 0.08);
+  }
+
+  .mobile-nav a {
+    font-size: 10px;
+    gap: 2px;
+  }
+
+  .mobile-nav svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .mobile-nav-plus {
+    width: 38px;
+    height: 38px;
+    margin-top: -14px;
+  }
+
+  .whatsapp-fab {
+    right: 12px;
+    bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+    box-shadow: 0 6px 18px rgba(20, 80, 45, 0.28);
+  }
+
+  .whatsapp-fab-label {
+    display: none;
+  }
+
+  .whatsapp-fab svg {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+  }
+
+  /* 6. Native Bottom-Sheet animation for mobile modals */
+  .checkout-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .checkout-modal,
+  .edit-listing-modal {
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+    border-radius: 22px 22px 0 0;
+    animation: rhSlideUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* ==========================================================================
    Mobile Compatibility Pass (360px - 1120px)
    Ensures all refreshed UI flows stay crisp, tap-friendly, and overflow-free
    ========================================================================== */
