@@ -10802,6 +10802,89 @@ h2.eyebrow.section-title-single {
   }
 }
 
+.upi-pay-box {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 16px;
+  align-items: center;
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--cream);
+}
+
+.upi-qr-frame {
+  padding: 8px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+}
+
+.upi-qr-frame img {
+  display: block;
+  width: 168px;
+  height: 168px;
+  border-radius: 6px;
+}
+
+.upi-pay-details {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.upi-payee-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.upi-id-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+
+.upi-id-row code {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--forest);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.upi-open-btn {
+  justify-content: center;
+}
+
+.upi-note {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+@media (max-width: 560px) {
+  .upi-pay-box {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .upi-pay-details {
+    width: 100%;
+  }
+}
+
 /* ==========================================================================
    Mobile Compatibility Pass (360px - 1120px)
    Ensures all refreshed UI flows stay crisp, tap-friendly, and overflow-free

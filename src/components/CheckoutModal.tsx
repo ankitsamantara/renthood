@@ -124,6 +124,7 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
   const [order, setOrder] = useState<OrderResponse | null>(null)
   const [booking, setBooking] = useState<Booking | null>(null)
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'card'>('upi')
+  const [upiCopied, setUpiCopied] = useState(false)
 
   const phoneValid = isValidIndianMobile(phone)
   const emailValid = email.trim() === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
@@ -468,87 +469,165 @@ export function CheckoutModal({ listing, start, end, onClose }: CheckoutModalPro
                         ? 'Offline mode — booking saved on this device.'
                         : config.paymentMode === 'cashfree'
                           ? 'Cashfree checkout will open in the next step.'
-                          : `${activeSociety.name} — pay via UPI or cash when you pick up the item.`}
+                          : config.upiId
+                            ? 'Scan the UPI QR code or pay via UPI app in the next step.'
+                            : `${activeSociety.name} — pay via UPI or cash when you pick up the item.`}
                     </p>
                   </form>
                 </>
               )}
 
-              {stage === 'payment' && (
-                <div className="payment-panel">
-                  <button type="button" className="back-link payment-back" onClick={() => setStage('details')}>
-                    <ArrowLeft size={15} /> Back to details
-                  </button>
-                  <div className="payment-head">
-                    <span className="cashfree-wordmark">{activeSociety.name}<span> rental</span></span>
-                    <span className="sandbox-pill">Pay at pickup</span>
-                  </div>
-                  <h2 id="checkout-title">Confirm your society booking</h2>
-                  <p className="checkout-lede">
-                    Total due at handover: <strong>{formatINR(order?.amount ?? quote.total)}</strong> for{' '}
-                    {listing.title}. Pay via UPI or cash when you meet in {listing.location}.
-                  </p>
+              {stage === 'payment' && (() => {
+                const payableAmount = order?.amount ?? quote.total
+                const orderRef = shortOrderId(order?.orderId ?? '')
+                const upiUri = config.upiId
+                  ? `upi://pay?pa=${encodeURIComponent(config.upiId)}&pn=${encodeURIComponent(config.upiPayeeName || 'RentHood')}&am=${encodeURIComponent(String(payableAmount))}&cu=INR&tn=${encodeURIComponent(`RentHood ${orderRef}`)}`
+                  : ''
+                const qrUrl = upiUri
+                  ? `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(upiUri)}`
+                  : ''
 
-                  {config.upiId && (
-                    <div className="upi-apps">
-                      <p className="payment-small-label">Or pay now via UPI ({config.upiId})</p>
-                      <a
-                        className="button button-outline"
-                        href={`upi://pay?pa=${encodeURIComponent(config.upiId)}&pn=${encodeURIComponent(config.upiPayeeName)}&am=${encodeURIComponent(String(order?.amount ?? quote.total))}&cu=INR&tn=${encodeURIComponent(`RentHood ${shortOrderId(order?.orderId ?? '')}`)}`}
-                        onClick={() =>
-                          trackEvent('upi_app_clicked', {
-                            listingId: listing.id,
-                            societyId: activeSociety.slug,
-                            amount: order?.amount ?? quote.total,
-                          })
-                        }
-                      >
-                        <Smartphone size={16} /> Open UPI App ({formatINR(order?.amount ?? quote.total)})
-                      </a>
+                return (
+                  <div className="payment-panel">
+                    <button type="button" className="back-link payment-back" onClick={() => setStage('details')}>
+                      <ArrowLeft size={15} /> Back to details
+                    </button>
+                    <div className="payment-head">
+                      <span className="cashfree-wordmark">{activeSociety.name}<span> rental</span></span>
+                      <span className="sandbox-pill">{config.upiId ? 'Direct UPI' : 'Pay at pickup'}</span>
                     </div>
-                  )}
 
-                  <div className="payment-methods">
-                    <button
-                      type="button"
-                      className={paymentMethod === 'upi' ? 'active' : ''}
-                      onClick={() => setPaymentMethod('upi')}
-                    >
-                      <Smartphone size={18} /> UPI at pickup
-                    </button>
-                    <button
-                      type="button"
-                      className={paymentMethod === 'card' ? 'active' : ''}
-                      onClick={() => setPaymentMethod('card')}
-                    >
-                      <CreditCard size={18} /> Cash at pickup
-                    </button>
-                  </div>
+                    {config.upiId ? (
+                      <>
+                        <h2 id="checkout-title">Pay {formatINR(payableAmount)} via UPI</h2>
+                        <p className="checkout-lede">
+                          Scan the QR code with GPay, PhonePe, Paytm, or BHIM — or tap the UPI button below to pay directly.
+                        </p>
 
-                  {error && <p className="form-error" role="alert">{error}</p>}
+                        <div className="upi-pay-box">
+                          <div className="upi-qr-frame">
+                            <img
+                              src={qrUrl}
+                              alt={`UPI QR code to pay ${formatINR(payableAmount)} to ${config.upiId}`}
+                              width={184}
+                              height={184}
+                            />
+                          </div>
+                          <div className="upi-pay-details">
+                            <span className="upi-payee-label">Pay to {config.upiPayeeName || 'RentHood'}</span>
+                            <div className="upi-id-row">
+                              <code>{config.upiId}</code>
+                              <button
+                                type="button"
+                                className="text-link"
+                                style={{ fontSize: 12 }}
+                                onClick={async () => {
+                                  try {
+                                    await navigator.clipboard.writeText(config.upiId || '')
+                                    setUpiCopied(true)
+                                    window.setTimeout(() => setUpiCopied(false), 2000)
+                                  } catch {
+                                    // Clipboard unavailable
+                                  }
+                                }}
+                              >
+                                {upiCopied ? 'Copied!' : 'Copy ID'}
+                              </button>
+                            </div>
+                            <a
+                              className="button button-outline upi-open-btn"
+                              href={upiUri}
+                              onClick={() =>
+                                trackEvent('upi_app_clicked', {
+                                  listingId: listing.id,
+                                  societyId: activeSociety.slug,
+                                  amount: payableAmount,
+                                })
+                              }
+                            >
+                              <Smartphone size={16} /> Pay {formatINR(payableAmount)} in UPI App
+                            </a>
+                            <small className="upi-note">
+                              Includes {formatINR(quote.deposit)} refundable deposit · Order {orderRef}
+                            </small>
+                          </div>
+                        </div>
 
-                  <div className="payment-order-meta">
-                    <span>Order <strong>{shortOrderId(order?.orderId ?? '')}</strong></span>
-                    <span>{tower} · Flat {flat} · {formatDateRange(start, end)}</span>
-                  </div>
+                        {error && <p className="form-error" role="alert">{error}</p>}
 
-                  <button
-                    type="button"
-                    className="button button-primary checkout-pay-button"
-                    onClick={payDemo}
-                    disabled={paying}
-                  >
-                    {paying ? (
-                      <><LoaderCircle size={18} className="spin" /> Confirming booking…</>
+                        <div className="payment-order-meta">
+                          <span>Order <strong>{orderRef}</strong></span>
+                          <span>{tower} · Flat {flat} · {formatDateRange(start, end)}</span>
+                        </div>
+
+                        <button
+                          type="button"
+                          className="button button-primary checkout-pay-button"
+                          onClick={payDemo}
+                          disabled={paying}
+                        >
+                          {paying ? (
+                            <><LoaderCircle size={18} className="spin" /> Confirming booking…</>
+                          ) : (
+                            <><Check size={17} /> I&apos;ve paid {formatINR(payableAmount)} — Confirm booking</>
+                          )}
+                        </button>
+                        <p className="checkout-demo-note">
+                          <ShieldCheck size={13} /> Once confirmed, you&apos;ll be redirected to My Bookings to chat with the lender for pickup.
+                        </p>
+                      </>
                     ) : (
-                      <><Check size={17} /> Confirm booking ({formatINR(order?.amount ?? quote.total)} at pickup)</>
+                      <>
+                        <h2 id="checkout-title">Confirm your society booking</h2>
+                        <p className="checkout-lede">
+                          Total due at handover: <strong>{formatINR(payableAmount)}</strong> for{' '}
+                          {listing.title}. Pay via UPI or cash when you meet in {listing.location}.
+                        </p>
+
+                        <div className="payment-methods">
+                          <button
+                            type="button"
+                            className={paymentMethod === 'upi' ? 'active' : ''}
+                            onClick={() => setPaymentMethod('upi')}
+                          >
+                            <Smartphone size={18} /> UPI at pickup
+                          </button>
+                          <button
+                            type="button"
+                            className={paymentMethod === 'card' ? 'active' : ''}
+                            onClick={() => setPaymentMethod('card')}
+                          >
+                            <CreditCard size={18} /> Cash at pickup
+                          </button>
+                        </div>
+
+                        {error && <p className="form-error" role="alert">{error}</p>}
+
+                        <div className="payment-order-meta">
+                          <span>Order <strong>{orderRef}</strong></span>
+                          <span>{tower} · Flat {flat} · {formatDateRange(start, end)}</span>
+                        </div>
+
+                        <button
+                          type="button"
+                          className="button button-primary checkout-pay-button"
+                          onClick={payDemo}
+                          disabled={paying}
+                        >
+                          {paying ? (
+                            <><LoaderCircle size={18} className="spin" /> Confirming booking…</>
+                          ) : (
+                            <><Check size={17} /> Confirm booking ({formatINR(payableAmount)} at pickup)</>
+                          )}
+                        </button>
+                        <p className="checkout-demo-note">
+                          <ShieldCheck size={13} /> No online charge now · dates will be reserved for you immediately
+                        </p>
+                      </>
                     )}
-                  </button>
-                  <p className="checkout-demo-note">
-                    <ShieldCheck size={13} /> No online charge now · dates will be reserved for you immediately
-                  </p>
-                </div>
-              )}
+                  </div>
+                )
+              })()}
 
               {stage === 'processing' && (
                 <div className="processing-panel">
