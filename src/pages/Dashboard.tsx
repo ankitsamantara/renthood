@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
+  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   BadgeCheck,
@@ -8,6 +9,7 @@ import {
   CheckCircle2,
   Clock3,
   Heart,
+  Info,
   ListChecks,
   LocateFixed,
   LogOut,
@@ -18,6 +20,7 @@ import {
   Plus,
   RefreshCw,
   ShieldCheck,
+  Sparkles,
   Trash2,
   X,
   XCircle,
@@ -26,8 +29,10 @@ import { ListingCard } from '../components/ListingCard'
 import { useApp } from '../store'
 import {
   bookingWhatsappLink,
+  calculateCrvPricing,
   categoryBySlug,
   CONDITIONS,
+  DEFAULT_CATEGORY_MRP,
   formatDate,
   formatIndianMobile,
   formatINR,
@@ -84,15 +89,22 @@ export function Dashboard() {
   const [listingBookings, setListingBookings] = useState<Booking[]>([])
   const [loading, setLoading] = useState(false)
 
-  // Lender edit / cancel listing state
+  // Lender edit / cancel listing state (2-step modal mirroring ListItem)
   const [editingListing, setEditingListing] = useState<Listing | null>(null)
-  const [editTitle, setEditTitle] = useState('')
+  const [editStep, setEditStep] = useState<1 | 2>(1)
   const [editIncludes, setEditIncludes] = useState('')
   const [editDescription, setEditDescription] = useState('')
   const [editCondition, setEditCondition] = useState('')
+  const [editOwnerName, setEditOwnerName] = useState('')
   const [editLocation, setEditLocation] = useState('')
   const [editPrice, setEditPrice] = useState(0)
+  const [editThreeDayPrice, setEditThreeDayPrice] = useState(0)
+  const [editWeeklyPrice, setEditWeeklyPrice] = useState(0)
+  const [editMonthlyPrice, setEditMonthlyPrice] = useState(0)
   const [editDeposit, setEditDeposit] = useState(0)
+  const [editThreeDayDeposit, setEditThreeDayDeposit] = useState(0)
+  const [editWeeklyDeposit, setEditWeeklyDeposit] = useState(0)
+  const [editMonthlyDeposit, setEditMonthlyDeposit] = useState(0)
   const [editAvailableFrom, setEditAvailableFrom] = useState('')
   const [editAvailableTo, setEditAvailableTo] = useState('')
   const [editSaving, setEditSaving] = useState(false)
@@ -123,14 +135,28 @@ export function Dashboard() {
   }, [])
 
   function openEditModal(item: Listing) {
+    const rec = calculateCrvPricing(
+      item.category,
+      item.condition || 'Very good',
+      DEFAULT_CATEGORY_MRP[item.category] ?? 2000,
+    )
+    const daily = item.pricePerDay || rec.recommendedDaily
+    const dep = item.deposit ?? rec.recommendedDeposit
     setEditingListing(item)
-    setEditTitle(item.title)
+    setEditStep(1)
     setEditIncludes(item.includes || '')
     setEditDescription(item.description || '')
     setEditCondition(item.condition || 'Very good')
+    setEditOwnerName(item.owner?.name || accountUser?.name || '')
     setEditLocation(item.location || '')
-    setEditPrice(item.pricePerDay)
-    setEditDeposit(item.deposit)
+    setEditPrice(daily)
+    setEditThreeDayPrice(item.threeDayPrice ?? Math.round((daily * 2.5) / 10) * 10)
+    setEditWeeklyPrice(item.weeklyPrice ?? Math.round((daily * 3.5) / 10) * 10)
+    setEditMonthlyPrice(item.monthlyPrice ?? Math.round((daily * 9) / 10) * 10)
+    setEditDeposit(dep)
+    setEditThreeDayDeposit(item.threeDayDeposit ?? dep)
+    setEditWeeklyDeposit(item.weeklyDeposit ?? Math.round((dep * 1.15) / 50) * 50)
+    setEditMonthlyDeposit(item.monthlyDeposit ?? Math.round((dep * 1.35) / 50) * 50)
     setEditAvailableFrom(item.availableFrom || todayIso)
     setEditAvailableTo(item.availableTo || '')
     setEditError(null)
@@ -143,18 +169,25 @@ export function Dashboard() {
     setEditSaving(true)
     setEditError(null)
     try {
+      const isDonate = editingListing.listingType === 'donate'
       const response = await fetch(`/api/listings/${encodeURIComponent(editingListing.id)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           phone: accountUser.phone,
-          title: editTitle.trim(),
           includes: editIncludes.trim(),
           description: editDescription.trim(),
           condition: editCondition,
+          ownerName: editOwnerName.trim(),
           location: editLocation,
-          pricePerDay: editingListing.listingType === 'donate' ? 0 : editPrice,
-          deposit: editingListing.listingType === 'donate' ? 0 : editDeposit,
+          pricePerDay: isDonate ? 0 : editPrice,
+          threeDayPrice: isDonate ? 0 : editThreeDayPrice,
+          weeklyPrice: isDonate ? 0 : editWeeklyPrice,
+          monthlyPrice: isDonate ? 0 : editMonthlyPrice,
+          deposit: isDonate ? 0 : editDeposit,
+          threeDayDeposit: isDonate ? 0 : editThreeDayDeposit,
+          weeklyDeposit: isDonate ? 0 : editWeeklyDeposit,
+          monthlyDeposit: isDonate ? 0 : editMonthlyDeposit,
           availableFrom: editAvailableFrom || '',
           availableTo: editAvailableTo || '',
           availableToday: !editAvailableFrom || editAvailableFrom <= todayIso,
@@ -818,34 +851,61 @@ export function Dashboard() {
         )}
       </div>
 
-      {editingListing && (
-        <div
-          className="checkout-overlay"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !editSaving) setEditingListing(null)
-          }}
-        >
-          <div className="edit-listing-modal" role="dialog" aria-modal="true" aria-label="Edit listing">
-            <div className="edit-listing-modal-head">
-              <div>
-                <span className="eyebrow">Edit listing</span>
-                <h3>{editingListing.title}</h3>
-              </div>
-              <button
-                type="button"
-                className="round-action"
-                onClick={() => setEditingListing(null)}
-                aria-label="Close edit modal"
-              >
-                <X size={18} />
-              </button>
-            </div>
+      {editingListing && (() => {
+        const bookedForItem = listingBookings.filter((b) => b.listingId === editingListing.id)
+        const editRec = calculateCrvPricing(
+          editingListing.category,
+          editCondition || editingListing.condition || 'Very good',
+          DEFAULT_CATEGORY_MRP[editingListing.category] ?? 2000,
+        )
+        const recThreeDay = Math.round((editRec.recommendedDaily * 2.5) / 10) * 10
+        const recWeeklyDep = Math.min(editRec.crv, Math.round((editRec.recommendedDeposit * 1.15) / 50) * 50)
+        const recMonthlyDep = Math.min(editRec.crv, Math.round((editRec.recommendedDeposit * 1.35) / 50) * 50)
+        const step1Valid = editDescription.trim().length >= 4 && editOwnerName.trim().length >= 2
 
-            {(() => {
-              const bookedForItem = listingBookings.filter((b) => b.listingId === editingListing.id)
-              if (bookedForItem.length === 0) return null
-              return (
+        return (
+          <div
+            className="checkout-overlay"
+            role="presentation"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget && !editSaving) setEditingListing(null)
+            }}
+          >
+            <div className="edit-listing-modal" role="dialog" aria-modal="true" aria-label="Edit listing">
+              <div className="edit-listing-modal-head">
+                <div>
+                  <span className="eyebrow">Edit listing · Step {editStep} of 2</span>
+                  <h3>{editingListing.title}</h3>
+                </div>
+                <button
+                  type="button"
+                  className="round-action"
+                  onClick={() => setEditingListing(null)}
+                  aria-label="Close edit modal"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="edit-modal-stepper">
+                <button
+                  type="button"
+                  className={editStep === 1 ? 'active' : ''}
+                  onClick={() => setEditStep(1)}
+                >
+                  <span>1</span> Item &amp; lender details
+                </button>
+                <button
+                  type="button"
+                  className={editStep === 2 ? 'active' : ''}
+                  disabled={!step1Valid}
+                  onClick={() => setEditStep(2)}
+                >
+                  <span>2</span> Pricing &amp; availability
+                </button>
+              </div>
+
+              {bookedForItem.length > 0 && (
                 <div className="edit-booked-notice">
                   <strong>Active paid bookings on this item:</strong>
                   <ul>
@@ -856,149 +916,387 @@ export function Dashboard() {
                     ))}
                   </ul>
                   <small>
-                    You can edit details or expand availability, but dates already paid for by a borrower cannot be removed without contacting admin.
+                    Dates already paid for by a borrower cannot be removed without contacting admin.
                   </small>
-                </div>
-              )
-            })()}
-
-            <form onSubmit={saveListingEdits} className="edit-listing-form">
-              <div className="form-grid">
-                <label className="field field-full">
-                  <span>Listing title</span>
-                  <input
-                    value={editTitle}
-                    onChange={(event) => setEditTitle(event.target.value)}
-                    minLength={4}
-                    maxLength={70}
-                    required
-                  />
-                </label>
-                <label className="field field-full">
-                  <span>What&apos;s included</span>
-                  <input
-                    value={editIncludes}
-                    onChange={(event) => setEditIncludes(event.target.value)}
-                    maxLength={120}
-                  />
-                </label>
-                <label className="field field-full">
-                  <span>Description</span>
-                  <textarea
-                    rows={3}
-                    value={editDescription}
-                    onChange={(event) => setEditDescription(event.target.value)}
-                    minLength={4}
-                    maxLength={500}
-                    required
-                  />
-                </label>
-                <label className="field">
-                  <span>Condition</span>
-                  <select value={editCondition} onChange={(event) => setEditCondition(event.target.value)}>
-                    {CONDITIONS.map((c) => <option key={c} value={c}>{c}</option>)}
-                  </select>
-                </label>
-                <label className="field">
-                  <span>Pickup spot</span>
-                  <input
-                    value={editLocation}
-                    onChange={(event) => setEditLocation(event.target.value)}
-                    maxLength={60}
-                  />
-                </label>
-                {editingListing.listingType !== 'donate' && (
-                  <>
-                    <label className="field">
-                      <span>Daily rent (₹)</span>
-                      <input
-                        type="number"
-                        min={30}
-                        max={25000}
-                        step={10}
-                        value={editPrice}
-                        onChange={(event) => setEditPrice(Number(event.target.value) || 0)}
-                        required
-                      />
-                    </label>
-                    <label className="field">
-                      <span>Security deposit (₹)</span>
-                      <input
-                        type="number"
-                        min={0}
-                        max={50000}
-                        step={50}
-                        value={editDeposit}
-                        onChange={(event) => setEditDeposit(Number(event.target.value) || 0)}
-                        required
-                      />
-                    </label>
-                  </>
-                )}
-                <label className="field">
-                  <span>Available from</span>
-                  <input
-                    type="date"
-                    min={todayIso}
-                    value={editAvailableFrom}
-                    onChange={(event) => {
-                      const next = event.target.value
-                      setEditAvailableFrom(next)
-                      if (editAvailableTo && next && editAvailableTo < next) setEditAvailableTo(next)
-                    }}
-                  />
-                </label>
-                <label className="field">
-                  <span>Available until (optional)</span>
-                  <input
-                    type="date"
-                    min={editAvailableFrom || todayIso}
-                    value={editAvailableTo}
-                    onChange={(event) => setEditAvailableTo(event.target.value)}
-                  />
-                </label>
-              </div>
-
-              {editError && (
-                <div className="lender-conflict-alert" role="alert" style={{ marginTop: 14 }}>
-                  <div>
-                    <strong>{editError.contactAdmin ? 'Overlaps with paid booking' : 'Could not save'}</strong>
-                    <p>{editError.message}</p>
-                  </div>
-                  {editError.contactAdmin && (
-                    <a
-                      href={whatsappLink(
-                        `Hi Vinod! I want to update availability on my listing "${editingListing.title}" (${formatIndianMobile(accountUser.phone)}) which overlaps with a paid booking.`,
-                        SUPPORT_WHATSAPP_NUMBER,
-                      )}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="button button-whatsapp"
-                      style={{ padding: '8px 14px', fontSize: 13 }}
-                    >
-                      <MessageCircle size={15} /> Contact Admin on WhatsApp
-                    </a>
-                  )}
                 </div>
               )}
 
-              <div className="edit-listing-actions">
-                <button
-                  type="button"
-                  className="button button-outline"
-                  onClick={() => setEditingListing(null)}
-                  disabled={editSaving}
-                >
-                  Cancel
-                </button>
-                <button type="submit" className="button button-primary" disabled={editSaving}>
-                  {editSaving ? 'Saving…' : 'Save changes'}
-                </button>
-              </div>
-            </form>
+              <form onSubmit={saveListingEdits} className="edit-listing-form">
+                {editStep === 1 && (
+                  <>
+                    <div className="form-group-label">Item details</div>
+                    <div className="form-grid">
+                      <label className="field field-full">
+                        <span>Listing title (locked)</span>
+                        <input
+                          value={editingListing.title}
+                          readOnly
+                          disabled
+                          className="field-locked"
+                        />
+                      </label>
+                      <label className="field field-full">
+                        <span>What&apos;s included</span>
+                        <input
+                          value={editIncludes}
+                          onChange={(event) => setEditIncludes(event.target.value)}
+                          placeholder="e.g. Complete box with all pieces & manual"
+                          maxLength={120}
+                        />
+                      </label>
+                      <label className="field field-full">
+                        <span>Description (min 4 characters)</span>
+                        <textarea
+                          rows={3}
+                          value={editDescription}
+                          onChange={(event) => setEditDescription(event.target.value)}
+                          minLength={4}
+                          maxLength={500}
+                          required
+                        />
+                      </label>
+                      <label className="field field-full">
+                        <span>Condition</span>
+                        <select value={editCondition} onChange={(event) => setEditCondition(event.target.value)}>
+                          {CONDITIONS.map((c) => <option key={c} value={c}>{c}</option>)}
+                        </select>
+                      </label>
+                    </div>
+
+                    <div className="form-group-label form-group-label-spaced">Lender &amp; pickup details</div>
+                    <div className="form-grid">
+                      <label className="field">
+                        <span>Lender name</span>
+                        <input
+                          value={editOwnerName}
+                          onChange={(event) => setEditOwnerName(event.target.value)}
+                          minLength={2}
+                          maxLength={60}
+                          required
+                        />
+                      </label>
+                      <label className="field">
+                        <span>Pickup tower / spot</span>
+                        <input
+                          value={editLocation}
+                          onChange={(event) => setEditLocation(event.target.value)}
+                          maxLength={60}
+                        />
+                      </label>
+                    </div>
+
+                    <div className="edit-listing-actions">
+                      <button
+                        type="button"
+                        className="button button-outline"
+                        onClick={() => setEditingListing(null)}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        className="button button-primary"
+                        disabled={!step1Valid}
+                        onClick={() => setEditStep(2)}
+                      >
+                        Next: Pricing &amp; dates <ArrowRight size={16} />
+                      </button>
+                    </div>
+                  </>
+                )}
+
+                {editStep === 2 && (
+                  <>
+                    {editingListing.listingType !== 'donate' && (
+                      <>
+                        <div className="pricing-table-card">
+                          <div className="pricing-table-head">
+                            <span>Rental &amp; security deposit</span>
+                            <button
+                              type="button"
+                              className="text-link"
+                              style={{ fontSize: 12 }}
+                              onClick={() => {
+                                setEditPrice(editRec.recommendedDaily)
+                                setEditThreeDayPrice(recThreeDay)
+                                setEditWeeklyPrice(editRec.weeklyRate)
+                                setEditMonthlyPrice(editRec.monthlyRate)
+                                setEditDeposit(editRec.recommendedDeposit)
+                                setEditThreeDayDeposit(editRec.recommendedDeposit)
+                                setEditWeeklyDeposit(recWeeklyDep)
+                                setEditMonthlyDeposit(recMonthlyDep)
+                              }}
+                            >
+                              Reset to recommended
+                            </button>
+                          </div>
+
+                          <table className="pricing-rec-table">
+                            <thead>
+                              <tr>
+                                <th>Plan</th>
+                                <th>Rental (₹)</th>
+                                <th>Security deposit (₹)</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              <tr>
+                                <td>
+                                  <strong>Daily</strong>
+                                  <small>Per day</small>
+                                </td>
+                                <td>
+                                  <div className="table-price-input">
+                                    <span>₹</span>
+                                    <input
+                                      type="number"
+                                      min={30}
+                                      max={25000}
+                                      step={10}
+                                      value={editPrice}
+                                      onChange={(event) => {
+                                        const next = Math.max(0, Number(event.target.value) || 0)
+                                        setEditPrice(next)
+                                        setEditThreeDayPrice(Math.round((next * 2.5) / 10) * 10)
+                                        setEditWeeklyPrice(Math.round((next * 3.5) / 10) * 10)
+                                        setEditMonthlyPrice(Math.round((next * 9) / 10) * 10)
+                                      }}
+                                      aria-label="Daily rental price"
+                                    />
+                                  </div>
+                                  {editPrice !== editRec.recommendedDaily && (
+                                    <small className="rec-hint">Recommended: {formatINR(editRec.recommendedDaily)}</small>
+                                  )}
+                                </td>
+                                <td>
+                                  <div className="table-price-input">
+                                    <span>₹</span>
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      max={50000}
+                                      step={50}
+                                      value={editDeposit}
+                                      onChange={(event) => setEditDeposit(Math.max(0, Number(event.target.value) || 0))}
+                                      aria-label="Daily security deposit"
+                                    />
+                                  </div>
+                                  {editDeposit !== editRec.recommendedDeposit && (
+                                    <small className="rec-hint">Recommended: {formatINR(editRec.recommendedDeposit)}</small>
+                                  )}
+                                </td>
+                              </tr>
+                              <tr>
+                                <td>
+                                  <strong>3-day</strong>
+                                  <small>Long weekend</small>
+                                </td>
+                                <td>
+                                  <div className="table-price-input">
+                                    <span>₹</span>
+                                    <input
+                                      type="number"
+                                      min={40}
+                                      max={50000}
+                                      step={10}
+                                      value={editThreeDayPrice}
+                                      onChange={(event) => setEditThreeDayPrice(Math.max(0, Number(event.target.value) || 0))}
+                                      aria-label="3-day rental price"
+                                    />
+                                  </div>
+                                  {editThreeDayPrice !== recThreeDay && (
+                                    <small className="rec-hint">Recommended: {formatINR(recThreeDay)}</small>
+                                  )}
+                                </td>
+                                <td>
+                                  <div className="table-price-input">
+                                    <span>₹</span>
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      max={50000}
+                                      step={50}
+                                      value={editThreeDayDeposit}
+                                      onChange={(event) => setEditThreeDayDeposit(Math.max(0, Number(event.target.value) || 0))}
+                                      aria-label="3-day security deposit"
+                                    />
+                                  </div>
+                                  {editThreeDayDeposit !== editRec.recommendedDeposit && (
+                                    <small className="rec-hint">Recommended: {formatINR(editRec.recommendedDeposit)}</small>
+                                  )}
+                                </td>
+                              </tr>
+                              <tr>
+                                <td>
+                                  <strong>Weekly</strong>
+                                  <small>7 days</small>
+                                </td>
+                                <td>
+                                  <div className="table-price-input">
+                                    <span>₹</span>
+                                    <input
+                                      type="number"
+                                      min={50}
+                                      max={100000}
+                                      step={10}
+                                      value={editWeeklyPrice}
+                                      onChange={(event) => setEditWeeklyPrice(Math.max(0, Number(event.target.value) || 0))}
+                                      aria-label="Weekly rental price"
+                                    />
+                                  </div>
+                                  {editWeeklyPrice !== editRec.weeklyRate && (
+                                    <small className="rec-hint">Recommended: {formatINR(editRec.weeklyRate)}</small>
+                                  )}
+                                </td>
+                                <td>
+                                  <div className="table-price-input">
+                                    <span>₹</span>
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      max={50000}
+                                      step={50}
+                                      value={editWeeklyDeposit}
+                                      onChange={(event) => setEditWeeklyDeposit(Math.max(0, Number(event.target.value) || 0))}
+                                      aria-label="Weekly security deposit"
+                                    />
+                                  </div>
+                                  {editWeeklyDeposit !== recWeeklyDep && (
+                                    <small className="rec-hint">Recommended: {formatINR(recWeeklyDep)}</small>
+                                  )}
+                                </td>
+                              </tr>
+                              <tr>
+                                <td>
+                                  <strong>Monthly</strong>
+                                  <small>30 days</small>
+                                </td>
+                                <td>
+                                  <div className="table-price-input">
+                                    <span>₹</span>
+                                    <input
+                                      type="number"
+                                      min={100}
+                                      max={200000}
+                                      step={10}
+                                      value={editMonthlyPrice}
+                                      onChange={(event) => setEditMonthlyPrice(Math.max(0, Number(event.target.value) || 0))}
+                                      aria-label="Monthly rental price"
+                                    />
+                                  </div>
+                                  {editMonthlyPrice !== editRec.monthlyRate && (
+                                    <small className="rec-hint">Recommended: {formatINR(editRec.monthlyRate)}</small>
+                                  )}
+                                </td>
+                                <td>
+                                  <div className="table-price-input">
+                                    <span>₹</span>
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      max={50000}
+                                      step={50}
+                                      value={editMonthlyDeposit}
+                                      onChange={(event) => setEditMonthlyDeposit(Math.max(0, Number(event.target.value) || 0))}
+                                      aria-label="Monthly security deposit"
+                                    />
+                                  </div>
+                                  {editMonthlyDeposit !== recMonthlyDep && (
+                                    <small className="rec-hint">Recommended: {formatINR(recMonthlyDep)}</small>
+                                  )}
+                                </td>
+                              </tr>
+                            </tbody>
+                          </table>
+
+                          {editPrice > Math.round(editRec.recommendedDaily * 1.25) && (
+                            <p className="price-nudge">
+                              <Info size={14} /> Items priced near <strong>{formatINR(editRec.recommendedDaily)}/day</strong> get rented 2× faster.
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="earnings-delight-banner">
+                          <span className="earnings-delight-icon" aria-hidden="true">
+                            <Sparkles size={20} />
+                          </span>
+                          <div className="earnings-delight-copy">
+                            <span className="earnings-delight-kicker">This listing&apos;s earning potential (after 10% fee)</span>
+                            <strong>This listing could earn up to {formatINR(Math.round(editMonthlyPrice * 0.9))}/month</strong>
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    <div className="form-group-label">Availability dates</div>
+                    <div className="form-grid">
+                      <label className="field">
+                        <span>Available from</span>
+                        <input
+                          type="date"
+                          min={todayIso}
+                          value={editAvailableFrom}
+                          onChange={(event) => {
+                            const next = event.target.value
+                            setEditAvailableFrom(next)
+                            if (editAvailableTo && next && editAvailableTo < next) setEditAvailableTo(next)
+                          }}
+                        />
+                      </label>
+                      <label className="field">
+                        <span>Available until (optional)</span>
+                        <input
+                          type="date"
+                          min={editAvailableFrom || todayIso}
+                          value={editAvailableTo}
+                          onChange={(event) => setEditAvailableTo(event.target.value)}
+                        />
+                      </label>
+                    </div>
+
+                    {editError && (
+                      <div className="lender-conflict-alert" role="alert" style={{ marginTop: 14 }}>
+                        <div>
+                          <strong>{editError.contactAdmin ? 'Overlaps with paid booking' : 'Could not save'}</strong>
+                          <p>{editError.message}</p>
+                        </div>
+                        {editError.contactAdmin && (
+                          <a
+                            href={whatsappLink(
+                              `Hi Vinod! I want to update availability on my listing "${editingListing.title}" (${formatIndianMobile(accountUser.phone)}) which overlaps with a paid booking.`,
+                              SUPPORT_WHATSAPP_NUMBER,
+                            )}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="button button-whatsapp"
+                            style={{ padding: '8px 14px', fontSize: 13 }}
+                          >
+                            <MessageCircle size={15} /> Contact Admin on WhatsApp
+                          </a>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="edit-listing-actions">
+                      <button
+                        type="button"
+                        className="button button-outline"
+                        onClick={() => setEditStep(1)}
+                        disabled={editSaving}
+                      >
+                        <ArrowLeft size={16} /> Back
+                      </button>
+                      <button type="submit" className="button button-primary" disabled={editSaving}>
+                        {editSaving ? 'Saving…' : 'Save changes'}
+                      </button>
+                    </div>
+                  </>
+                )}
+              </form>
+            </div>
           </div>
-        </div>
-      )}
+        )
+      })()}
     </main>
   )
 }

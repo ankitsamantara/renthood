@@ -32,7 +32,13 @@ export interface Listing {
   subtitle: string
   category: CategorySlug
   pricePerDay: number
+  threeDayPrice?: number
+  weeklyPrice?: number
+  monthlyPrice?: number
   deposit: number
+  threeDayDeposit?: number
+  weeklyDeposit?: number
+  monthlyDeposit?: number
   image: string
   location: string
   distanceKm: number
@@ -124,7 +130,13 @@ export interface ListingDraft {
   subtitle?: string
   category: CategorySlug
   pricePerDay: number
+  threeDayPrice?: number
+  weeklyPrice?: number
+  monthlyPrice?: number
   deposit: number
+  threeDayDeposit?: number
+  weeklyDeposit?: number
+  monthlyDeposit?: number
   location: string
   condition: string
   includes?: string

@@ -930,7 +930,13 @@ app.post('/api/listings', async (req, res, next) => {
         (isDonation ? `Free donation in ${society.name}` : `Listed in ${society.name}`),
       category,
       pricePerDay,
+      threeDayPrice: isDonation ? 0 : Number(body.threeDayPrice) || undefined,
+      weeklyPrice: isDonation ? 0 : Number(body.weeklyPrice) || undefined,
+      monthlyPrice: isDonation ? 0 : Number(body.monthlyPrice) || undefined,
       deposit,
+      threeDayDeposit: isDonation ? 0 : Number(body.threeDayDeposit) || undefined,
+      weeklyDeposit: isDonation ? 0 : Number(body.weeklyDeposit) || undefined,
+      monthlyDeposit: isDonation ? 0 : Number(body.monthlyDeposit) || undefined,
       image: cleanString(body.image, 6_000_000) || categories.find((item) => item.slug === category).image,
       location: pickupSpot,
       distanceKm: 0,
@@ -1362,6 +1368,18 @@ app.patch('/api/listings/:id', async (req, res, next) => {
       const nextLoc = cleanString(body.location, 80)
       if (nextLoc) listing.location = nextLoc
     }
+    if (body.ownerName !== undefined) {
+      const nextOwnerName = cleanString(body.ownerName, 60)
+      if (nextOwnerName.length >= 2) {
+        listing.owner.name = nextOwnerName
+        listing.owner.initials = nextOwnerName
+          .split(/\s+/)
+          .map((part) => part[0])
+          .slice(0, 2)
+          .join('')
+          .toUpperCase()
+      }
+    }
     const isDonation = listing.listingType === 'donate'
     if (!isDonation && body.pricePerDay !== undefined) {
       const nextPrice = Number(body.pricePerDay)
@@ -1371,6 +1389,18 @@ app.patch('/api/listings/:id', async (req, res, next) => {
       }
       listing.pricePerDay = Math.round(nextPrice)
     }
+    if (!isDonation && body.threeDayPrice !== undefined) {
+      const n = Number(body.threeDayPrice)
+      if (Number.isFinite(n) && n >= 0) listing.threeDayPrice = Math.round(n)
+    }
+    if (!isDonation && body.weeklyPrice !== undefined) {
+      const n = Number(body.weeklyPrice)
+      if (Number.isFinite(n) && n >= 0) listing.weeklyPrice = Math.round(n)
+    }
+    if (!isDonation && body.monthlyPrice !== undefined) {
+      const n = Number(body.monthlyPrice)
+      if (Number.isFinite(n) && n >= 0) listing.monthlyPrice = Math.round(n)
+    }
     if (!isDonation && body.deposit !== undefined) {
       const nextDeposit = Number(body.deposit)
       if (!Number.isFinite(nextDeposit) || nextDeposit < 0 || nextDeposit > 50000) {
@@ -1378,6 +1408,18 @@ app.patch('/api/listings/:id', async (req, res, next) => {
         return
       }
       listing.deposit = Math.round(nextDeposit)
+    }
+    if (!isDonation && body.threeDayDeposit !== undefined) {
+      const n = Number(body.threeDayDeposit)
+      if (Number.isFinite(n) && n >= 0) listing.threeDayDeposit = Math.round(n)
+    }
+    if (!isDonation && body.weeklyDeposit !== undefined) {
+      const n = Number(body.weeklyDeposit)
+      if (Number.isFinite(n) && n >= 0) listing.weeklyDeposit = Math.round(n)
+    }
+    if (!isDonation && body.monthlyDeposit !== undefined) {
+      const n = Number(body.monthlyDeposit)
+      if (Number.isFinite(n) && n >= 0) listing.monthlyDeposit = Math.round(n)
     }
 
     listing.availableToday = nextAvailableToday
