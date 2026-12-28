@@ -735,9 +735,9 @@ export function ListItem() {
                 <div className="form-group-label form-group-label-spaced">Lender &amp; pickup details</div>
                 {!accountUser && (
                   <div className="edit-booked-notice" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-                    <span>Sign in with OTP so your name and mobile number are verified automatically.</span>
+                    <span>Sign in first so your name and mobile number are filled in automatically.</span>
                     <Link to="/dashboard?next=/list" className="button button-primary" style={{ padding: '7px 14px', fontSize: 13 }}>
-                      Sign in with OTP
+                      Sign in
                     </Link>
                   </div>
                 )}
@@ -746,19 +746,19 @@ export function ListItem() {
                     <span>Your name (from account)</span>
                     <input
                       value={ownerName}
-                      placeholder="Sign in with OTP to verify"
+                      placeholder="Sign in to auto-fill"
                       readOnly
                       disabled
                       className="field-locked"
                     />
                   </label>
                   <label className="field">
-                    <span>Mobile number (verified via OTP)</span>
+                    <span>Mobile number (from account)</span>
                     <div className="phone-field">
                       <span>+91</span>
                       <input
                         value={ownerPhone}
-                        placeholder="Sign in with OTP to verify"
+                        placeholder="Sign in to auto-fill"
                         readOnly
                         disabled
                         className="field-locked"

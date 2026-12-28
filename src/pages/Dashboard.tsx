@@ -79,16 +79,10 @@ export function Dashboard() {
     initialTab && tabs.some((item) => item.id === initialTab) ? initialTab : 'listings',
   )
 
-  // Phone + OTP login form state
+  // Phone login form state
   const [loginName, setLoginName] = useState('')
   const [loginPhone, setLoginPhone] = useState('')
   const [loginError, setLoginError] = useState('')
-  const [otpSent, setOtpSent] = useState(false)
-  const [otpInput, setOtpInput] = useState('')
-  const [otpSending, setOtpSending] = useState(false)
-  const [otpVerifying, setOtpVerifying] = useState(false)
-  const [otpNotice, setOtpNotice] = useState('')
-  const [devOtp, setDevOtp] = useState('')
   const nextPath = params.get('next') || '/'
 
   // Live account data fetched by mobile number
@@ -322,7 +316,7 @@ export function Dashboard() {
     setParams(next, { replace: true })
   }
 
-  async function handleSendOtp(event: FormEvent) {
+  function handleSignIn(event: FormEvent) {
     event.preventDefault()
     const cleanPhone = normalizeIndianMobile(loginPhone)
     if (loginName.trim().length < 2) {
@@ -333,74 +327,12 @@ export function Dashboard() {
       setLoginError('Enter a valid 10-digit Indian mobile number (starting with 6–9).')
       return
     }
-    setOtpSending(true)
     setLoginError('')
-    setOtpNotice('')
-    setDevOtp('')
-    try {
-      const response = await fetch('/api/auth/send-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: loginName.trim(), phone: cleanPhone }),
-      })
-      const data = (await response.json().catch(() => ({}))) as {
-        ok?: boolean
-        devOtp?: string
-        message?: string
-        error?: string
-      }
-      if (!response.ok) {
-        setLoginError(data.error || 'Could not send OTP. Please try again.')
-        return
-      }
-      setOtpSent(true)
-      setOtpInput('')
-      setOtpNotice(data.message || `OTP sent to +91 ${cleanPhone}.`)
-      if (data.devOtp) setDevOtp(data.devOtp)
-    } catch {
-      setLoginError('Network error while sending OTP. Please try again.')
-    } finally {
-      setOtpSending(false)
-    }
-  }
-
-  async function handleVerifyOtp(event: FormEvent) {
-    event.preventDefault()
-    const cleanPhone = normalizeIndianMobile(loginPhone)
-    const cleanOtp = otpInput.replace(/\D/g, '').slice(0, 6)
-    if (cleanOtp.length !== 6) {
-      setLoginError('Enter the 6-digit OTP.')
-      return
-    }
-    setOtpVerifying(true)
-    setLoginError('')
-    try {
-      const response = await fetch('/api/auth/verify-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: cleanPhone, otp: cleanOtp }),
-      })
-      const data = (await response.json().catch(() => ({}))) as {
-        verified?: boolean
-        name?: string
-        phone?: string
-        error?: string
-      }
-      if (!response.ok || !data.verified) {
-        setLoginError(data.error || 'Invalid OTP. Please try again.')
-        return
-      }
-      loginWithPhone({
-        name: data.name || loginName.trim(),
-        phone: data.phone || cleanPhone,
-      })
-      notify('Mobile number verified!', 'success')
-      navigate(nextPath)
-    } catch {
-      setLoginError('Network error while verifying OTP. Please try again.')
-    } finally {
-      setOtpVerifying(false)
-    }
+    loginWithPhone({
+      name: loginName.trim(),
+      phone: cleanPhone,
+    })
+    navigate(nextPath)
   }
 
   const savedListings = listings.filter((listing) => wishlist.includes(listing.id))
@@ -412,143 +344,79 @@ export function Dashboard() {
         <div className="container">
           <div className="account-signin-wrap">
             <div className="account-signin-card">
-              <span className="eyebrow">Resident Account · OTP Verification</span>
-              <h1>{otpSent ? 'Enter your 6-digit OTP.' : 'Sign in with your mobile number.'}</h1>
+              <span className="eyebrow">Resident Account</span>
+              <h1>Sign in with your mobile number.</h1>
               <p>
-                {otpSent
-                  ? `We sent a 6-digit verification code for ${loginName.trim()} (+91 ${normalizeIndianMobile(loginPhone)}).`
-                  : `Verify your name and mobile number once via OTP to list items, manage availability, and track your ${activeSociety.name} bookings.`}
+                View your submitted listings, track admin verification status, and manage
+                your {activeSociety.name} bookings in one place.
               </p>
 
-              {!otpSent ? (
-                <form onSubmit={handleSendOtp} className="checkout-form">
-                  <label className="field field-full">
-                    <span>Your name</span>
+              <form onSubmit={handleSignIn} className="checkout-form">
+                <label className="field field-full">
+                  <span>Your name</span>
+                  <input
+                    value={loginName}
+                    onChange={(event) => setLoginName(event.target.value)}
+                    placeholder="Your full name"
+                    maxLength={60}
+                    required
+                  />
+                </label>
+
+                <label className="field field-full">
+                  <span>10-digit mobile number</span>
+                  <div className="phone-field">
+                    <span>+91</span>
                     <input
-                      value={loginName}
-                      onChange={(event) => setLoginName(event.target.value)}
-                      placeholder="Your full name"
-                      maxLength={60}
-                      required
-                    />
-                  </label>
-
-                  <label className="field field-full">
-                    <span>10-digit mobile number</span>
-                    <div className="phone-field">
-                      <span>+91</span>
-                      <input
-                        value={loginPhone}
-                        onChange={(event) => setLoginPhone(normalizeIndianMobile(event.target.value))}
-                        inputMode="numeric"
-                        pattern="[6-9][0-9]{9}"
-                        maxLength={10}
-                        placeholder="9876543210"
-                        required
-                      />
-                    </div>
-                    {loginPhone.length > 0 && !phoneValid && (
-                      <small style={{ color: '#c43e2f' }}>
-                        Enter a valid 10-digit Indian mobile number (starts with 6–9)
-                      </small>
-                    )}
-                  </label>
-
-                  <div className="field field-full">
-                    <span>Current location (to show items within {exchangeRadiusKm} km)</span>
-                    <button
-                      type="button"
-                      className="button button-outline location-gps-btn"
-                      onClick={() => detectUserLocation()}
-                      disabled={locating}
-                    >
-                      <LocateFixed size={16} />
-                      {locating
-                        ? 'Detecting your current location…'
-                        : userLocation.source === 'gps'
-                          ? `Location captured · ${userLocation.label}`
-                          : 'Share my current location'}
-                    </button>
-                    <small style={{ color: 'var(--muted)' }}>
-                      Society &amp; tower details are only asked when you list an item.
-                    </small>
-                  </div>
-
-                  {loginError && <p className="form-error" role="alert">{loginError}</p>}
-
-                  <button
-                    type="submit"
-                    className="button button-primary button-lg"
-                    disabled={loginName.trim().length < 2 || !phoneValid || otpSending}
-                  >
-                    <Phone size={17} /> {otpSending ? 'Sending OTP…' : 'Send OTP'} <ArrowRight size={17} />
-                  </button>
-                </form>
-              ) : (
-                <form onSubmit={handleVerifyOtp} className="checkout-form">
-                  {otpNotice && (
-                    <div className="edit-booked-notice" style={{ marginBottom: 4 }}>
-                      <strong>{otpNotice}</strong>
-                      {devOtp && (
-                        <div style={{ marginTop: 4 }}>
-                          Test mode OTP: <strong style={{ fontSize: 16, letterSpacing: '0.14em' }}>{devOtp}</strong>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  <label className="field field-full">
-                    <span>6-digit verification code</span>
-                    <input
-                      value={otpInput}
-                      onChange={(event) => setOtpInput(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                      value={loginPhone}
+                      onChange={(event) => setLoginPhone(normalizeIndianMobile(event.target.value))}
                       inputMode="numeric"
-                      pattern="[0-9]{6}"
-                      maxLength={6}
-                      placeholder="Enter 6-digit OTP"
-                      style={{ fontSize: 18, letterSpacing: '0.2em', fontWeight: 650 }}
-                      autoFocus
+                      pattern="[6-9][0-9]{9}"
+                      maxLength={10}
+                      placeholder="9876543210"
                       required
                     />
-                  </label>
-
-                  {loginError && <p className="form-error" role="alert">{loginError}</p>}
-
-                  <button
-                    type="submit"
-                    className="button button-primary button-lg"
-                    disabled={otpInput.length !== 6 || otpVerifying}
-                  >
-                    <ShieldCheck size={17} /> {otpVerifying ? 'Verifying…' : 'Verify & Sign in'} <ArrowRight size={17} />
-                  </button>
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6 }}>
-                    <button
-                      type="button"
-                      className="text-link"
-                      onClick={() => {
-                        setOtpSent(false)
-                        setOtpInput('')
-                        setDevOtp('')
-                        setLoginError('')
-                      }}
-                    >
-                      Change number
-                    </button>
-                    <button
-                      type="button"
-                      className="text-link"
-                      disabled={otpSending}
-                      onClick={handleSendOtp}
-                    >
-                      {otpSending ? 'Resending…' : 'Resend OTP'}
-                    </button>
                   </div>
-                </form>
-              )}
+                  {loginPhone.length > 0 && !phoneValid && (
+                    <small style={{ color: '#c43e2f' }}>
+                      Enter a valid 10-digit Indian mobile number (starts with 6–9)
+                    </small>
+                  )}
+                </label>
+
+                <div className="field field-full">
+                  <span>Current location (to show items within {exchangeRadiusKm} km)</span>
+                  <button
+                    type="button"
+                    className="button button-outline location-gps-btn"
+                    onClick={() => detectUserLocation()}
+                    disabled={locating}
+                  >
+                    <LocateFixed size={16} />
+                    {locating
+                      ? 'Detecting your current location…'
+                      : userLocation.source === 'gps'
+                        ? `Location captured · ${userLocation.label}`
+                        : 'Share my current location'}
+                  </button>
+                  <small style={{ color: 'var(--muted)' }}>
+                    Society &amp; tower details are only asked when you list an item.
+                  </small>
+                </div>
+
+                {loginError && <p className="form-error" role="alert">{loginError}</p>}
+
+                <button
+                  type="submit"
+                  className="button button-primary button-lg"
+                  disabled={loginName.trim().length < 2 || !phoneValid}
+                >
+                  <Phone size={17} /> Continue to my account <ArrowRight size={17} />
+                </button>
+              </form>
 
               <p className="publish-fineprint">
-                <ShieldCheck size={14} /> Your verified name and mobile number are locked automatically on all your listings.
+                <ShieldCheck size={14} /> Your name and mobile number are locked automatically on all your listings.
               </p>
             </div>
           </div>
