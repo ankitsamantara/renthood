@@ -63,6 +63,7 @@ export function Dashboard() {
     getListing,
     bookings: localBookings,
     wishlist,
+    societies,
     activeSociety,
     userLocation,
     locating,
@@ -78,10 +79,17 @@ export function Dashboard() {
     initialTab && tabs.some((item) => item.id === initialTab) ? initialTab : 'listings',
   )
 
-  // Phone login form state
+  // Phone + OTP login form state
   const [loginName, setLoginName] = useState('')
   const [loginPhone, setLoginPhone] = useState('')
   const [loginError, setLoginError] = useState('')
+  const [otpSent, setOtpSent] = useState(false)
+  const [otpInput, setOtpInput] = useState('')
+  const [otpSending, setOtpSending] = useState(false)
+  const [otpVerifying, setOtpVerifying] = useState(false)
+  const [otpNotice, setOtpNotice] = useState('')
+  const [devOtp, setDevOtp] = useState('')
+  const nextPath = params.get('next') || '/'
 
   // Live account data fetched by mobile number
   const [accountListings, setAccountListings] = useState<Listing[]>([])
@@ -89,14 +97,16 @@ export function Dashboard() {
   const [listingBookings, setListingBookings] = useState<Booking[]>([])
   const [loading, setLoading] = useState(false)
 
-  // Lender edit / cancel listing state (2-step modal mirroring ListItem)
+  // Lender edit / cancel / renew listing state (2-step modal mirroring ListItem)
   const [editingListing, setEditingListing] = useState<Listing | null>(null)
   const [editStep, setEditStep] = useState<1 | 2>(1)
   const [editIncludes, setEditIncludes] = useState('')
   const [editDescription, setEditDescription] = useState('')
   const [editCondition, setEditCondition] = useState('')
-  const [editOwnerName, setEditOwnerName] = useState('')
+  const [editSocietySlug, setEditSocietySlug] = useState(activeSociety.slug)
   const [editLocation, setEditLocation] = useState('')
+  const [renewingId, setRenewingId] = useState<string | null>(null)
+  const [renewOpenId, setRenewOpenId] = useState<string | null>(null)
   const [editPrice, setEditPrice] = useState(0)
   const [editThreeDayPrice, setEditThreeDayPrice] = useState(0)
   const [editWeeklyPrice, setEditWeeklyPrice] = useState(0)
@@ -147,7 +157,7 @@ export function Dashboard() {
     setEditIncludes(item.includes || '')
     setEditDescription(item.description || '')
     setEditCondition(item.condition || 'Very good')
-    setEditOwnerName(item.owner?.name || accountUser?.name || '')
+    setEditSocietySlug(item.societyId || activeSociety.slug)
     setEditLocation(item.location || '')
     setEditPrice(daily)
     setEditThreeDayPrice(item.threeDayPrice ?? Math.round((daily * 2.5) / 10) * 10)
@@ -178,7 +188,7 @@ export function Dashboard() {
           includes: editIncludes.trim(),
           description: editDescription.trim(),
           condition: editCondition,
-          ownerName: editOwnerName.trim(),
+          societyId: editSocietySlug,
           location: editLocation,
           pricePerDay: isDonate ? 0 : editPrice,
           threeDayPrice: isDonate ? 0 : editThreeDayPrice,
@@ -250,6 +260,51 @@ export function Dashboard() {
     }
   }
 
+  async function renewListing(item: Listing, daysToAdd: number | null) {
+    if (!accountUser || renewingId) return
+    setRenewingId(item.id)
+    setActionAlert(null)
+    const nextEnd =
+      daysToAdd === null
+        ? ''
+        : toISODate(new Date(Date.now() + daysToAdd * 86_400_000))
+    try {
+      const response = await fetch(`/api/listings/${encodeURIComponent(item.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: accountUser.phone,
+          availableFrom: todayIso,
+          availableTo: nextEnd,
+          availableToday: true,
+        }),
+      })
+      const data = (await response.json().catch(() => ({}))) as { error?: string }
+      if (!response.ok) {
+        setActionAlert({
+          message: data.error || 'Could not renew this listing.',
+          listingTitle: item.title,
+        })
+        return
+      }
+      setRenewOpenId(null)
+      notify(
+        daysToAdd === null
+          ? `"${item.title}" renewed (available ongoing)!`
+          : `"${item.title}" renewed for ${daysToAdd} days!`,
+        'success',
+      )
+      fetchAccount(accountUser.phone)
+    } catch {
+      setActionAlert({
+        message: 'Network error while renewing this listing. Please try again.',
+        listingTitle: item.title,
+      })
+    } finally {
+      setRenewingId(null)
+    }
+  }
+
   useEffect(() => {
     if (accountUser?.phone) {
       fetchAccount(accountUser.phone)
@@ -267,7 +322,7 @@ export function Dashboard() {
     setParams(next, { replace: true })
   }
 
-  function handleSignIn(event: FormEvent) {
+  async function handleSendOtp(event: FormEvent) {
     event.preventDefault()
     const cleanPhone = normalizeIndianMobile(loginPhone)
     if (loginName.trim().length < 2) {
@@ -278,12 +333,74 @@ export function Dashboard() {
       setLoginError('Enter a valid 10-digit Indian mobile number (starting with 6–9).')
       return
     }
+    setOtpSending(true)
     setLoginError('')
-    loginWithPhone({
-      name: loginName.trim(),
-      phone: cleanPhone,
-    })
-    navigate('/')
+    setOtpNotice('')
+    setDevOtp('')
+    try {
+      const response = await fetch('/api/auth/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: loginName.trim(), phone: cleanPhone }),
+      })
+      const data = (await response.json().catch(() => ({}))) as {
+        ok?: boolean
+        devOtp?: string
+        message?: string
+        error?: string
+      }
+      if (!response.ok) {
+        setLoginError(data.error || 'Could not send OTP. Please try again.')
+        return
+      }
+      setOtpSent(true)
+      setOtpInput('')
+      setOtpNotice(data.message || `OTP sent to +91 ${cleanPhone}.`)
+      if (data.devOtp) setDevOtp(data.devOtp)
+    } catch {
+      setLoginError('Network error while sending OTP. Please try again.')
+    } finally {
+      setOtpSending(false)
+    }
+  }
+
+  async function handleVerifyOtp(event: FormEvent) {
+    event.preventDefault()
+    const cleanPhone = normalizeIndianMobile(loginPhone)
+    const cleanOtp = otpInput.replace(/\D/g, '').slice(0, 6)
+    if (cleanOtp.length !== 6) {
+      setLoginError('Enter the 6-digit OTP.')
+      return
+    }
+    setOtpVerifying(true)
+    setLoginError('')
+    try {
+      const response = await fetch('/api/auth/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: cleanPhone, otp: cleanOtp }),
+      })
+      const data = (await response.json().catch(() => ({}))) as {
+        verified?: boolean
+        name?: string
+        phone?: string
+        error?: string
+      }
+      if (!response.ok || !data.verified) {
+        setLoginError(data.error || 'Invalid OTP. Please try again.')
+        return
+      }
+      loginWithPhone({
+        name: data.name || loginName.trim(),
+        phone: data.phone || cleanPhone,
+      })
+      notify('Mobile number verified!', 'success')
+      navigate(nextPath)
+    } catch {
+      setLoginError('Network error while verifying OTP. Please try again.')
+    } finally {
+      setOtpVerifying(false)
+    }
   }
 
   const savedListings = listings.filter((listing) => wishlist.includes(listing.id))
@@ -295,79 +412,143 @@ export function Dashboard() {
         <div className="container">
           <div className="account-signin-wrap">
             <div className="account-signin-card">
-              <span className="eyebrow">Resident Account</span>
-              <h1>Sign in with your mobile number.</h1>
+              <span className="eyebrow">Resident Account · OTP Verification</span>
+              <h1>{otpSent ? 'Enter your 6-digit OTP.' : 'Sign in with your mobile number.'}</h1>
               <p>
-                View your submitted listings, track admin verification status, and manage
-                your {activeSociety.name} bookings in one place.
+                {otpSent
+                  ? `We sent a 6-digit verification code for ${loginName.trim()} (+91 ${normalizeIndianMobile(loginPhone)}).`
+                  : `Verify your name and mobile number once via OTP to list items, manage availability, and track your ${activeSociety.name} bookings.`}
               </p>
 
-              <form onSubmit={handleSignIn} className="checkout-form">
-                <label className="field field-full">
-                  <span>Your name</span>
-                  <input
-                    value={loginName}
-                    onChange={(event) => setLoginName(event.target.value)}
-                    placeholder="Your full name"
-                    maxLength={60}
-                    required
-                  />
-                </label>
-
-                <label className="field field-full">
-                  <span>10-digit mobile number</span>
-                  <div className="phone-field">
-                    <span>+91</span>
+              {!otpSent ? (
+                <form onSubmit={handleSendOtp} className="checkout-form">
+                  <label className="field field-full">
+                    <span>Your name</span>
                     <input
-                      value={loginPhone}
-                      onChange={(event) => setLoginPhone(normalizeIndianMobile(event.target.value))}
-                      inputMode="numeric"
-                      pattern="[6-9][0-9]{9}"
-                      maxLength={10}
-                      placeholder="9876543210"
+                      value={loginName}
+                      onChange={(event) => setLoginName(event.target.value)}
+                      placeholder="Your full name"
+                      maxLength={60}
                       required
                     />
-                  </div>
-                  {loginPhone.length > 0 && !phoneValid && (
-                    <small style={{ color: '#c43e2f' }}>
-                      Enter a valid 10-digit Indian mobile number (starts with 6–9)
+                  </label>
+
+                  <label className="field field-full">
+                    <span>10-digit mobile number</span>
+                    <div className="phone-field">
+                      <span>+91</span>
+                      <input
+                        value={loginPhone}
+                        onChange={(event) => setLoginPhone(normalizeIndianMobile(event.target.value))}
+                        inputMode="numeric"
+                        pattern="[6-9][0-9]{9}"
+                        maxLength={10}
+                        placeholder="9876543210"
+                        required
+                      />
+                    </div>
+                    {loginPhone.length > 0 && !phoneValid && (
+                      <small style={{ color: '#c43e2f' }}>
+                        Enter a valid 10-digit Indian mobile number (starts with 6–9)
+                      </small>
+                    )}
+                  </label>
+
+                  <div className="field field-full">
+                    <span>Current location (to show items within {exchangeRadiusKm} km)</span>
+                    <button
+                      type="button"
+                      className="button button-outline location-gps-btn"
+                      onClick={() => detectUserLocation()}
+                      disabled={locating}
+                    >
+                      <LocateFixed size={16} />
+                      {locating
+                        ? 'Detecting your current location…'
+                        : userLocation.source === 'gps'
+                          ? `Location captured · ${userLocation.label}`
+                          : 'Share my current location'}
+                    </button>
+                    <small style={{ color: 'var(--muted)' }}>
+                      Society &amp; tower details are only asked when you list an item.
                     </small>
-                  )}
-                </label>
+                  </div>
 
-                <div className="field field-full">
-                  <span>Current location (to show items within {exchangeRadiusKm} km)</span>
+                  {loginError && <p className="form-error" role="alert">{loginError}</p>}
+
                   <button
-                    type="button"
-                    className="button button-outline location-gps-btn"
-                    onClick={() => detectUserLocation()}
-                    disabled={locating}
+                    type="submit"
+                    className="button button-primary button-lg"
+                    disabled={loginName.trim().length < 2 || !phoneValid || otpSending}
                   >
-                    <LocateFixed size={16} />
-                    {locating
-                      ? 'Detecting your current location…'
-                      : userLocation.source === 'gps'
-                        ? `Location captured · ${userLocation.label}`
-                        : 'Share my current location'}
+                    <Phone size={17} /> {otpSending ? 'Sending OTP…' : 'Send OTP'} <ArrowRight size={17} />
                   </button>
-                  <small style={{ color: 'var(--muted)' }}>
-                    Society & flat details are only asked when you list an item.
-                  </small>
-                </div>
+                </form>
+              ) : (
+                <form onSubmit={handleVerifyOtp} className="checkout-form">
+                  {otpNotice && (
+                    <div className="edit-booked-notice" style={{ marginBottom: 4 }}>
+                      <strong>{otpNotice}</strong>
+                      {devOtp && (
+                        <div style={{ marginTop: 4 }}>
+                          Test mode OTP: <strong style={{ fontSize: 16, letterSpacing: '0.14em' }}>{devOtp}</strong>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
-                {loginError && <p className="form-error" role="alert">{loginError}</p>}
+                  <label className="field field-full">
+                    <span>6-digit verification code</span>
+                    <input
+                      value={otpInput}
+                      onChange={(event) => setOtpInput(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                      inputMode="numeric"
+                      pattern="[0-9]{6}"
+                      maxLength={6}
+                      placeholder="Enter 6-digit OTP"
+                      style={{ fontSize: 18, letterSpacing: '0.2em', fontWeight: 650 }}
+                      autoFocus
+                      required
+                    />
+                  </label>
 
-                <button
-                  type="submit"
-                  className="button button-primary button-lg"
-                  disabled={loginName.trim().length < 2 || !phoneValid}
-                >
-                  <Phone size={17} /> Continue to my account <ArrowRight size={17} />
-                </button>
-              </form>
+                  {loginError && <p className="form-error" role="alert">{loginError}</p>}
+
+                  <button
+                    type="submit"
+                    className="button button-primary button-lg"
+                    disabled={otpInput.length !== 6 || otpVerifying}
+                  >
+                    <ShieldCheck size={17} /> {otpVerifying ? 'Verifying…' : 'Verify & Sign in'} <ArrowRight size={17} />
+                  </button>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6 }}>
+                    <button
+                      type="button"
+                      className="text-link"
+                      onClick={() => {
+                        setOtpSent(false)
+                        setOtpInput('')
+                        setDevOtp('')
+                        setLoginError('')
+                      }}
+                    >
+                      Change number
+                    </button>
+                    <button
+                      type="button"
+                      className="text-link"
+                      disabled={otpSending}
+                      onClick={handleSendOtp}
+                    >
+                      {otpSending ? 'Resending…' : 'Resend OTP'}
+                    </button>
+                  </div>
+                </form>
+              )}
 
               <p className="publish-fineprint">
-                <ShieldCheck size={14} /> Use the same mobile number you entered when listing or booking an item.
+                <ShieldCheck size={14} /> Your verified name and mobile number are locked automatically on all your listings.
               </p>
             </div>
           </div>
@@ -377,8 +558,14 @@ export function Dashboard() {
   }
 
   const pendingListings = accountListings.filter((item) => item.approvalStatus === 'pending')
-  const approvedListings = accountListings.filter(
+  const allApproved = accountListings.filter(
     (item) => item.approvalStatus !== 'pending' && item.approvalStatus !== 'rejected',
+  )
+  const expiredListings = allApproved.filter(
+    (item) => Boolean(item.availableTo) && String(item.availableTo) < todayIso,
+  )
+  const approvedListings = allApproved.filter(
+    (item) => !item.availableTo || String(item.availableTo) >= todayIso,
   )
   const rejectedListings = accountListings.filter((item) => item.approvalStatus === 'rejected')
 
@@ -693,7 +880,7 @@ export function Dashboard() {
                   })}
                 </div>
               </section>
-            ) : pendingListings.length === 0 ? (
+            ) : pendingListings.length === 0 && expiredListings.length === 0 ? (
               <div className="dashboard-empty">
                 <span><Package size={28} /></span>
                 <h3>You haven't listed anything yet.</h3>
@@ -701,6 +888,107 @@ export function Dashboard() {
                 <Link to="/list" className="button button-primary">List your first item <ArrowRight size={16} /></Link>
               </div>
             ) : null}
+
+            {expiredListings.length > 0 && (
+              <section className="panel" style={{ marginTop: 20 }}>
+                <div className="panel-head">
+                  <div>
+                    <span className="eyebrow">Expired Availability</span>
+                    <h3>Expired listings ({expiredListings.length})</h3>
+                  </div>
+                  <span className="status-pill status-returned">Hidden from search</span>
+                </div>
+                <p style={{ marginBottom: 14, color: 'var(--muted)', fontSize: 14 }}>
+                  These listings reached their end date and are hidden from neighbours. Renew in one click to make them live immediately — no re-verification needed.
+                </p>
+                <div className="activity-list activity-list-large">
+                  {expiredListings.map((item) => {
+                    const society = societyBySlug[item.societyId]?.name ?? activeSociety.name
+                    return (
+                      <div className="booking-row" key={item.id}>
+                        <img src={item.image} alt={item.title} />
+                        <div className="booking-main">
+                          <div>
+                            <strong>{item.title}</strong>
+                            <span className="status-pill status-returned">
+                              Expired · Ended {item.availableTo ? formatDate(item.availableTo) : ''}
+                            </span>
+                          </div>
+                          <p>
+                            {categoryBySlug[item.category]?.name ?? item.category} · {item.condition} · {item.location}, {society}
+                          </p>
+                          <div className="listing-manage-actions">
+                            {renewOpenId === item.id ? (
+                              <span className="cancel-confirm-inline" style={{ background: '#eef7f0', borderColor: '#b7dec0', color: 'var(--forest)' }}>
+                                <span>Renew for:</span>
+                                <button
+                                  type="button"
+                                  className="text-link"
+                                  disabled={renewingId === item.id}
+                                  onClick={() => renewListing(item, 7)}
+                                >
+                                  +7 days
+                                </button>
+                                <button
+                                  type="button"
+                                  className="text-link"
+                                  disabled={renewingId === item.id}
+                                  onClick={() => renewListing(item, 30)}
+                                >
+                                  +30 days
+                                </button>
+                                <button
+                                  type="button"
+                                  className="text-link"
+                                  disabled={renewingId === item.id}
+                                  onClick={() => renewListing(item, null)}
+                                >
+                                  Ongoing
+                                </button>
+                                <button
+                                  type="button"
+                                  className="text-link"
+                                  onClick={() => setRenewOpenId(null)}
+                                >
+                                  Close
+                                </button>
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                className="button button-primary"
+                                style={{ padding: '7px 14px', fontSize: 13 }}
+                                onClick={() => setRenewOpenId(item.id)}
+                              >
+                                <RefreshCw size={14} /> Renew listing
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="text-link"
+                              onClick={() => openEditModal(item)}
+                            >
+                              <Pencil size={14} /> Edit dates &amp; pricing
+                            </button>
+                            <button
+                              type="button"
+                              className="text-link danger-link"
+                              onClick={() => cancelListing(item)}
+                            >
+                              <Trash2 size={14} /> Remove
+                            </button>
+                          </div>
+                        </div>
+                        <div className="booking-amount">
+                          <span>Daily rent</span>
+                          <strong>{item.pricePerDay === 0 ? 'Free' : formatINR(item.pricePerDay)}</strong>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </section>
+            )}
 
             {rejectedListings.length > 0 && (
               <section className="panel" style={{ marginTop: 20 }}>
@@ -861,7 +1149,8 @@ export function Dashboard() {
         const recThreeDay = Math.round((editRec.recommendedDaily * 2.5) / 10) * 10
         const recWeeklyDep = Math.min(editRec.crv, Math.round((editRec.recommendedDeposit * 1.15) / 50) * 50)
         const recMonthlyDep = Math.min(editRec.crv, Math.round((editRec.recommendedDeposit * 1.35) / 50) * 50)
-        const step1Valid = editDescription.trim().length >= 4 && editOwnerName.trim().length >= 2
+        const editSocietyObj = societies.find((s) => s.slug === editSocietySlug) ?? activeSociety
+        const step1Valid = editDescription.trim().length >= 4
 
         return (
           <div
@@ -893,7 +1182,7 @@ export function Dashboard() {
                   className={editStep === 1 ? 'active' : ''}
                   onClick={() => setEditStep(1)}
                 >
-                  <span>1</span> Item &amp; lender details
+                  <span>1</span> Item &amp; pickup details
                 </button>
                 <button
                   type="button"
@@ -963,25 +1252,36 @@ export function Dashboard() {
                       </label>
                     </div>
 
-                    <div className="form-group-label form-group-label-spaced">Lender &amp; pickup details</div>
+                    <div className="form-group-label form-group-label-spaced">Pickup location</div>
                     <div className="form-grid">
                       <label className="field">
-                        <span>Lender name</span>
-                        <input
-                          value={editOwnerName}
-                          onChange={(event) => setEditOwnerName(event.target.value)}
-                          minLength={2}
-                          maxLength={60}
-                          required
-                        />
+                        <span>Society</span>
+                        <select
+                          value={editSocietySlug}
+                          onChange={(event) => {
+                            const nextSlug = event.target.value
+                            setEditSocietySlug(nextSlug)
+                            const nextSoc = societies.find((s) => s.slug === nextSlug)
+                            if (nextSoc?.pickupSpots?.[0]) setEditLocation(nextSoc.pickupSpots[0])
+                          }}
+                        >
+                          {societies.map((society) => (
+                            <option key={society.slug} value={society.slug}>
+                              {society.name}
+                            </option>
+                          ))}
+                        </select>
                       </label>
                       <label className="field">
-                        <span>Pickup tower / spot</span>
-                        <input
-                          value={editLocation}
-                          onChange={(event) => setEditLocation(event.target.value)}
-                          maxLength={60}
-                        />
+                        <span>Pickup tower / spot in {editSocietyObj.name}</span>
+                        <select value={editLocation} onChange={(event) => setEditLocation(event.target.value)}>
+                          {editSocietyObj.pickupSpots.map((spot) => (
+                            <option key={spot} value={spot}>{spot}</option>
+                          ))}
+                          {editLocation && !editSocietyObj.pickupSpots.includes(editLocation) && (
+                            <option value={editLocation}>{editLocation}</option>
+                          )}
+                        </select>
                       </label>
                     </div>
 

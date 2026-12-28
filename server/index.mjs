@@ -296,8 +296,11 @@ app.get('/api/listings', async (req, res, next) => {
       req.query.radiusKm !== undefined && Number.isFinite(Number(req.query.radiusKm))
         ? Math.max(0, Number(req.query.radiusKm))
         : EXCHANGE_RADIUS_KM
+    const todayIso = new Date().toISOString().slice(0, 10)
     const approvedUserListings = db.listings.filter(
-      (item) => item.approvalStatus === 'approved',
+      (item) =>
+        item.approvalStatus === 'approved' &&
+        (!item.availableTo || String(item.availableTo) >= todayIso),
     )
     const combined = [...seedListings, ...approvedUserListings]
       .map((item) => {
@@ -1252,6 +1255,131 @@ app.post('/api/cashfree-webhook', async (req, res, next) => {
   }
 })
 
+// ---------- OTP Authentication (Fast2SMS / Twilio / Test Mode) ----------
+const otpStore = new Map() // phone -> { code, name, expiresAt, attempts }
+
+app.post('/api/auth/send-otp', async (req, res) => {
+  const name = cleanString(req.body?.name, 60)
+  const phone = normalizeIndianMobile(req.body?.phone || '')
+  if (name.length < 2) {
+    res.status(400).json({ error: 'Enter your name (at least 2 characters).' })
+    return
+  }
+  if (!isValidIndianMobile(phone)) {
+    res.status(400).json({ error: 'Enter a valid 10-digit Indian mobile number (starting with 6–9).' })
+    return
+  }
+
+  const code = String(crypto.randomInt(100000, 999999))
+  otpStore.set(phone, {
+    code,
+    name,
+    expiresAt: Date.now() + 5 * 60 * 1000,
+    attempts: 0,
+  })
+
+  // Optional live SMS delivery via Fast2SMS or Twilio when env vars are set
+  const fast2smsKey = (process.env.FAST2SMS_API_KEY || '').trim()
+  const twilioSid = (process.env.TWILIO_ACCOUNT_SID || '').trim()
+  const twilioToken = (process.env.TWILIO_AUTH_TOKEN || '').trim()
+  const twilioFrom = (process.env.TWILIO_FROM_NUMBER || '').trim()
+
+  if (fast2smsKey) {
+    try {
+      const smsRes = await fetch('https://www.fast2sms.com/dev/bulkV2', {
+        method: 'POST',
+        headers: {
+          authorization: fast2smsKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          route: 'otp',
+          variables_values: code,
+          numbers: phone,
+        }),
+      })
+      if (smsRes.ok) {
+        res.json({ ok: true, mode: 'sms', message: `OTP sent via SMS to +91 ${phone}.` })
+        return
+      }
+    } catch (error) {
+      console.error('Fast2SMS send failed:', error.message)
+    }
+  } else if (twilioSid && twilioToken && twilioFrom) {
+    try {
+      const auth = Buffer.from(`${twilioSid}:${twilioToken}`).toString('base64')
+      const params = new URLSearchParams({
+        To: `+91${phone}`,
+        From: twilioFrom,
+        Body: `Your RentHood verification code is ${code}. Valid for 5 minutes.`,
+      })
+      const smsRes = await fetch(
+        `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(twilioSid)}/Messages.json`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Basic ${auth}`,
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: params.toString(),
+        },
+      )
+      if (smsRes.ok) {
+        res.json({ ok: true, mode: 'sms', message: `OTP sent via SMS to +91 ${phone}.` })
+        return
+      }
+    } catch (error) {
+      console.error('Twilio send failed:', error.message)
+    }
+  }
+
+  // Test/pilot fallback when no SMS provider keys are configured
+  res.json({
+    ok: true,
+    mode: 'demo',
+    devOtp: code,
+    message: `Verification code generated for +91 ${phone} (SMS test mode).`,
+  })
+})
+
+app.post('/api/auth/verify-otp', (req, res) => {
+  const phone = normalizeIndianMobile(req.body?.phone || '')
+  const otp = String(req.body?.otp || '').replace(/\D/g, '').slice(0, 6)
+  if (!isValidIndianMobile(phone) || otp.length !== 6) {
+    res.status(400).json({ error: 'Enter the 6-digit OTP sent to your mobile number.' })
+    return
+  }
+
+  const record = otpStore.get(phone)
+  if (!record) {
+    res.status(400).json({ error: 'OTP expired or not requested. Please tap Send OTP again.' })
+    return
+  }
+  if (Date.now() > record.expiresAt) {
+    otpStore.delete(phone)
+    res.status(400).json({ error: 'That OTP has expired. Please request a new one.' })
+    return
+  }
+  record.attempts += 1
+  if (record.attempts > 5) {
+    otpStore.delete(phone)
+    res.status(429).json({ error: 'Too many incorrect attempts. Please request a new OTP.' })
+    return
+  }
+  if (record.code !== otp) {
+    res.status(401).json({ error: 'Incorrect OTP. Please check and try again.' })
+    return
+  }
+
+  otpStore.delete(phone)
+  res.json({
+    ok: true,
+    verified: true,
+    name: record.name,
+    phone,
+  })
+})
+
 app.get('/api/account', async (req, res, next) => {
   try {
     const phone = normalizeIndianMobile(req.query.phone || '')
@@ -1364,21 +1492,15 @@ app.patch('/api/listings/:id', async (req, res, next) => {
       const nextCond = cleanString(body.condition, 40)
       if (nextCond) listing.condition = nextCond
     }
+    if (body.societyId !== undefined) {
+      const nextSoc = cleanString(body.societyId, 80)
+      if (societyBySlug[nextSoc]) {
+        listing.societyId = nextSoc
+      }
+    }
     if (body.location !== undefined) {
       const nextLoc = cleanString(body.location, 80)
       if (nextLoc) listing.location = nextLoc
-    }
-    if (body.ownerName !== undefined) {
-      const nextOwnerName = cleanString(body.ownerName, 60)
-      if (nextOwnerName.length >= 2) {
-        listing.owner.name = nextOwnerName
-        listing.owner.initials = nextOwnerName
-          .split(/\s+/)
-          .map((part) => part[0])
-          .slice(0, 2)
-          .join('')
-          .toUpperCase()
-      }
     }
     const isDonation = listing.listingType === 'donate'
     if (!isDonation && body.pricePerDay !== undefined) {

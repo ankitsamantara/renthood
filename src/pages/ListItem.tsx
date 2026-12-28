@@ -70,6 +70,13 @@ export function ListItem() {
   const ownerFlat = accountUser?.flat || ''
 
   useEffect(() => {
+    if (accountUser) {
+      setOwnerName(accountUser.name)
+      setOwnerPhone(accountUser.phone)
+    }
+  }, [accountUser])
+
+  useEffect(() => {
     setArea(listingSociety.towers[0] || listingSociety.pickupSpots[0] || 'Tower A')
   }, [listingSociety.slug, listingSociety.towers, listingSociety.pickupSpots])
   const [includes, setIncludes] = useState('')
@@ -726,36 +733,37 @@ export function ListItem() {
                 </div>
 
                 <div className="form-group-label form-group-label-spaced">Lender &amp; pickup details</div>
+                {!accountUser && (
+                  <div className="edit-booked-notice" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                    <span>Sign in with OTP so your name and mobile number are verified automatically.</span>
+                    <Link to="/dashboard?next=/list" className="button button-primary" style={{ padding: '7px 14px', fontSize: 13 }}>
+                      Sign in with OTP
+                    </Link>
+                  </div>
+                )}
                 <div className="form-grid">
                   <label className="field">
-                    <span>Your name</span>
+                    <span>Your name (from account)</span>
                     <input
                       value={ownerName}
-                      onChange={(event) => setOwnerName(event.target.value)}
-                      placeholder="Your full name"
-                      maxLength={60}
-                      required
+                      placeholder="Sign in with OTP to verify"
+                      readOnly
+                      disabled
+                      className="field-locked"
                     />
                   </label>
                   <label className="field">
-                    <span>Mobile number (10 digits, for handover)</span>
+                    <span>Mobile number (verified via OTP)</span>
                     <div className="phone-field">
                       <span>+91</span>
                       <input
                         value={ownerPhone}
-                        onChange={(event) => setOwnerPhone(normalizeIndianMobile(event.target.value))}
-                        inputMode="numeric"
-                        pattern="[6-9][0-9]{9}"
-                        placeholder="9876543210"
-                        maxLength={10}
-                        required
+                        placeholder="Sign in with OTP to verify"
+                        readOnly
+                        disabled
+                        className="field-locked"
                       />
                     </div>
-                    {ownerPhone.length > 0 && !phoneValid && (
-                      <small style={{ color: '#c43e2f' }}>
-                        Enter a valid 10-digit Indian mobile number (starts with 6–9)
-                      </small>
-                    )}
                   </label>
                   <label className="field">
                     <span>Society</span>
