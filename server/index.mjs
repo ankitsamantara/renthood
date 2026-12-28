@@ -1514,10 +1514,63 @@ app.get('/api/admin/listings', async (req, res, next) => {
       return
     }
     const db = await readDb()
+    const listingLookup = new Map()
+    for (const item of [...seedListings, ...db.listings]) {
+      listingLookup.set(item.id, item)
+    }
+    const enrichedBookings = db.bookings.map((booking) => {
+      const matched = listingLookup.get(booking.listingId)
+      const startMs = Date.parse(`${booking.start}T00:00:00Z`)
+      const payoutDueDate = Number.isFinite(startMs)
+        ? new Date(startMs + 86_400_000).toISOString().slice(0, 10)
+        : booking.start
+      return {
+        ...booking,
+        lenderName: matched?.owner?.name || 'RentHood Lender',
+        lenderPhone: matched?.owner?.phone || '',
+        payoutDueDate,
+        borrowerPaymentVerified: Boolean(booking.borrowerPaymentVerified),
+        lenderPayoutStatus: booking.lenderPayoutStatus || 'pending',
+        depositRefundStatus: booking.depositRefundStatus || 'held',
+      }
+    })
     res.json({
       listings: db.listings,
-      bookings: db.bookings,
+      bookings: enrichedBookings,
     })
+  } catch (error) {
+    next(error)
+  }
+})
+
+app.patch('/api/admin/bookings/:id/settlement', async (req, res, next) => {
+  try {
+    if (!ADMIN_TOKEN || req.get('x-admin-token') !== ADMIN_TOKEN) {
+      res.status(401).json({ error: 'Admin token required.' })
+      return
+    }
+    const id = cleanString(req.params.id, 100)
+    const body = req.body || {}
+    const db = await readDb()
+    const booking = db.bookings.find((item) => item.id === id || item.orderId === id)
+    if (!booking) {
+      res.status(404).json({ error: 'Booking not found.' })
+      return
+    }
+    if (body.borrowerPaymentVerified !== undefined) {
+      booking.borrowerPaymentVerified = Boolean(body.borrowerPaymentVerified)
+    }
+    if (body.lenderPayoutStatus === 'paid' || body.lenderPayoutStatus === 'pending') {
+      booking.lenderPayoutStatus = body.lenderPayoutStatus
+      booking.lenderPaidAt = body.lenderPayoutStatus === 'paid' ? new Date().toISOString() : undefined
+    }
+    if (body.depositRefundStatus === 'refunded' || body.depositRefundStatus === 'held') {
+      booking.depositRefundStatus = body.depositRefundStatus
+      booking.depositRefundedAt =
+        body.depositRefundStatus === 'refunded' ? new Date().toISOString() : undefined
+    }
+    await writeDb(db)
+    res.json({ ok: true, booking })
   } catch (error) {
     next(error)
   }

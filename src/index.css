@@ -10885,6 +10885,49 @@ h2.eyebrow.section-title-single {
   }
 }
 
+.settlement-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.settlement-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.settlement-chip:hover {
+  border-color: var(--forest);
+}
+
+.settlement-chip.is-done {
+  border-color: #9fd5ae;
+  background: #eaf7ee;
+  color: #165e33;
+}
+
+.settlement-upi-link {
+  border-color: var(--forest);
+  background: var(--forest);
+  color: var(--cream);
+}
+
+.settlement-upi-link:hover {
+  background: #163021;
+}
+
 /* ==========================================================================
    Mobile Compatibility Pass (360px - 1120px)
    Ensures all refreshed UI flows stay crisp, tap-friendly, and overflow-free
