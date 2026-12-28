@@ -121,6 +121,14 @@ export interface Booking {
   createdAt: string
   status: 'confirmed' | 'completed'
   mode: 'handover' | 'demo' | 'cashfree'
+  borrowerPaymentVerified?: boolean
+  lenderPayoutStatus?: 'pending' | 'paid'
+  lenderPaidAt?: string
+  depositRefundStatus?: 'held' | 'refunded'
+  depositRefundedAt?: string
+  lenderName?: string
+  lenderPhone?: string
+  payoutDueDate?: string
 }
 
 export interface ListingDraft {

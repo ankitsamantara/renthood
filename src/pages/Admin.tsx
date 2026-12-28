@@ -5,11 +5,13 @@ import {
   CalendarDays,
   Check,
   Clock3,
+  IndianRupee,
   KeyRound,
   LogOut,
   Phone,
   RefreshCw,
   ShieldCheck,
+  Smartphone,
   Trash2,
   X,
 } from 'lucide-react'
@@ -20,6 +22,7 @@ import {
   formatIndianMobile,
   formatINR,
   societyBySlug,
+  toISODate,
 } from '../lib'
 import type { Booking, Listing } from '../types'
 
@@ -110,6 +113,37 @@ export function Admin() {
       if (action === 'approve') notify('Listing approved and now live for residents!')
       else if (action === 'reject') notify('Listing rejected and hidden from public view.', 'info')
       else notify('Listing permanently deleted.', 'info')
+      await loadAdminData(token)
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function updateSettlement(
+    bookingId: string,
+    patch: {
+      borrowerPaymentVerified?: boolean
+      lenderPayoutStatus?: 'pending' | 'paid'
+      depositRefundStatus?: 'held' | 'refunded'
+    },
+  ) {
+    if (!token || busyId) return
+    setBusyId(bookingId)
+    try {
+      const response = await fetch(`/api/admin/bookings/${encodeURIComponent(bookingId)}/settlement`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-token': token,
+        },
+        body: JSON.stringify(patch),
+      })
+      if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as { error?: string }
+        notify(data.error || 'Could not update settlement status.', 'info')
+        return
+      }
+      notify('Settlement status updated!')
       await loadAdminData(token)
     } finally {
       setBusyId(null)
@@ -223,7 +257,7 @@ export function Admin() {
             <X size={15} /> Rejected <span>{rejected.length}</span>
           </button>
           <button type="button" className={tab === 'bookings' ? 'active' : ''} onClick={() => setTab('bookings')}>
-            <CalendarDays size={15} /> Bookings <span>{bookings.length}</span>
+            <IndianRupee size={15} /> Payouts &amp; Refunds <span>{bookings.length}</span>
           </button>
         </div>
 
@@ -315,44 +349,156 @@ export function Admin() {
               </div>
             )}
           </div>
-        ) : (
-          <div className="dashboard-content">
-            {bookings.length > 0 ? (
-              <section className="panel">
-                <div className="activity-list activity-list-large">
-                  {bookings.map((b) => (
-                    <div className="booking-row" key={b.id}>
-                      <img src={b.listingImage} alt={b.listingTitle} />
-                      <div className="booking-main">
-                        <div>
-                          <strong>{b.listingTitle}</strong>
-                          <span className="status-pill status-confirmed">{b.mode}</span>
-                        </div>
-                        <p>
-                          <CalendarDays size={13} /> {formatDate(b.start)} → {formatDate(b.end)} · Order{' '}
-                          {b.orderId.slice(-10).toUpperCase()}
-                        </p>
-                        <p>
-                          <Phone size={13} /> {b.customer.name} ({formatIndianMobile(b.customer.phone)}) ·{' '}
-                          {b.customer.tower || ''} {b.customer.flat ? `Flat ${b.customer.flat}` : ''}
-                        </p>
-                      </div>
-                      <div className="booking-amount">
-                        <span>Total</span>
-                        <strong>{b.total === 0 ? 'Free' : formatINR(b.total)}</strong>
-                      </div>
-                    </div>
-                  ))}
+        ) : (() => {
+          const todayIso = toISODate(new Date())
+          let pendingPayoutTotal = 0
+          let heldDepositTotal = 0
+          let renthoodRevenueTotal = 0
+          for (const b of bookings) {
+            const gross = Math.max(0, Number(b.subtotal) || 0)
+            const commission = Math.round(gross * 0.1)
+            const lenderNet = gross - commission
+            renthoodRevenueTotal += commission + (Number(b.serviceFee) || 0)
+            if ((b.lenderPayoutStatus || 'pending') !== 'paid') pendingPayoutTotal += lenderNet
+            if ((b.depositRefundStatus || 'held') !== 'refunded') heldDepositTotal += Number(b.deposit) || 0
+          }
+          return (
+            <div className="dashboard-content">
+              <div className="earnings-overview-grid">
+                <div className="earnings-overview-card earnings-overview-primary">
+                  <span>Pending T+1 lender payouts</span>
+                  <strong>{formatINR(pendingPayoutTotal)}</strong>
+                  <small>90% of rent · release 1 day after pickup</small>
                 </div>
-              </section>
-            ) : (
-              <div className="dashboard-empty">
-                <span><CalendarDays size={28} /></span>
-                <h3>No bookings yet.</h3>
+                <div className="earnings-overview-card">
+                  <span>Deposits currently held</span>
+                  <strong>{formatINR(heldDepositTotal)}</strong>
+                  <small>Refund to borrower after clean return</small>
+                </div>
+                <div className="earnings-overview-card">
+                  <span>RentHood net revenue</span>
+                  <strong>{formatINR(renthoodRevenueTotal)}</strong>
+                  <small>10% lender commission + 6% borrower fee</small>
+                </div>
               </div>
-            )}
-          </div>
-        )}
+
+              {bookings.length > 0 ? (
+                <section className="panel">
+                  <div className="activity-list activity-list-large">
+                    {bookings.map((b) => {
+                      const gross = Math.max(0, Number(b.subtotal) || 0)
+                      const commission = Math.round(gross * 0.1)
+                      const lenderPayout = gross - commission
+                      const payoutDueDate = b.payoutDueDate || b.start
+                      const isPayoutDue = todayIso >= payoutDueDate && b.lenderPayoutStatus !== 'paid'
+                      const isBusy = busyId === b.id
+                      const lenderPayUri = b.lenderPhone
+                        ? `upi://pay?pa=${encodeURIComponent(`${b.lenderPhone}@upi`)}&pn=${encodeURIComponent(b.lenderName || 'RentHood Lender')}&am=${encodeURIComponent(String(lenderPayout))}&cu=INR&tn=${encodeURIComponent(`RentHood Payout ${b.orderId.slice(-8)}`)}`
+                        : ''
+                      return (
+                        <div className="booking-row" key={b.id}>
+                          <img src={b.listingImage} alt={b.listingTitle} />
+                          <div className="booking-main">
+                            <div>
+                              <strong>{b.listingTitle}</strong>
+                              <span className={`status-pill ${b.lenderPayoutStatus === 'paid' ? 'status-confirmed' : isPayoutDue ? 'status-tomorrow' : 'status-returned'}`}>
+                                {b.lenderPayoutStatus === 'paid'
+                                  ? 'Lender paid'
+                                  : isPayoutDue
+                                    ? `T+1 Payout due (${formatDate(payoutDueDate)})`
+                                    : `T+1 Payout: ${formatDate(payoutDueDate)}`}
+                              </span>
+                            </div>
+                            <p>
+                              <CalendarDays size={13} /> {formatDate(b.start)} → {formatDate(b.end)} · Order{' '}
+                              {b.orderId.slice(-10).toUpperCase()}
+                            </p>
+                            <p>
+                              <Phone size={13} /> Borrower: <strong>{b.customer.name}</strong> ({formatIndianMobile(b.customer.phone)}) · Paid {formatINR(b.total)}
+                            </p>
+                            <p>
+                              Lender: <strong>{b.lenderName || 'Lender'}</strong>
+                              {b.lenderPhone ? ` (${formatIndianMobile(b.lenderPhone)})` : ''} · Payout <strong>{formatINR(lenderPayout)}</strong> (Rent {formatINR(gross)} − 10% fee {formatINR(commission)}) · Deposit <strong>{formatINR(b.deposit)}</strong>
+                            </p>
+                            <div className="settlement-controls">
+                              <button
+                                type="button"
+                                className={`settlement-chip ${b.borrowerPaymentVerified ? 'is-done' : ''}`}
+                                disabled={isBusy}
+                                onClick={() =>
+                                  updateSettlement(b.id, {
+                                    borrowerPaymentVerified: !b.borrowerPaymentVerified,
+                                  })
+                                }
+                              >
+                                <Check size={13} />{' '}
+                                {b.borrowerPaymentVerified ? 'UPI received ✓' : 'Verify UPI received'}
+                              </button>
+
+                              {lenderPayout > 0 && (
+                                <>
+                                  {lenderPayUri && b.lenderPayoutStatus !== 'paid' && (
+                                    <a href={lenderPayUri} className="settlement-chip settlement-upi-link">
+                                      <Smartphone size={13} /> Pay Lender {formatINR(lenderPayout)}
+                                    </a>
+                                  )}
+                                  <button
+                                    type="button"
+                                    className={`settlement-chip ${b.lenderPayoutStatus === 'paid' ? 'is-done' : ''}`}
+                                    disabled={isBusy}
+                                    onClick={() =>
+                                      updateSettlement(b.id, {
+                                        lenderPayoutStatus:
+                                          b.lenderPayoutStatus === 'paid' ? 'pending' : 'paid',
+                                      })
+                                    }
+                                  >
+                                    <Check size={13} />{' '}
+                                    {b.lenderPayoutStatus === 'paid'
+                                      ? `Payout ${formatINR(lenderPayout)} sent ✓`
+                                      : `Mark payout ${formatINR(lenderPayout)} sent`}
+                                  </button>
+                                </>
+                              )}
+
+                              {b.deposit > 0 && (
+                                <button
+                                  type="button"
+                                  className={`settlement-chip ${b.depositRefundStatus === 'refunded' ? 'is-done' : ''}`}
+                                  disabled={isBusy}
+                                  onClick={() =>
+                                    updateSettlement(b.id, {
+                                      depositRefundStatus:
+                                        b.depositRefundStatus === 'refunded' ? 'held' : 'refunded',
+                                    })
+                                  }
+                                >
+                                  <Check size={13} />{' '}
+                                  {b.depositRefundStatus === 'refunded'
+                                    ? `Deposit ${formatINR(b.deposit)} refunded ✓`
+                                    : `Mark deposit ${formatINR(b.deposit)} refunded`}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          <div className="booking-amount">
+                            <span>RentHood rev</span>
+                            <strong>{formatINR(commission + (Number(b.serviceFee) || 0))}</strong>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </section>
+              ) : (
+                <div className="dashboard-empty">
+                  <span><IndianRupee size={28} /></span>
+                  <h3>No bookings or payouts yet.</h3>
+                </div>
+              )}
+            </div>
+          )
+        })()}
       </div>
     </main>
   )
