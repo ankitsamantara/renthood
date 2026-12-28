@@ -7,6 +7,7 @@ import {
   formatINR,
   googleMapsLink,
   societyBySlug,
+  summarizeSubtitle,
 } from '../lib'
 import { useApp } from '../store'
 
@@ -17,6 +18,10 @@ export function ListingCard({ listing, compact = false }: { listing: Listing; co
   const listingSociety = societyBySlug[listing.societyId]
   const distanceLabel =
     listing.distanceKm === 0 ? '< 0.1 km away' : `${listing.distanceKm} km away`
+  const displaySubtitle =
+    listing.subtitle && !/^(Listed in |Free donation in )/i.test(listing.subtitle)
+      ? listing.subtitle
+      : summarizeSubtitle(listing.description, listing.includes) || listing.subtitle
 
   return (
     <article className={cn('listing-card', compact && 'listing-card-compact')}>
@@ -53,7 +58,7 @@ export function ListingCard({ listing, compact = false }: { listing: Listing; co
         <Link to={`/item/${listing.id}`} className="listing-title-link">
           <h3>{listing.title}</h3>
         </Link>
-        <p className="listing-subtitle">{listing.subtitle}</p>
+        <p className="listing-subtitle">{displaySubtitle}</p>
 
         {listingSociety && (
           <div className="listing-card-location-row">

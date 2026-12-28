@@ -6,6 +6,7 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import {
+  activeStateId,
   hasSupabase,
   persistListingImage,
   persistenceInfo,
@@ -211,6 +212,19 @@ function appOrigin(req) {
   ).replace(/\/$/, '')
 }
 
+function summarizeSubtitle(description, includes, maxLen = 52) {
+  const desc = cleanString(description, 500)
+  const inc = cleanString(includes, 120)
+  const source = desc || (!/^see description$|^you decide$/i.test(inc) ? inc : '')
+  if (!source) return ''
+  const firstChunk = source.split(/(?<=[.!?])\s+|\s+[•|—–]\s+/)[0].trim()
+  const candidate = firstChunk.replace(/[.!?,;:\s]+$/, '')
+  if (candidate.length <= maxLen) return candidate
+  const clipped = candidate.slice(0, maxLen)
+  const lastSpace = clipped.lastIndexOf(' ')
+  return `${(lastSpace > 18 ? clipped.slice(0, lastSpace) : clipped).replace(/[,;:\s-]+$/, '')}…`
+}
+
 function makeBooking(order) {
   return {
     id: bookingId(),
@@ -283,8 +297,11 @@ app.get('/api/listings', async (req, res, next) => {
       req.query.radiusKm !== undefined && Number.isFinite(Number(req.query.radiusKm))
         ? Math.max(0, Number(req.query.radiusKm))
         : EXCHANGE_RADIUS_KM
+    const todayIso = new Date().toISOString().slice(0, 10)
     const approvedUserListings = db.listings.filter(
-      (item) => item.approvalStatus === 'approved',
+      (item) =>
+        item.approvalStatus === 'approved' &&
+        (!item.availableTo || String(item.availableTo) >= todayIso),
     )
     const combined = [...seedListings, ...approvedUserListings]
       .map((item) => {
@@ -911,10 +928,19 @@ app.post('/api/listings', async (req, res, next) => {
       listingType,
       approvalStatus: 'pending',
       title,
-      subtitle: cleanString(body.subtitle, 80) || (isDonation ? `Free donation in ${society.name}` : `Listed in ${society.name}`),
+      subtitle:
+        cleanString(body.subtitle, 80) ||
+        summarizeSubtitle(description, body.includes) ||
+        (isDonation ? `Free donation in ${society.name}` : `Listed in ${society.name}`),
       category,
       pricePerDay,
+      threeDayPrice: isDonation ? 0 : Number(body.threeDayPrice) || undefined,
+      weeklyPrice: isDonation ? 0 : Number(body.weeklyPrice) || undefined,
+      monthlyPrice: isDonation ? 0 : Number(body.monthlyPrice) || undefined,
       deposit,
+      threeDayDeposit: isDonation ? 0 : Number(body.threeDayDeposit) || undefined,
+      weeklyDeposit: isDonation ? 0 : Number(body.weeklyDeposit) || undefined,
+      monthlyDeposit: isDonation ? 0 : Number(body.monthlyDeposit) || undefined,
       image: cleanString(body.image, 6_000_000) || categories.find((item) => item.slug === category).image,
       location: pickupSpot,
       distanceKm: 0,
@@ -944,6 +970,8 @@ app.post('/api/listings', async (req, res, next) => {
       handover: `Pickup from ${pickupSpot}${ownerFlat ? `, Flat ${ownerFlat}` : ''}, ${society.name}. Coordinate on WhatsApp after booking.`,
       badge: isDonation ? 'Free donation' : 'Resident listing',
       availableToday: body.availableToday !== false,
+      availableFrom: cleanString(body.availableFrom, 20) || undefined,
+      availableTo: cleanString(body.availableTo, 20) || undefined,
       isUserListing: true,
     }
 
@@ -1242,11 +1270,211 @@ app.get('/api/account', async (req, res, next) => {
     const myBookings = db.bookings.filter(
       (booking) => normalizeIndianMobile(booking.customer?.phone || '') === phone,
     )
+    const myListingIds = new Set(myListings.map((item) => item.id))
+    const todayIso = new Date().toISOString().slice(0, 10)
+    const listingBookings = db.bookings.filter(
+      (booking) =>
+        myListingIds.has(booking.listingId) &&
+        booking.status !== 'cancelled' &&
+        String(booking.end || '') >= todayIso,
+    )
     res.json({
       phone,
       listings: myListings,
       bookings: myBookings,
+      listingBookings,
     })
+  } catch (error) {
+    next(error)
+  }
+})
+
+app.patch('/api/listings/:id', async (req, res, next) => {
+  try {
+    const id = cleanString(req.params.id, 100)
+    const body = req.body || {}
+    const phone = normalizeIndianMobile(body.phone || '')
+    if (!isValidIndianMobile(phone)) {
+      res.status(401).json({ error: 'Valid lender mobile number is required to edit a listing.' })
+      return
+    }
+    const db = await readDb()
+    const listing = db.listings.find((item) => item.id === id)
+    if (!listing) {
+      res.status(404).json({ error: 'Listing not found.' })
+      return
+    }
+    if (normalizeIndianMobile(listing.owner?.phone || '') !== phone) {
+      res.status(403).json({ error: 'Only the lender who created this listing can edit it.' })
+      return
+    }
+
+    const todayIso = new Date().toISOString().slice(0, 10)
+    const activeBookings = db.bookings.filter(
+      (booking) =>
+        booking.listingId === id &&
+        booking.status !== 'cancelled' &&
+        String(booking.end || '') >= todayIso,
+    )
+
+    const nextAvailableFrom =
+      body.availableFrom !== undefined ? cleanString(body.availableFrom, 20) : listing.availableFrom || ''
+    const nextAvailableTo =
+      body.availableTo !== undefined ? cleanString(body.availableTo, 20) : listing.availableTo || ''
+    const nextAvailableToday =
+      body.availableToday !== undefined ? Boolean(body.availableToday) : listing.availableToday
+
+    if (nextAvailableFrom && nextAvailableTo && nextAvailableTo < nextAvailableFrom) {
+      res.status(400).json({ error: 'Available until date must be on or after Available from date.' })
+      return
+    }
+
+    // Check whether the updated availability window conflicts with any active paid booking
+    for (const booking of activeBookings) {
+      const startsBeforeWindow = nextAvailableFrom && String(booking.start || '') < nextAvailableFrom
+      const endsAfterWindow = nextAvailableTo && String(booking.end || '') > nextAvailableTo
+      const todayBlocked = nextAvailableToday === false && String(booking.start || '') <= todayIso
+      if (startsBeforeWindow || endsAfterWindow || todayBlocked) {
+        res.status(409).json({
+          error: `Your updated availability overlaps with a paid booking (${booking.start} to ${booking.end}). Because the borrower has already paid, please contact RentHood admin on WhatsApp to make this change.`,
+          contactAdmin: true,
+          conflictBooking: { start: booking.start, end: booking.end, orderId: booking.orderId },
+        })
+        return
+      }
+    }
+
+    if (body.title !== undefined) {
+      const nextTitle = cleanString(body.title, 80)
+      if (nextTitle.length < 4) {
+        res.status(400).json({ error: 'Title must be at least 4 characters.' })
+        return
+      }
+      listing.title = nextTitle
+    }
+    if (body.description !== undefined) {
+      const nextDesc = cleanString(body.description, 1000)
+      if (nextDesc.length < 4) {
+        res.status(400).json({ error: 'Description must be at least 4 characters.' })
+        return
+      }
+      listing.description = nextDesc
+      listing.subtitle = summarizeSubtitle(nextDesc, body.includes ?? listing.includes) || listing.subtitle
+    }
+    if (body.includes !== undefined) {
+      listing.includes = cleanString(body.includes, 120) || 'See description'
+    }
+    if (body.condition !== undefined) {
+      const nextCond = cleanString(body.condition, 40)
+      if (nextCond) listing.condition = nextCond
+    }
+    if (body.societyId !== undefined) {
+      const nextSoc = cleanString(body.societyId, 80)
+      if (societyBySlug[nextSoc]) {
+        listing.societyId = nextSoc
+      }
+    }
+    if (body.location !== undefined) {
+      const nextLoc = cleanString(body.location, 80)
+      if (nextLoc) listing.location = nextLoc
+    }
+    const isDonation = listing.listingType === 'donate'
+    if (!isDonation && body.pricePerDay !== undefined) {
+      const nextPrice = Number(body.pricePerDay)
+      if (!Number.isFinite(nextPrice) || nextPrice < 30 || nextPrice > 25000) {
+        res.status(400).json({ error: 'Daily price must be between ₹30 and ₹25,000.' })
+        return
+      }
+      listing.pricePerDay = Math.round(nextPrice)
+    }
+    if (!isDonation && body.threeDayPrice !== undefined) {
+      const n = Number(body.threeDayPrice)
+      if (Number.isFinite(n) && n >= 0) listing.threeDayPrice = Math.round(n)
+    }
+    if (!isDonation && body.weeklyPrice !== undefined) {
+      const n = Number(body.weeklyPrice)
+      if (Number.isFinite(n) && n >= 0) listing.weeklyPrice = Math.round(n)
+    }
+    if (!isDonation && body.monthlyPrice !== undefined) {
+      const n = Number(body.monthlyPrice)
+      if (Number.isFinite(n) && n >= 0) listing.monthlyPrice = Math.round(n)
+    }
+    if (!isDonation && body.deposit !== undefined) {
+      const nextDeposit = Number(body.deposit)
+      if (!Number.isFinite(nextDeposit) || nextDeposit < 0 || nextDeposit > 50000) {
+        res.status(400).json({ error: 'Deposit must be between ₹0 and ₹50,000.' })
+        return
+      }
+      listing.deposit = Math.round(nextDeposit)
+    }
+    if (!isDonation && body.threeDayDeposit !== undefined) {
+      const n = Number(body.threeDayDeposit)
+      if (Number.isFinite(n) && n >= 0) listing.threeDayDeposit = Math.round(n)
+    }
+    if (!isDonation && body.weeklyDeposit !== undefined) {
+      const n = Number(body.weeklyDeposit)
+      if (Number.isFinite(n) && n >= 0) listing.weeklyDeposit = Math.round(n)
+    }
+    if (!isDonation && body.monthlyDeposit !== undefined) {
+      const n = Number(body.monthlyDeposit)
+      if (Number.isFinite(n) && n >= 0) listing.monthlyDeposit = Math.round(n)
+    }
+
+    listing.availableToday = nextAvailableToday
+    listing.availableFrom = nextAvailableFrom || undefined
+    listing.availableTo = nextAvailableTo || undefined
+    listing.updatedAt = new Date().toISOString()
+
+    await writeDb(db)
+    res.json({ ok: true, listing })
+  } catch (error) {
+    next(error)
+  }
+})
+
+app.delete('/api/listings/:id', async (req, res, next) => {
+  try {
+    const id = cleanString(req.params.id, 100)
+    const phone = normalizeIndianMobile(req.query.phone || req.body?.phone || '')
+    if (!isValidIndianMobile(phone)) {
+      res.status(401).json({ error: 'Valid lender mobile number is required to cancel a listing.' })
+      return
+    }
+    const db = await readDb()
+    const index = db.listings.findIndex((item) => item.id === id)
+    if (index === -1) {
+      res.status(404).json({ error: 'Listing not found.' })
+      return
+    }
+    const listing = db.listings[index]
+    if (normalizeIndianMobile(listing.owner?.phone || '') !== phone) {
+      res.status(403).json({ error: 'Only the lender who created this listing can cancel it.' })
+      return
+    }
+
+    const todayIso = new Date().toISOString().slice(0, 10)
+    const activeBooking = db.bookings.find(
+      (booking) =>
+        booking.listingId === id &&
+        booking.status !== 'cancelled' &&
+        String(booking.end || '') >= todayIso,
+    )
+    if (activeBooking) {
+      res.status(409).json({
+        error: `This listing cannot be cancelled directly because it has an active paid booking (${activeBooking.start} to ${activeBooking.end}). Please contact RentHood admin on WhatsApp to coordinate.`,
+        contactAdmin: true,
+        conflictBooking: {
+          start: activeBooking.start,
+          end: activeBooking.end,
+          orderId: activeBooking.orderId,
+        },
+      })
+      return
+    }
+
+    db.listings.splice(index, 1)
+    await writeDb(db)
+    res.json({ ok: true, deletedId: id })
   } catch (error) {
     next(error)
   }
@@ -1433,6 +1661,6 @@ if (fs.existsSync(distDir)) {
 app.listen(PORT, () => {
   console.log(`\n  RentHood API → http://localhost:${PORT}`)
   console.log(`  Cashfree: ${hasCashfreeKeys ? `${CASHFREE_ENV} keys loaded` : 'demo mode (no keys)'}`)
-  console.log(`  Storage: ${hasSupabase ? 'Supabase Postgres + Storage' : 'local JSON + embedded images'}`)
+  console.log(`  Storage: ${hasSupabase ? `Supabase Postgres (state: ${activeStateId}) + Storage` : 'local JSON (server/db.json) + embedded images'}`)
   if (!fs.existsSync(distDir)) console.log('  Frontend: run `npm run dev` for Vite HMR\n')
 })

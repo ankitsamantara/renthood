@@ -32,6 +32,7 @@ import {
   optimizeImage,
   societyBroadcastMessage,
   societyGroupBroadcastUrl,
+  summarizeSubtitle,
   toISODate,
 } from '../lib'
 import type { CategorySlug, Listing, ListingDraft, ListingType } from '../types'
@@ -67,6 +68,13 @@ export function ListItem() {
   const [ownerName, setOwnerName] = useState(accountUser?.name || '')
   const [ownerPhone, setOwnerPhone] = useState(accountUser?.phone || '')
   const ownerFlat = accountUser?.flat || ''
+
+  useEffect(() => {
+    if (accountUser) {
+      setOwnerName(accountUser.name)
+      setOwnerPhone(accountUser.phone)
+    }
+  }, [accountUser])
 
   useEffect(() => {
     setArea(listingSociety.towers[0] || listingSociety.pickupSpots[0] || 'Tower A')
@@ -155,7 +163,9 @@ export function ListItem() {
       societyId: listingSociety.slug,
       listingType,
       title: title || (selectedCategory ? `Your ${selectedCategory.shortName.toLowerCase()} listing` : 'Your item'),
-      subtitle: listingType === 'donate' ? 'Free donation preview' : 'Your listing preview',
+      subtitle:
+        summarizeSubtitle(description, includes) ||
+        (listingType === 'donate' ? 'Free donation preview' : 'Short summary from your description'),
       category: category ?? 'kids-toys',
       pricePerDay: listingType === 'donate' ? 0 : price,
       deposit: listingType === 'donate' ? 0 : deposit,
@@ -289,15 +299,24 @@ export function ListItem() {
         societyId: listingSociety.slug,
         listingType,
         title: title.trim(),
+        subtitle: summarizeSubtitle(description, includes) || undefined,
         category,
         pricePerDay: listingType === 'donate' ? 0 : price,
+        threeDayPrice: listingType === 'donate' ? 0 : threeDayPrice,
+        weeklyPrice: listingType === 'donate' ? 0 : weeklyPrice,
+        monthlyPrice: listingType === 'donate' ? 0 : monthlyPrice,
         deposit: listingType === 'donate' ? 0 : deposit,
+        threeDayDeposit: listingType === 'donate' ? 0 : threeDayDeposit,
+        weeklyDeposit: listingType === 'donate' ? 0 : weeklyDeposit,
+        monthlyDeposit: listingType === 'donate' ? 0 : monthlyDeposit,
         location: area,
         condition,
         includes: includes.trim() || undefined,
         description: description.trim(),
         image: previewImage,
         availableToday: availability,
+        availableFrom: availableFrom || undefined,
+        availableTo: availableTo || undefined,
         ownerName: ownerName.trim(),
         ownerPhone: normalizeIndianMobile(ownerPhone),
         ownerFlat: ownerFlat.trim(),
@@ -714,36 +733,37 @@ export function ListItem() {
                 </div>
 
                 <div className="form-group-label form-group-label-spaced">Lender &amp; pickup details</div>
+                {!accountUser && (
+                  <div className="edit-booked-notice" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                    <span>Sign in first so your name and mobile number are filled in automatically.</span>
+                    <Link to="/dashboard?next=/list" className="button button-primary" style={{ padding: '7px 14px', fontSize: 13 }}>
+                      Sign in
+                    </Link>
+                  </div>
+                )}
                 <div className="form-grid">
                   <label className="field">
-                    <span>Your name</span>
+                    <span>Your name (from account)</span>
                     <input
                       value={ownerName}
-                      onChange={(event) => setOwnerName(event.target.value)}
-                      placeholder="Your full name"
-                      maxLength={60}
-                      required
+                      placeholder="Sign in to auto-fill"
+                      readOnly
+                      disabled
+                      className="field-locked"
                     />
                   </label>
                   <label className="field">
-                    <span>Mobile number (10 digits, for handover)</span>
+                    <span>Mobile number (from account)</span>
                     <div className="phone-field">
                       <span>+91</span>
                       <input
                         value={ownerPhone}
-                        onChange={(event) => setOwnerPhone(normalizeIndianMobile(event.target.value))}
-                        inputMode="numeric"
-                        pattern="[6-9][0-9]{9}"
-                        placeholder="9876543210"
-                        maxLength={10}
-                        required
+                        placeholder="Sign in to auto-fill"
+                        readOnly
+                        disabled
+                        className="field-locked"
                       />
                     </div>
-                    {ownerPhone.length > 0 && !phoneValid && (
-                      <small style={{ color: '#c43e2f' }}>
-                        Enter a valid 10-digit Indian mobile number (starts with 6–9)
-                      </small>
-                    )}
                   </label>
                   <label className="field">
                     <span>Society</span>

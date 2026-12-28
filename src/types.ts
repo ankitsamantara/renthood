@@ -32,7 +32,13 @@ export interface Listing {
   subtitle: string
   category: CategorySlug
   pricePerDay: number
+  threeDayPrice?: number
+  weeklyPrice?: number
+  monthlyPrice?: number
   deposit: number
+  threeDayDeposit?: number
+  weeklyDeposit?: number
+  monthlyDeposit?: number
   image: string
   location: string
   distanceKm: number
@@ -47,6 +53,8 @@ export interface Listing {
   handover: string
   badge: string
   availableToday: boolean
+  availableFrom?: string
+  availableTo?: string
   isUserListing?: boolean
 }
 
@@ -119,15 +127,24 @@ export interface ListingDraft {
   societyId?: string
   listingType?: ListingType
   title: string
+  subtitle?: string
   category: CategorySlug
   pricePerDay: number
+  threeDayPrice?: number
+  weeklyPrice?: number
+  monthlyPrice?: number
   deposit: number
+  threeDayDeposit?: number
+  weeklyDeposit?: number
+  monthlyDeposit?: number
   location: string
   condition: string
   includes?: string
   description: string
   image: string
   availableToday?: boolean
+  availableFrom?: string
+  availableTo?: string
   ownerName?: string
   ownerPhone?: string
   ownerFlat?: string

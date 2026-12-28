@@ -14,12 +14,14 @@ const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
 const SUPABASE_BUCKET = process.env.SUPABASE_BUCKET || 'renthood-listing-images'
 const STATE_ID = process.env.SUPABASE_STATE_ID || 'main'
 const STATE_TABLE = 'renthood_state'
+const forceLocalDb = ['1', 'true', 'yes'].includes(String(process.env.USE_LOCAL_DB || '').trim().toLowerCase())
 
-export const hasSupabase = Boolean(SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY)
+export const hasSupabase = !forceLocalDb && Boolean(SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY)
+export const activeStateId = hasSupabase ? STATE_ID : 'local-json'
 
 export function persistenceInfo() {
   return {
-    metadata: hasSupabase ? 'supabase-postgres' : 'local-json',
+    metadata: hasSupabase ? `supabase-postgres:${STATE_ID}` : 'local-json',
     images: hasSupabase ? `supabase-storage:${SUPABASE_BUCKET}` : 'embedded-data-urls',
   }
 }

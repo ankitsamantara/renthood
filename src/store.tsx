@@ -472,7 +472,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         listingType: isDonation ? 'donate' : 'rent',
         approvalStatus: 'pending',
         title: draft.title,
-        subtitle: isDonation ? `Free donation in ${targetSociety.name}` : `Listed in ${targetSociety.name}`,
+        subtitle:
+          draft.subtitle?.trim() ||
+          (isDonation ? `Free donation in ${targetSociety.name}` : `Listed in ${targetSociety.name}`),
         category: draft.category,
         pricePerDay: isDonation ? 0 : draft.pricePerDay,
         deposit: isDonation ? 0 : draft.deposit,
