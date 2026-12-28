@@ -298,6 +298,8 @@ export function ListItem() {
         description: description.trim(),
         image: previewImage,
         availableToday: availability,
+        availableFrom: availableFrom || undefined,
+        availableTo: availableTo || undefined,
         ownerName: ownerName.trim(),
         ownerPhone: normalizeIndianMobile(ownerPhone),
         ownerFlat: ownerFlat.trim(),

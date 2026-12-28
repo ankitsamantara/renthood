@@ -47,6 +47,8 @@ export interface Listing {
   handover: string
   badge: string
   availableToday: boolean
+  availableFrom?: string
+  availableTo?: string
   isUserListing?: boolean
 }
 
@@ -128,6 +130,8 @@ export interface ListingDraft {
   description: string
   image: string
   availableToday?: boolean
+  availableFrom?: string
+  availableTo?: string
   ownerName?: string
   ownerPhone?: string
   ownerFlat?: string
