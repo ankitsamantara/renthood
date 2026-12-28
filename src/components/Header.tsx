@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import {
   ArrowUpRight,
+  Check,
+  ChevronDown,
   Heart,
   LocateFixed,
   MapPin,
@@ -19,17 +21,35 @@ export function Header() {
   const {
     wishlist,
     accountUser,
+    activeSociety,
+    societies,
+    setSociety,
     userLocation,
+    isOutsideServiceRadius,
     locating,
     detectUserLocation,
     exchangeRadiusKm,
   } = useApp()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [locMenuOpen, setLocMenuOpen] = useState(false)
+  const locWrapRef = useRef<HTMLDivElement>(null)
   const route = useLocation()
 
   useEffect(() => {
     setMenuOpen(false)
+    setLocMenuOpen(false)
   }, [route.pathname])
+
+  useEffect(() => {
+    if (!locMenuOpen) return
+    function onOutside(event: MouseEvent) {
+      if (locWrapRef.current && !locWrapRef.current.contains(event.target as Node)) {
+        setLocMenuOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', onOutside)
+    return () => document.removeEventListener('mousedown', onOutside)
+  }, [locMenuOpen])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -46,7 +66,11 @@ export function Header() {
         <div className="container announcement-inner">
           <p>
             <Sparkles size={14} />
-            <span>Showing verified rentals within {exchangeRadiusKm} km of your location ({userLocation.label}).</span>
+            <span>
+              {isOutsideServiceRadius
+                ? `You're ${userLocation.label} — browsing rentals in our ${activeSociety.name} cluster.`
+                : `Showing verified rentals within ${exchangeRadiusKm} km of your location (${userLocation.label}).`}
+            </span>
           </p>
           <a
             href={whatsappLink('Hi RentHood! I am testing the platform and want to share feedback.')}
@@ -73,16 +97,55 @@ export function Header() {
               {wishlist.length > 0 && <span className="icon-count">{wishlist.length}</span>}
             </Link>
 
-            <button
-              type="button"
-              className="location-button"
-              onClick={() => detectUserLocation()}
-              disabled={locating}
-              title={`Update your current GPS location (${exchangeRadiusKm} km radius)`}
-            >
-              <LocateFixed size={15} />
-              <span>{locating ? 'Locating…' : userLocation.label}</span>
-            </button>
+            <div className="location-picker-wrap" ref={locWrapRef}>
+              <button
+                type="button"
+                className="location-button"
+                onClick={() => setLocMenuOpen((open) => !open)}
+                disabled={locating}
+                aria-expanded={locMenuOpen}
+                title="Change society or detect GPS location"
+              >
+                <LocateFixed size={14} />
+                <span>{locating ? 'Locating…' : userLocation.label}</span>
+                <ChevronDown size={13} />
+              </button>
+
+              {locMenuOpen && (
+                <div className="location-popover" role="menu">
+                  <button
+                    type="button"
+                    className="location-popover-gps"
+                    onClick={() => {
+                      setLocMenuOpen(false)
+                      detectUserLocation()
+                    }}
+                  >
+                    <LocateFixed size={15} />
+                    <span>Detect my GPS location</span>
+                  </button>
+                  <div className="location-popover-label">Or pick your society</div>
+                  {societies.map((soc) => {
+                    const isActive = activeSociety.slug === soc.slug && userLocation.source === 'default'
+                    return (
+                      <button
+                        type="button"
+                        key={soc.slug}
+                        className={isActive ? 'active' : ''}
+                        onClick={() => {
+                          setSociety(soc.slug)
+                          setLocMenuOpen(false)
+                        }}
+                      >
+                        <MapPin size={14} />
+                        <span>{soc.name}</span>
+                        {isActive && <Check size={14} className="loc-check" />}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
 
             <Link to="/dashboard" className="account-header-btn" aria-label="Your account">
               {accountUser ? (
