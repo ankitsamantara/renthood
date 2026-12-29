@@ -11225,23 +11225,12 @@ h2.eyebrow.section-title-single {
 }
 
 /* ==========================================================================
-   Native Mobile App-Feel & Cross-Device Compatibility (iOS & Android)
+   Unified RentHood v2 UI (Consistent across Desktop, Tablet & Mobile)
    ========================================================================== */
 
 html,
 body {
   overflow-x: clip;
-}
-
-/* Hide mobile-only app elements on desktop */
-.mobile-trust-strip,
-.mobile-see-all,
-.mobile-cat-icon-box,
-.mobile-list-banner,
-.mobile-rating-pill,
-.mobile-card-distance,
-.mobile-verified-pill {
-  display: none;
 }
 
 @keyframes rhSlideUp {
@@ -11255,10 +11244,505 @@ body {
   }
 }
 
+/* 1. Unified Hero: Clean typography + Search + Sage Trust Pills (all viewports) */
+.hero.hero-compact {
+  padding-top: 32px;
+  padding-bottom: 18px;
+}
+
+.hero-compact-grid {
+  display: block;
+  gap: 0;
+}
+
+.hero-compact-left {
+  max-width: 720px;
+}
+
+.hero-compact-visual,
+.hero-lede-list {
+  display: none !important;
+}
+
+.hero.hero-compact h1 {
+  font-size: clamp(32px, 4.4vw, 52px);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+
+.hero-lede-kicker {
+  margin-top: 10px !important;
+  margin-bottom: 0 !important;
+  font-size: 16px !important;
+  color: var(--muted) !important;
+  font-weight: 450 !important;
+}
+
+.hero-search-inline {
+  margin-top: 18px;
+  max-width: 640px;
+  width: 100%;
+}
+
+.search-wrap {
+  margin-top: 0;
+  width: 100%;
+}
+
+.search-card.search-card-single {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  gap: 10px;
+  padding: 5px 7px 5px 16px;
+  height: 54px;
+  border-radius: 16px;
+  border: 1px solid rgba(19, 51, 38, 0.1);
+  background: #ffffff;
+  box-shadow: 0 4px 18px rgba(19, 51, 38, 0.06);
+}
+
+.search-card.search-card-single .search-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+}
+
+.search-card.search-card-single .search-field label {
+  display: none;
+}
+
+.search-card.search-card-single .search-control-input {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+}
+
+.search-card.search-card-single .search-control svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  color: var(--muted);
+}
+
+.search-card.search-card-single .search-input-stage {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 40px;
+  display: flex;
+  align-items: center;
+}
+
+.search-card.search-card-single .search-control-input input {
+  width: 100%;
+  height: 40px;
+  font-size: 16px;
+  line-height: 40px;
+  padding: 0;
+}
+
+.search-rotating-placeholder {
+  font-size: 15px;
+  line-height: 1.2;
+  max-width: 100%;
+}
+
+.search-card.search-card-single .search-submit {
+  flex: 0 0 auto;
+  height: 40px;
+  padding: 0 18px;
+  margin: 0;
+  border-radius: 12px;
+  background: #133326;
+  color: #f7f2e7;
+  font-size: 13.5px;
+}
+
+/* Sage trust pills under search (all viewports) */
+.mobile-trust-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.mobile-trust-strip span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: #e8f0eb;
+  color: #133326;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mobile-trust-strip svg {
+  color: #133326;
+  flex-shrink: 0;
+}
+
+.mobile-see-all {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--forest);
+  text-decoration: none;
+}
+
+/* 2. Unified Section Headers (1-line space-between) */
+.hero.hero-compact + .categories-section {
+  padding-top: 22px;
+  padding-bottom: 14px;
+}
+
+.categories-section .section-head,
+.listings-section .section-head {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: nowrap !important;
+  gap: 12px;
+  margin-bottom: 14px;
+  text-align: left !important;
+}
+
+.categories-section .section-head h2.eyebrow,
+.listings-section .section-head h2.eyebrow {
+  margin: 0 !important;
+  font-size: 12px !important;
+  letter-spacing: 0.1em !important;
+  line-height: 1.25 !important;
+  text-align: left !important;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.categories-section .section-head h2.eyebrow::before,
+.listings-section .section-head h2.eyebrow::before {
+  display: none !important;
+}
+
+/* 3. Unified White Pastel-Icon Category Tiles (5-col desktop, 3-col tablet, swipe mobile) */
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.category-card,
+.category-card:first-child {
+  min-height: auto !important;
+  height: auto;
+  padding: 16px 15px;
+  border-radius: 18px;
+  border: 1px solid rgba(19, 51, 38, 0.08);
+  background: #ffffff !important;
+  color: #133326 !important;
+  box-shadow: 0 2px 12px rgba(19, 51, 38, 0.04);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.category-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(19, 51, 38, 0.16);
+  box-shadow: 0 8px 22px rgba(19, 51, 38, 0.08);
+}
+
+.category-card > img,
+.category-overlay,
+.category-top,
+.category-content > p,
+.category-arrow {
+  display: none !important;
+}
+
+.mobile-cat-icon-box {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+}
+
+.category-content {
+  position: static;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  width: 100%;
+}
+
+.category-content h3 {
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #133326;
+  text-shadow: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.category-foot {
+  margin-top: 4px;
+  padding-top: 0;
+  border-top: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+/* 4. Dark Forest "FOR LENDERS" Promo Card (Desktop & Mobile) */
+.lender-promo-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 18px;
+  padding: 24px 26px;
+  border-radius: 22px;
+  background: #133326;
+  color: #f7f2e7;
+  text-decoration: none;
+  box-shadow: 0 10px 28px rgba(19, 51, 38, 0.14);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lender-promo-card::after {
+  content: '';
+  position: absolute;
+  top: -36px;
+  right: -24px;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: rgba(247, 242, 231, 0.06);
+  pointer-events: none;
+}
+
+.lender-promo-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px rgba(19, 51, 38, 0.2);
+}
+
+.lender-promo-copy {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.lender-promo-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(244, 201, 93, 0.16);
+  color: #f4c95d;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.lender-promo-copy h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2.2vw, 28px);
+  font-weight: 600;
+  line-height: 1.2;
+  color: #ffffff;
+}
+
+.lender-promo-copy p {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: rgba(247, 242, 231, 0.72);
+  line-height: 1.4;
+}
+
+.lender-promo-arrow {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: #f4c95d;
+  color: #133326;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+  transition: transform 0.2s ease;
+}
+
+.lender-promo-card:hover .lender-promo-arrow {
+  transform: translateX(3px);
+}
+
+/* 5. Unified Minimal Listing Cards (all viewports) */
+.listings-section {
+  padding-top: 20px;
+  padding-bottom: 48px;
+}
+
+.listing-card {
+  border-radius: 18px;
+  border: 1px solid rgba(19, 51, 38, 0.08);
+  background: #ffffff;
+  box-shadow: 0 2px 12px rgba(19, 51, 38, 0.04);
+}
+
+.listing-card-media {
+  aspect-ratio: 4 / 3;
+}
+
+.listing-card-badges,
+.listing-distance {
+  display: none !important;
+}
+
+.mobile-rating-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  padding: 4px 8px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #133326;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(19, 51, 38, 0.12);
+}
+
+.mobile-rating-pill svg {
+  color: #133326;
+}
+
+.listing-card-body {
+  padding: 12px 14px 14px;
+}
+
+.listing-card-eyebrow,
+.listing-subtitle,
+.listing-card-location-row,
+.listing-card-footer .owner-mini,
+.available-dot {
+  display: none !important;
+}
+
+.listing-card h3 {
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #133326;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+}
+
+.mobile-card-distance {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mobile-card-distance svg {
+  color: #d9725b;
+  flex-shrink: 0;
+}
+
+.mobile-card-distance span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.listing-card-footer {
+  margin-top: 11px;
+  padding-top: 0;
+  border-top: 0;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.listing-card .price {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+}
+
+.listing-card .price strong {
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 750;
+  color: #133326;
+}
+
+.listing-card .price span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.mobile-verified-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: #e8f0eb;
+  color: #133326;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+/* Keep Home crisp & consistent across desktop & mobile (How RentHood Works lives in Account) */
+.how-section,
+.earn-section,
+.safety-section,
+.testimonials-section,
+.faq-section,
+.final-cta {
+  display: none;
+}
+
 @media (max-width: 1120px) {
   .category-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
+    gap: 12px;
   }
 }
 
@@ -11357,118 +11841,47 @@ body {
     width: 240px;
   }
 
-  /* 2. Tight, app-first Hero: Headline + Search + Trust Pills */
+  /* 2. Tight mobile Hero sizing */
   .hero.hero-compact {
     padding-top: 14px;
     padding-bottom: 10px;
   }
 
-  .hero-compact-grid {
-    gap: 0;
-  }
-
-  .hero-compact-visual {
-    display: none !important;
-  }
-
   .hero.hero-compact h1 {
     font-size: 28px;
     line-height: 1.12;
-    letter-spacing: -0.02em;
   }
 
   .hero-lede-kicker {
     margin-top: 6px !important;
-    margin-bottom: 0 !important;
     font-size: 13.5px !important;
-    color: var(--muted) !important;
-    font-weight: 450 !important;
-  }
-
-  .hero-lede-list {
-    display: none;
   }
 
   .hero-search-inline {
     margin-top: 14px;
-    width: 100%;
-  }
-
-  .search-wrap {
-    margin-top: 0;
-    width: 100%;
   }
 
   .search-card.search-card-single {
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-content: space-between;
-    width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
-    gap: 8px;
-    padding: 4px 6px 4px 14px;
     height: 48px;
-    border-radius: 14px;
-    border: 1px solid rgba(19, 51, 38, 0.1);
-    background: #ffffff;
-    box-shadow: 0 2px 10px rgba(19, 51, 38, 0.05);
-  }
-
-  .search-card.search-card-single .search-field {
-    flex: 1 1 auto;
-    min-width: 0;
-    width: 100%;
-    padding: 0;
-  }
-
-  .search-card.search-card-single .search-field label {
-    display: none;
-  }
-
-  .search-card.search-card-single .search-control-input {
-    display: flex;
-    align-items: center;
+    padding: 4px 6px 4px 14px;
     gap: 8px;
-    width: 100%;
-    min-width: 0;
+    border-radius: 14px;
   }
 
-  .search-card.search-card-single .search-control svg {
-    width: 16px;
-    height: 16px;
-    flex: 0 0 16px;
-    color: var(--muted);
-  }
-
-  .search-card.search-card-single .search-input-stage {
-    flex: 1 1 auto;
-    min-width: 0;
-    height: 36px;
-    display: flex;
-    align-items: center;
-  }
-
+  .search-card.search-card-single .search-input-stage,
   .search-card.search-card-single .search-control-input input {
-    width: 100%;
     height: 36px;
-    font-size: 16px;
     line-height: 36px;
-    padding: 0;
   }
 
   .search-rotating-placeholder {
     font-size: 14px;
-    line-height: 1.2;
-    max-width: 100%;
   }
 
   .search-card.search-card-single .search-submit {
     flex: 0 0 36px !important;
     width: 36px !important;
     height: 36px !important;
-    margin: 0 !important;
     padding: 0 !important;
     border-radius: 10px;
     background: transparent !important;
@@ -11479,11 +11892,9 @@ body {
     display: none !important;
   }
 
-  /* Horizontal sage trust pills under search (smooth iOS & Android swipe) */
+  /* Horizontal swipe trust pills on mobile */
   .mobile-trust-strip {
-    display: flex;
     flex-wrap: nowrap;
-    gap: 8px;
     margin: 12px -16px 0;
     padding: 0 16px 2px;
     overflow-x: auto;
@@ -11498,65 +11909,27 @@ body {
   }
 
   .mobile-trust-strip span {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    flex: 0 0 auto;
     padding: 6px 11px;
-    border-radius: 999px;
-    background: #e8f0eb;
-    color: #133326;
     font-size: 11.5px;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-
-  .mobile-trust-strip svg {
-    color: #133326;
-    flex-shrink: 0;
   }
 
   .mobile-see-all {
-    display: inline-flex;
-    align-items: center;
-    flex: 0 0 auto;
-    white-space: nowrap;
     font-size: 12.5px;
-    font-weight: 650;
-    color: var(--forest);
-    text-decoration: none;
   }
 
-  /* Single-line Section Headers on Mobile (never stack or wrap awkwardly) */
   .categories-section .section-head,
   .listings-section .section-head {
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    flex-wrap: nowrap !important;
     gap: 8px;
     margin-bottom: 10px;
-    text-align: left !important;
   }
 
   .categories-section .section-head h2.eyebrow,
   .listings-section .section-head h2.eyebrow {
-    margin: 0 !important;
     font-size: 10.5px !important;
     letter-spacing: 0.08em !important;
-    line-height: 1.25 !important;
-    text-align: left !important;
-    flex: 1 1 auto;
-    min-width: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-
-  .categories-section .section-head h2.eyebrow::before,
-  .listings-section .section-head h2.eyebrow::before {
-    display: none !important;
   }
 
   .listings-section .section-head .text-link {
@@ -11568,7 +11941,7 @@ body {
     border-bottom: 0;
   }
 
-  /* 3. Horizontal swipe carousel for Categories (clean white icon tiles) */
+  /* 3. Horizontal swipe carousel for Categories on mobile */
   .hero.hero-compact + .categories-section {
     padding-top: 14px;
     padding-bottom: 10px;
@@ -11596,130 +11969,57 @@ body {
   .category-card:first-child {
     flex: 0 0 124px;
     width: 124px;
-    min-height: auto !important;
-    height: auto;
     padding: 12px 11px;
     border-radius: 16px;
-    border: 1px solid rgba(19, 51, 38, 0.08);
-    background: #ffffff !important;
-    color: #133326 !important;
-    box-shadow: 0 2px 10px rgba(19, 51, 38, 0.04);
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
     gap: 8px;
     scroll-snap-align: start;
   }
 
-  .category-card > img,
-  .category-overlay,
-  .category-top,
-  .category-content > p,
-  .category-arrow {
-    display: none !important;
-  }
-
   .mobile-cat-icon-box {
-    display: grid;
-    place-items: center;
     width: 40px;
     height: 40px;
     border-radius: 12px;
   }
 
-  .category-content {
-    position: static;
-    left: auto;
-    right: auto;
-    bottom: auto;
-    width: 100%;
-  }
-
   .category-content h3 {
-    font-family: inherit;
     font-size: 12.5px;
-    font-weight: 700;
-    line-height: 1.25;
-    color: #133326;
-    text-shadow: none;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   .category-foot {
     margin-top: 3px;
-    padding-top: 0;
-    border-top: 0;
-    color: var(--muted);
     font-size: 11px;
-    font-weight: 500;
   }
 
-  .mobile-list-banner {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 10px;
-    padding: 10px 12px;
-    border-radius: 14px;
-    border: 1px solid rgba(19, 51, 38, 0.1);
-    background: #ffffff;
-    box-shadow: 0 2px 8px rgba(19, 51, 38, 0.04);
-    text-decoration: none;
-    color: var(--ink);
+  /* Mobile sizing for dark-forest FOR LENDERS card */
+  .lender-promo-card {
+    margin-top: 12px;
+    padding: 18px 18px;
+    border-radius: 20px;
+    gap: 14px;
   }
 
-  .mobile-list-banner-icon {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background: #e8f0eb;
-    color: #133326;
-    display: grid;
-    place-items: center;
-    flex: 0 0 34px;
+  .lender-promo-badge {
+    font-size: 9.5px;
+    padding: 4px 10px;
+    margin-bottom: 8px;
   }
 
-  .mobile-list-banner-copy {
-    flex: 1 1 auto;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
+  .lender-promo-copy h3 {
+    font-size: 19px;
   }
 
-  .mobile-list-banner-copy strong {
-    font-size: 13px;
-    font-weight: 700;
-    color: #133326;
-    line-height: 1.2;
+  .lender-promo-copy p {
+    font-size: 12px;
   }
 
-  .mobile-list-banner-copy span {
-    font-size: 11px;
-    color: var(--muted);
-    line-height: 1.25;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .lender-promo-arrow {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
   }
 
-  .mobile-list-banner-cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    flex: 0 0 auto;
-    padding: 7px 11px;
-    border-radius: 999px;
-    background: #133326;
-    color: #f7f2e7;
-    font-size: 11.5px;
-    font-weight: 650;
-    white-space: nowrap;
-  }
-
-  /* 4. Ultra-clean 2-column app Listing Cards */
+  /* 4. 2-column Listing Cards on mobile */
   .listings-section {
     padding-top: 12px;
     padding-bottom: 24px;
@@ -11732,9 +12032,6 @@ body {
 
   .listing-card {
     border-radius: 16px;
-    border: 1px solid rgba(19, 51, 38, 0.08);
-    background: #ffffff;
-    box-shadow: 0 2px 10px rgba(19, 51, 38, 0.04);
   }
 
   .listing-card-media {
@@ -11742,29 +12039,12 @@ body {
     height: 126px;
   }
 
-  .listing-card-badges,
-  .listing-distance {
-    display: none !important;
-  }
-
   .mobile-rating-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    position: absolute;
     left: 8px;
     bottom: 8px;
     padding: 3px 7px;
     border-radius: 8px;
-    background: rgba(255, 255, 255, 0.94);
-    color: #133326;
     font-size: 10.5px;
-    font-weight: 700;
-    box-shadow: 0 2px 6px rgba(19, 51, 38, 0.12);
-  }
-
-  .mobile-rating-pill svg {
-    color: #133326;
   }
 
   .heart-button {
@@ -11785,94 +12065,32 @@ body {
     padding: 10px 11px 11px;
   }
 
-  .listing-card-eyebrow,
-  .listing-subtitle,
-  .listing-card-location-row,
-  .listing-card-footer .owner-mini,
-  .available-dot {
-    display: none !important;
-  }
-
   .listing-card h3 {
-    font-family: inherit;
     font-size: 13.5px;
-    font-weight: 700;
     line-height: 1.28;
-    color: #133326;
-    margin: 0;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
   }
 
   .mobile-card-distance {
-    display: flex;
-    align-items: center;
-    gap: 4px;
     margin-top: 5px;
     font-size: 11px;
-    color: var(--muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .mobile-card-distance svg {
-    color: #d9725b;
-    flex-shrink: 0;
-  }
-
-  .mobile-card-distance span {
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   .listing-card-footer {
     margin-top: 9px;
-    padding-top: 0;
-    border-top: 0;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .listing-card .price {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 1px;
   }
 
   .listing-card .price strong {
-    font-family: inherit;
     font-size: 14.5px;
-    font-weight: 750;
-    color: #133326;
   }
 
   .listing-card .price span {
     font-size: 11px;
-    color: var(--muted);
   }
 
   .mobile-verified-pill {
-    display: inline-flex;
-    align-items: center;
     padding: 3px 8px;
     border-radius: 6px;
-    background: #e8f0eb;
-    color: #133326;
     font-size: 10.5px;
-    font-weight: 650;
-  }
-
-  /* Keep mobile Home crisp & app-like (How RentHood Works now lives in Account tab) */
-  .how-section,
-  .earn-section,
-  .safety-section,
-  .testimonials-section,
-  .faq-section,
-  .final-cta {
-    display: none;
   }
 
   /* 5. Compact bottom tab bar with iOS & Android safe-area + circular WhatsApp button */

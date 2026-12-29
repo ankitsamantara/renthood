@@ -144,7 +144,13 @@ export function Dashboard() {
   const [cancellingId, setCancellingId] = useState<string | null>(null)
   const [todayIso] = useState(() => toISODate(new Date()))
   const [neighborhoodOpen, setNeighborhoodOpen] = useState(false)
-  const [howItWorksOpen, setHowItWorksOpen] = useState(false)
+  const [howItWorksOpen, setHowItWorksOpen] = useState(() => params.get('how') === '1')
+
+  useEffect(() => {
+    if (params.get('how') === '1') {
+      setHowItWorksOpen(true)
+    }
+  }, [params])
 
   const fetchAccount = useCallback(async (phone: string) => {
     setLoading(true)

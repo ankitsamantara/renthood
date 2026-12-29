@@ -11,7 +11,6 @@ import {
   MapPin,
   MessageCircle,
   Package,
-  Plus,
   Search,
   ShieldCheck,
   Sparkles,
@@ -141,16 +140,14 @@ export function Home() {
               ))}
             </div>
 
-            <Link to="/list" className="mobile-list-banner">
-              <span className="mobile-list-banner-icon" aria-hidden="true">
-                <IndianRupee size={17} />
-              </span>
-              <span className="mobile-list-banner-copy">
-                <strong>Lend what&apos;s idle &amp; earn</strong>
-                <span>List toys, games, tools or books in 1 min</span>
-              </span>
-              <span className="mobile-list-banner-cta">
-                <Plus size={14} /> List item
+            <Link to="/list" className="lender-promo-card">
+              <div className="lender-promo-copy">
+                <span className="lender-promo-badge">FOR LENDERS</span>
+                <h3>Idle shelf? Earn ₹2,150+/mo lending nearby</h3>
+                <p>List toys, games, tools or books in 1 min →</p>
+              </div>
+              <span className="lender-promo-arrow" aria-hidden="true">
+                <ArrowRight size={20} />
               </span>
             </Link>
           </div>
