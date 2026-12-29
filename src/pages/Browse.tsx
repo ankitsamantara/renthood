@@ -21,6 +21,7 @@ type SortOption = 'recommended' | 'price-low' | 'price-high' | 'rating'
 export function Browse() {
   const {
     listings,
+    isOutsideServiceRadius,
     bookedRanges,
     activeSociety,
     exchangeRadiusKm,
@@ -60,7 +61,7 @@ export function Browse() {
     const result = listings.filter((listing) => {
       if (selectedCategory !== 'all' && listing.category !== selectedCategory) return false
       if (ownSocietyOnly && listing.societyId !== activeSociety.slug) return false
-      if (listing.distanceKm > maxDistanceKm) return false
+      if (!isOutsideServiceRadius && listing.distanceKm > maxDistanceKm) return false
       if (listing.pricePerDay > maxPrice) return false
       if (availableToday && !listing.availableToday) return false
       if (rangeStart) {
@@ -83,7 +84,7 @@ export function Browse() {
       if (sort === 'rating') return b.rating - a.rating
       return a.distanceKm - b.distanceKm || Number(b.availableToday) - Number(a.availableToday) || b.rating - a.rating
     })
-  }, [listings, bookedRanges, selectedCategory, pickupDate, returnDate, today, ownSocietyOnly, activeSociety.slug, maxDistanceKm, maxPrice, availableToday, query, sort])
+  }, [listings, isOutsideServiceRadius, bookedRanges, selectedCategory, pickupDate, returnDate, today, ownSocietyOnly, activeSociety.slug, maxDistanceKm, maxPrice, availableToday, query, sort])
 
   const activeFilterCount =
     Number(pickupDate !== '') +
@@ -123,7 +124,8 @@ export function Browse() {
             <ArrowLeft size={15} /> Back home
           </Link>
           <h1 className="eyebrow section-title-single">
-            {filtered.length} {activeCategory ? activeCategory.name : filtered.length === 1 ? 'item' : 'items'} within {maxDistanceKm} km
+            {filtered.length} {activeCategory ? activeCategory.name : filtered.length === 1 ? 'item' : 'items'}{' '}
+            {isOutsideServiceRadius ? `in ${activeSociety.name} cluster` : `within ${maxDistanceKm} km`}
           </h1>
         </div>
 

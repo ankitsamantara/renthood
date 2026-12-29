@@ -107,6 +107,7 @@ interface AppContextValue {
   setSociety: (slug: string) => void
   config: AppConfig
   listings: Listing[]
+  isOutsideServiceRadius: boolean
   bookedRanges: BookedRange[]
   wishlist: string[]
   bookings: Booking[]
@@ -349,15 +350,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [userLocation, config.exchangeRadiusKm],
   )
 
-  const listings = useMemo(() => {
-    return allListings
+  const { listings, isOutsideServiceRadius } = useMemo(() => {
+    const mapped = allListings
       .map((listing) => {
         const listingSociety = societyBySlug[listing.societyId]
         const km = listingSociety ? distanceKmBetween(userLocation, listingSociety) : Infinity
         return { ...listing, distanceKm: km }
       })
-      .filter((listing) => listing.distanceKm <= config.exchangeRadiusKm)
       .sort((a, b) => a.distanceKm - b.distanceKm)
+
+    const withinRadius = mapped.filter((listing) => listing.distanceKm <= config.exchangeRadiusKm)
+    if (withinRadius.length > 0) {
+      return { listings: withinRadius, isOutsideServiceRadius: false }
+    }
+    // Never show an empty screen when GPS drifts or user browses from outside 1 km —
+    // fall back to showing the nearest serviceable society cluster sorted by distance.
+    return { listings: mapped, isOutsideServiceRadius: mapped.length > 0 }
   }, [allListings, userLocation, config.exchangeRadiusKm])
 
   const detectUserLocation = useCallback((): Promise<UserLocation | null> => {
@@ -391,7 +399,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             notify(`Location updated — showing items within ${config.exchangeRadiusKm} km of you`)
           } else {
             notify(
-              `You're ${distanceKm} km from our nearest serviceable area (${society.name}). Showing items within ${config.exchangeRadiusKm} km of your GPS.`,
+              `You're ${distanceKm} km from ${society.name}. Showing available items in our nearest society cluster — or tap the location pill to pick your society.`,
               'info',
             )
           }
@@ -402,7 +410,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           notify('Could not access GPS location — using default Sarjapur 1 km zone.', 'info')
           resolve(null)
         },
-        { enableHighAccuracy: false, timeout: 8000 },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
       )
     })
   }, [config.exchangeRadiusKm, notify])
@@ -586,6 +594,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setSociety,
       config,
       listings,
+      isOutsideServiceRadius,
       bookedRanges,
       wishlist,
       bookings,
@@ -611,6 +620,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setSociety,
       config,
       listings,
+      isOutsideServiceRadius,
       bookedRanges,
       wishlist,
       bookings,

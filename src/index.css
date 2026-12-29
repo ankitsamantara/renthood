@@ -10928,6 +10928,105 @@ h2.eyebrow.section-title-single {
   background: #163021;
 }
 
+/* Header location picker popover + single-line mobile pill fix */
+.location-picker-wrap {
+  position: relative;
+}
+
+.location-button {
+  white-space: nowrap;
+  max-width: 220px;
+}
+
+.location-button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.location-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 80;
+  width: 248px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 16px 40px rgba(20, 38, 28, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.location-popover button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
+}
+
+.location-popover button:hover,
+.location-popover button.active {
+  background: rgba(31, 59, 44, 0.08);
+  color: var(--forest);
+}
+
+.location-popover-gps {
+  color: var(--forest) !important;
+  font-weight: 650 !important;
+}
+
+.location-popover-label {
+  padding: 8px 10px 4px;
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.location-popover .loc-check {
+  margin-left: auto;
+  color: var(--forest);
+}
+
+@media (max-width: 560px) {
+  .location-button {
+    max-width: 138px;
+    height: 36px;
+    padding: 0 9px;
+    font-size: 11.5px;
+    gap: 4px;
+  }
+
+  .account-header-btn {
+    padding: 0 8px;
+    height: 36px;
+    flex-shrink: 0;
+  }
+
+  .account-header-btn > span:not(.avatar) {
+    display: none;
+  }
+
+  .location-popover {
+    right: -48px;
+  }
+}
+
 /* ==========================================================================
    Mobile Compatibility Pass (360px - 1120px)
    Ensures all refreshed UI flows stay crisp, tap-friendly, and overflow-free
