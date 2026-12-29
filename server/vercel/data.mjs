@@ -446,8 +446,8 @@ export const societies = [
     "slug": "godrej-24",
     "name": "Godrej 24",
     "city": "Bengaluru",
-    "lat": 12.8625,
-    "lng": 77.7524,
+    "lat": 12.8955,
+    "lng": 77.7686,
     "towers": [
       "Tower A",
       "Tower B",
@@ -469,8 +469,8 @@ export const societies = [
     "slug": "prestige-city",
     "name": "The Prestige City",
     "city": "Bengaluru",
-    "lat": 12.87,
-    "lng": 77.753,
+    "lat": 12.8805,
+    "lng": 77.7873,
     "towers": [
       "Avalon Park",
       "Eden Park",
@@ -490,8 +490,8 @@ export const societies = [
     "slug": "srinis-urbane",
     "name": "Srinis Urbane",
     "city": "Bengaluru",
-    "lat": 12.8648,
-    "lng": 77.755,
+    "lat": 12.8914,
+    "lng": 77.7688,
     "towers": [
       "Tower A",
       "Tower B"
@@ -507,8 +507,8 @@ export const societies = [
     "slug": "saiven-silver-oaks",
     "name": "Saiven Silver Oaks",
     "city": "Bengaluru",
-    "lat": 12.8655,
-    "lng": 77.75,
+    "lat": 12.8935,
+    "lng": 77.7668,
     "towers": [
       "Block A",
       "Block B"
@@ -524,8 +524,8 @@ export const societies = [
     "slug": "abhee-kings-court",
     "name": "Abhee King's Court",
     "city": "Bengaluru",
-    "lat": 12.8602,
-    "lng": 77.757,
+    "lat": 12.8871,
+    "lng": 77.7675,
     "towers": [
       "Tower A",
       "Tower B"
