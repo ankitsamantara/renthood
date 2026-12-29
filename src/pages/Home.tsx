@@ -11,6 +11,7 @@ import {
   MapPin,
   MessageCircle,
   Package,
+  Plus,
   Search,
   ShieldCheck,
   Sparkles,
@@ -139,6 +140,19 @@ export function Home() {
                 </Link>
               ))}
             </div>
+
+            <Link to="/list" className="mobile-list-banner">
+              <span className="mobile-list-banner-icon" aria-hidden="true">
+                <IndianRupee size={17} />
+              </span>
+              <span className="mobile-list-banner-copy">
+                <strong>Lend what&apos;s idle &amp; earn</strong>
+                <span>List toys, games, tools or books in 1 min</span>
+              </span>
+              <span className="mobile-list-banner-cta">
+                <Plus size={14} /> List item
+              </span>
+            </Link>
           </div>
         </section>
 

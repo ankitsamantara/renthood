@@ -11237,6 +11237,7 @@ body {
 .mobile-trust-strip,
 .mobile-see-all,
 .mobile-cat-icon-box,
+.mobile-list-banner,
 .mobile-rating-pill,
 .mobile-card-distance,
 .mobile-verified-pill {
@@ -11655,6 +11656,69 @@ body {
     font-weight: 500;
   }
 
+  .mobile-list-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: 1px solid rgba(19, 51, 38, 0.1);
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgba(19, 51, 38, 0.04);
+    text-decoration: none;
+    color: var(--ink);
+  }
+
+  .mobile-list-banner-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: #e8f0eb;
+    color: #133326;
+    display: grid;
+    place-items: center;
+    flex: 0 0 34px;
+  }
+
+  .mobile-list-banner-copy {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .mobile-list-banner-copy strong {
+    font-size: 13px;
+    font-weight: 700;
+    color: #133326;
+    line-height: 1.2;
+  }
+
+  .mobile-list-banner-copy span {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-list-banner-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex: 0 0 auto;
+    padding: 7px 11px;
+    border-radius: 999px;
+    background: #133326;
+    color: #f7f2e7;
+    font-size: 11.5px;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+
   /* 4. Ultra-clean 2-column app Listing Cards */
   .listings-section {
     padding-top: 12px;
@@ -11832,14 +11896,17 @@ body {
   }
 
   .mobile-nav-plus {
-    width: 44px;
-    height: 44px;
-    margin-top: -18px;
-    box-shadow: 0 6px 16px rgba(19, 51, 38, 0.25);
+    width: 38px;
+    height: 38px;
+    margin-top: -12px;
+    box-shadow: 0 5px 14px rgba(19, 51, 38, 0.24);
   }
 
   .mobile-nav-list > span:last-child {
-    display: none;
+    display: block;
+    font-size: 10px;
+    font-weight: 650;
+    color: var(--forest);
   }
 
   .whatsapp-fab {
