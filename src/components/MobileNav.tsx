@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { Compass, Heart, Home, LayoutDashboard, Plus } from 'lucide-react'
+import { Compass, Heart, Home, Plus, User } from 'lucide-react'
 import { useApp } from '../store'
 import { SUPPORT_WHATSAPP_NUMBER, whatsappLink } from '../lib'
 
@@ -29,8 +29,8 @@ export function MobileNav() {
         </span>
         <span>Saved</span>
       </NavLink>
-      <NavLink to="/dashboard" aria-label="Dashboard">
-        <LayoutDashboard size={21} />
+      <NavLink to="/dashboard" aria-label="Account">
+        <User size={21} />
         <span>Account</span>
       </NavLink>
     </nav>

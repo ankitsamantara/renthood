@@ -7,19 +7,24 @@ import {
   BadgeCheck,
   CalendarDays,
   CheckCircle2,
+  ChevronRight,
   Clock3,
+  CreditCard,
   Heart,
+  HeartHandshake,
   IndianRupee,
   Info,
   ListChecks,
   LocateFixed,
   LogOut,
+  MapPin,
   MessageCircle,
   Package,
   Pencil,
   Phone,
   Plus,
   RefreshCw,
+  Search,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -83,6 +88,7 @@ export function Dashboard() {
     wishlist,
     societies,
     activeSociety,
+    setSociety,
     userLocation,
     locating,
     detectUserLocation,
@@ -137,6 +143,14 @@ export function Dashboard() {
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null)
   const [cancellingId, setCancellingId] = useState<string | null>(null)
   const [todayIso] = useState(() => toISODate(new Date()))
+  const [neighborhoodOpen, setNeighborhoodOpen] = useState(false)
+  const [howItWorksOpen, setHowItWorksOpen] = useState(() => params.get('how') === '1')
+
+  useEffect(() => {
+    if (params.get('how') === '1') {
+      setHowItWorksOpen(true)
+    }
+  }, [params])
 
   const fetchAccount = useCallback(async (phone: string) => {
     setLoading(true)
@@ -361,6 +375,168 @@ export function Dashboard() {
 
   const savedListings = listings.filter((listing) => wishlist.includes(listing.id))
 
+  const accountInfoCard = (
+    <section className="account-info-card" aria-label="Neighborhood, rules and support">
+      <button
+        type="button"
+        className="account-info-row"
+        onClick={() => setNeighborhoodOpen((open) => !open)}
+        aria-expanded={neighborhoodOpen}
+      >
+        <span className="account-info-icon account-info-icon-pin" aria-hidden="true">
+          <MapPin size={19} />
+        </span>
+        <span className="account-info-copy">
+          <strong>Neighborhood &amp; Radius</strong>
+          <span>{activeSociety.name} · {exchangeRadiusKm} km</span>
+        </span>
+        <span className="account-info-action">
+          <ChevronRight size={17} style={{ transform: neighborhoodOpen ? 'rotate(90deg)' : undefined, transition: 'transform 0.16s ease' }} />
+        </span>
+      </button>
+
+      {neighborhoodOpen && (
+        <div className="account-neighborhood-drawer">
+          <button
+            type="button"
+            className="button button-outline"
+            style={{ width: '100%', justifyContent: 'center' }}
+            onClick={() => detectUserLocation()}
+            disabled={locating}
+          >
+            <LocateFixed size={15} />
+            {locating
+              ? 'Detecting your location…'
+              : userLocation.source === 'gps'
+                ? `GPS active · ${userLocation.label}`
+                : 'Use my current GPS location'}
+          </button>
+          <div className="account-society-chips" role="group" aria-label="Choose society">
+            {societies.map((society) => (
+              <button
+                key={society.slug}
+                type="button"
+                className={`account-society-chip ${society.slug === activeSociety.slug ? 'active' : ''}`}
+                onClick={() => {
+                  setSociety(society.slug)
+                  setNeighborhoodOpen(false)
+                }}
+              >
+                {society.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <button
+        type="button"
+        className="account-info-row"
+        onClick={() => setHowItWorksOpen(true)}
+      >
+        <span className="account-info-icon account-info-icon-shield" aria-hidden="true">
+          <ShieldCheck size={19} />
+        </span>
+        <span className="account-info-copy">
+          <strong>How RentHood Works</strong>
+          <span>Deposits, handover &amp; safety rules</span>
+        </span>
+        <span className="account-info-action">
+          <ChevronRight size={17} />
+        </span>
+      </button>
+
+      <a
+        href={whatsappLink(
+          'Hi Vinod! I have a question about RentHood.',
+          SUPPORT_WHATSAPP_NUMBER,
+        )}
+        target="_blank"
+        rel="noreferrer"
+        className="account-info-row"
+      >
+        <span className="account-info-icon account-info-icon-whatsapp" aria-hidden="true">
+          <MessageCircle size={19} />
+        </span>
+        <span className="account-info-copy">
+          <strong>Chat with us on WhatsApp</strong>
+          <span>Usually replies in under 5 mins</span>
+        </span>
+        <span className="account-info-action account-info-action-green">
+          Open <ChevronRight size={15} />
+        </span>
+      </a>
+    </section>
+  )
+
+  const howItWorksModal = howItWorksOpen ? (
+    <div
+      className="checkout-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="how-renthood-title"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) setHowItWorksOpen(false)
+      }}
+    >
+      <div className="edit-listing-modal" style={{ maxWidth: 500 }}>
+        <div className="edit-listing-modal-head">
+          <div>
+            <span className="eyebrow">Deposits, handover &amp; safety</span>
+            <h3 id="how-renthood-title">How RentHood Works</h3>
+          </div>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Close How RentHood Works"
+            onClick={() => setHowItWorksOpen(false)}
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="how-sheet-steps">
+          <div className="how-sheet-step">
+            <span className="how-sheet-step-icon"><Search size={17} /></span>
+            <div>
+              <strong>1. Find it right in your society</strong>
+              <p>Browse verified items from neighbours within {exchangeRadiusKm} km — toys, board games, tools, books &amp; essentials.</p>
+            </div>
+          </div>
+          <div className="how-sheet-step">
+            <span className="how-sheet-step-icon"><CreditCard size={17} /></span>
+            <div>
+              <strong>2. Book &amp; pay safely via UPI</strong>
+              <p>Pay rent plus a 100% refundable security deposit upfront. Pickup details and lender WhatsApp unlock immediately.</p>
+            </div>
+          </div>
+          <div className="how-sheet-step">
+            <span className="how-sheet-step-icon"><HeartHandshake size={17} /></span>
+            <div>
+              <strong>3. Direct gate / doorstep handover</strong>
+              <p>Coordinate pickup directly with your neighbour on WhatsApp. Return on time and your deposit is refunded in full.</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="how-sheet-rules">
+          <span><BadgeCheck size={15} /> Free cancellation up to 1 day before renting (23:59 hrs).</span>
+          <span><ShieldCheck size={15} /> Every listing is reviewed by our admin team before going live.</span>
+          <span><IndianRupee size={15} /> Lenders are paid automatically when their item is rented (10% platform fee).</span>
+        </div>
+
+        <button
+          type="button"
+          className="button button-primary"
+          style={{ width: '100%', justifyContent: 'center' }}
+          onClick={() => setHowItWorksOpen(false)}
+        >
+          Got it
+        </button>
+      </div>
+    </div>
+  ) : null
+
   if (!accountUser) {
     const phoneValid = isValidIndianMobile(loginPhone)
     return (
@@ -443,8 +619,11 @@ export function Dashboard() {
                 <ShieldCheck size={14} /> Your name and mobile number are locked automatically on all your listings.
               </p>
             </div>
+
+            {accountInfoCard}
           </div>
         </div>
+        {howItWorksModal}
       </main>
     )
   }
@@ -1592,6 +1771,11 @@ export function Dashboard() {
           </div>
         )
       })()}
+
+      <div className="container">
+        {accountInfoCard}
+      </div>
+      {howItWorksModal}
     </main>
   )
 }

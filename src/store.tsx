@@ -147,9 +147,20 @@ const guestUser = {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [societyId, setSocietyId] = useState<string>(resolveInitialSociety)
-  const [userLocation, setUserLocation] = useState<UserLocation>(() =>
-    readStorage<UserLocation>(USER_LOCATION_KEY, DEFAULT_USER_LOCATION),
-  )
+  const [userLocation, setUserLocation] = useState<UserLocation>(() => {
+    const saved = readStorage<UserLocation>(USER_LOCATION_KEY, DEFAULT_USER_LOCATION)
+    if (saved.source === 'gps' && typeof saved.lat === 'number' && typeof saved.lng === 'number') {
+      const { society, distanceKm } = findNearestSociety(saved)
+      return {
+        ...saved,
+        label:
+          distanceKm <= DEFAULT_EXCHANGE_RADIUS_KM
+            ? `Near ${society.name}`
+            : `${distanceKm} km from ${society.name}`,
+      }
+    }
+    return DEFAULT_USER_LOCATION
+  })
   const [locating, setLocating] = useState(false)
   const [accountUser, setAccountUser] = useState<AccountUser | null>(() =>
     readStorage<AccountUser | null>(ACCOUNT_KEY, null),

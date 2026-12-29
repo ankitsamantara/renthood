@@ -11028,8 +11028,204 @@ h2.eyebrow.section-title-single {
 }
 
 /* ==========================================================================
-   Mobile Compatibility Pass (360px - 1120px)
-   Ensures all refreshed UI flows stay crisp, tap-friendly, and overflow-free
+   Account Info & Settings Card + How RentHood Works Sheet
+   ========================================================================== */
+
+.account-info-card {
+  margin-top: 24px;
+  border-radius: 20px;
+  border: 1px solid rgba(19, 51, 38, 0.08);
+  background: #ffffff;
+  box-shadow: 0 2px 12px rgba(19, 51, 38, 0.04);
+  overflow: hidden;
+}
+
+.account-info-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 18px;
+  border: 0;
+  border-bottom: 1px solid rgba(19, 51, 38, 0.07);
+  background: transparent;
+  text-align: left;
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+
+.account-info-row:last-child {
+  border-bottom: 0;
+}
+
+.account-info-row:hover {
+  background: rgba(232, 240, 235, 0.35);
+}
+
+.account-info-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+}
+
+.account-info-icon-pin {
+  background: #f5ebe8;
+  color: #d9725b;
+}
+
+.account-info-icon-shield {
+  background: #edf2ee;
+  color: #133326;
+}
+
+.account-info-icon-whatsapp {
+  background: #e5f6ec;
+  color: #1e8f4e;
+}
+
+.account-info-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.account-info-copy strong {
+  font-size: 14.5px;
+  font-weight: 650;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.account-info-copy span {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-info-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.account-info-action-green {
+  color: #168049;
+}
+
+.account-neighborhood-drawer {
+  padding: 14px 18px 16px;
+  background: rgba(247, 242, 231, 0.55);
+  border-bottom: 1px solid rgba(19, 51, 38, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.account-society-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.account-society-chip {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(19, 51, 38, 0.14);
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.account-society-chip.active {
+  background: var(--forest);
+  border-color: var(--forest);
+  color: var(--cream);
+}
+
+.how-sheet-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 16px 0;
+}
+
+.how-sheet-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(247, 242, 231, 0.7);
+  border: 1px solid rgba(19, 51, 38, 0.07);
+}
+
+.how-sheet-step-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  background: #e8f0eb;
+  color: #133326;
+}
+
+.how-sheet-step strong {
+  display: block;
+  font-size: 14px;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+
+.how-sheet-step p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.how-sheet-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #e8f0eb;
+  color: #133326;
+  font-size: 12.5px;
+  line-height: 1.45;
+  margin-bottom: 16px;
+}
+
+.how-sheet-rules span {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.how-sheet-rules svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+/* ==========================================================================
+   Unified RentHood v2 UI (Consistent across Desktop, Tablet & Mobile)
    ========================================================================== */
 
 html,
@@ -11037,15 +11233,526 @@ body {
   overflow-x: clip;
 }
 
+@keyframes rhSlideUp {
+  from {
+    transform: translateY(100%);
+    opacity: 0.7;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* 1. Unified Hero: Clean typography + Search + Sage Trust Pills (all viewports) */
+.hero.hero-compact {
+  padding-top: 32px;
+  padding-bottom: 18px;
+}
+
+.hero-compact-grid {
+  display: block;
+  gap: 0;
+}
+
+.hero-compact-left {
+  max-width: 720px;
+}
+
+.hero-compact-visual,
+.hero-lede-list {
+  display: none !important;
+}
+
+.hero.hero-compact h1 {
+  font-size: clamp(32px, 4.4vw, 52px);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+
+.hero-lede-kicker {
+  margin-top: 10px !important;
+  margin-bottom: 0 !important;
+  font-size: 16px !important;
+  color: var(--muted) !important;
+  font-weight: 450 !important;
+}
+
+.hero-search-inline {
+  margin-top: 18px;
+  max-width: 640px;
+  width: 100%;
+}
+
+.search-wrap {
+  margin-top: 0;
+  width: 100%;
+}
+
+.search-card.search-card-single {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  gap: 10px;
+  padding: 5px 7px 5px 16px;
+  height: 54px;
+  border-radius: 16px;
+  border: 1px solid rgba(19, 51, 38, 0.1);
+  background: #ffffff;
+  box-shadow: 0 4px 18px rgba(19, 51, 38, 0.06);
+}
+
+.search-card.search-card-single .search-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+}
+
+.search-card.search-card-single .search-field label {
+  display: none;
+}
+
+.search-card.search-card-single .search-control-input {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+}
+
+.search-card.search-card-single .search-control svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  color: var(--muted);
+}
+
+.search-card.search-card-single .search-input-stage {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 40px;
+  display: flex;
+  align-items: center;
+}
+
+.search-card.search-card-single .search-control-input input {
+  width: 100%;
+  height: 40px;
+  font-size: 16px;
+  line-height: 40px;
+  padding: 0;
+}
+
+.search-rotating-placeholder {
+  font-size: 15px;
+  line-height: 1.2;
+  max-width: 100%;
+}
+
+.search-card.search-card-single .search-submit {
+  flex: 0 0 auto;
+  height: 40px;
+  padding: 0 18px;
+  margin: 0;
+  border-radius: 12px;
+  background: #133326;
+  color: #f7f2e7;
+  font-size: 13.5px;
+}
+
+/* Sage trust pills under search (all viewports) */
+.mobile-trust-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.mobile-trust-strip span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: #e8f0eb;
+  color: #133326;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mobile-trust-strip svg {
+  color: #133326;
+  flex-shrink: 0;
+}
+
+.mobile-see-all {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--forest);
+  text-decoration: none;
+}
+
+/* 2. Unified Section Headers (1-line space-between) */
+.hero.hero-compact + .categories-section {
+  padding-top: 22px;
+  padding-bottom: 14px;
+}
+
+.categories-section .section-head,
+.listings-section .section-head {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: nowrap !important;
+  gap: 12px;
+  margin-bottom: 14px;
+  text-align: left !important;
+}
+
+.categories-section .section-head h2.eyebrow,
+.listings-section .section-head h2.eyebrow {
+  margin: 0 !important;
+  font-size: 12px !important;
+  letter-spacing: 0.1em !important;
+  line-height: 1.25 !important;
+  text-align: left !important;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.categories-section .section-head h2.eyebrow::before,
+.listings-section .section-head h2.eyebrow::before {
+  display: none !important;
+}
+
+/* 3. Unified White Pastel-Icon Category Tiles (5-col desktop, 3-col tablet, swipe mobile) */
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.category-card,
+.category-card:first-child {
+  min-height: auto !important;
+  height: auto;
+  padding: 16px 15px;
+  border-radius: 18px;
+  border: 1px solid rgba(19, 51, 38, 0.08);
+  background: #ffffff !important;
+  color: #133326 !important;
+  box-shadow: 0 2px 12px rgba(19, 51, 38, 0.04);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.category-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(19, 51, 38, 0.16);
+  box-shadow: 0 8px 22px rgba(19, 51, 38, 0.08);
+}
+
+.category-card > img,
+.category-overlay,
+.category-top,
+.category-content > p,
+.category-arrow {
+  display: none !important;
+}
+
+.mobile-cat-icon-box {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+}
+
+.category-content {
+  position: static;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  width: 100%;
+}
+
+.category-content h3 {
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #133326;
+  text-shadow: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.category-foot {
+  margin-top: 4px;
+  padding-top: 0;
+  border-top: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+/* 4. Dark Forest "FOR LENDERS" Promo Card (Desktop & Mobile) */
+.lender-promo-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 18px;
+  padding: 24px 26px;
+  border-radius: 22px;
+  background: #133326;
+  color: #f7f2e7;
+  text-decoration: none;
+  box-shadow: 0 10px 28px rgba(19, 51, 38, 0.14);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lender-promo-card::after {
+  content: '';
+  position: absolute;
+  top: -36px;
+  right: -24px;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: rgba(247, 242, 231, 0.06);
+  pointer-events: none;
+}
+
+.lender-promo-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px rgba(19, 51, 38, 0.2);
+}
+
+.lender-promo-copy {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.lender-promo-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(244, 201, 93, 0.16);
+  color: #f4c95d;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.lender-promo-copy h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2.2vw, 28px);
+  font-weight: 600;
+  line-height: 1.2;
+  color: #ffffff;
+}
+
+.lender-promo-copy p {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: rgba(247, 242, 231, 0.72);
+  line-height: 1.4;
+}
+
+.lender-promo-arrow {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: #f4c95d;
+  color: #133326;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+  transition: transform 0.2s ease;
+}
+
+.lender-promo-card:hover .lender-promo-arrow {
+  transform: translateX(3px);
+}
+
+/* 5. Unified Minimal Listing Cards (all viewports) */
+.listings-section {
+  padding-top: 20px;
+  padding-bottom: 48px;
+}
+
+.listing-card {
+  border-radius: 18px;
+  border: 1px solid rgba(19, 51, 38, 0.08);
+  background: #ffffff;
+  box-shadow: 0 2px 12px rgba(19, 51, 38, 0.04);
+}
+
+.listing-card-media {
+  aspect-ratio: 4 / 3;
+}
+
+.listing-card-badges,
+.listing-distance {
+  display: none !important;
+}
+
+.mobile-rating-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  padding: 4px 8px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #133326;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(19, 51, 38, 0.12);
+}
+
+.mobile-rating-pill svg {
+  color: #133326;
+}
+
+.listing-card-body {
+  padding: 12px 14px 14px;
+}
+
+.listing-card-eyebrow,
+.listing-subtitle,
+.listing-card-location-row,
+.listing-card-footer .owner-mini,
+.available-dot {
+  display: none !important;
+}
+
+.listing-card h3 {
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #133326;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+}
+
+.mobile-card-distance {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mobile-card-distance svg {
+  color: #d9725b;
+  flex-shrink: 0;
+}
+
+.mobile-card-distance span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.listing-card-footer {
+  margin-top: 11px;
+  padding-top: 0;
+  border-top: 0;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.listing-card .price {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+}
+
+.listing-card .price strong {
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 750;
+  color: #133326;
+}
+
+.listing-card .price span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.mobile-verified-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: #e8f0eb;
+  color: #133326;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+/* Keep Home crisp & consistent across desktop & mobile (How RentHood Works lives in Account) */
+.how-section,
+.earn-section,
+.safety-section,
+.testimonials-section,
+.faq-section,
+.final-cta {
+  display: none;
+}
+
 @media (max-width: 1120px) {
   .category-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
+    gap: 12px;
   }
 }
 
 @media (max-width: 760px) {
-  /* Prevent iOS Safari auto-zoom on form focus */
+  body {
+    -webkit-tap-highlight-color: transparent;
+    padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Prevent iOS Safari auto-zoom on form inputs */
   .field input,
   .field select,
   .field textarea,
@@ -11056,8 +11763,41 @@ body {
     font-size: 16px;
   }
 
-  /* Keep top header uncluttered on mobile (List & Saved live in bottom nav) */
+  /* Ensure flex/grid parents never expand beyond viewport width (fixes iOS & Android horizontal scroll) */
+  .container,
+  .hero-compact-grid,
+  .hero-compact-left,
+  .hero-search-inline,
+  .search-wrap {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .container {
+    width: calc(100% - 32px);
+  }
+
+  .page-shell {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* 1. Decluttered sticky app header: Logo + Location Pill ONLY */
+  .announcement {
+    display: none;
+  }
+
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgba(247, 242, 231, 0.94);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(29, 42, 32, 0.08);
+  }
+
   .header-inner {
+    height: 56px;
     gap: 8px;
   }
 
@@ -11065,172 +11805,395 @@ body {
     gap: 6px;
   }
 
+  .logo-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+  }
+
+  .brand-word {
+    font-size: 20px;
+  }
+
+  .header-actions .saved-button,
+  .header-actions .account-header-btn,
+  .header-actions .header-list-button,
+  .header-actions .mobile-menu-button,
   .header-actions .icon-button[aria-label*='Saved'],
   .header-actions .button-primary {
-    display: none;
+    display: none !important;
   }
 
-  .account-header-btn {
-    height: 36px;
-    padding: 0 10px;
-    font-size: 12.5px;
-    max-width: 140px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .society-switcher-btn {
-    height: 36px;
-    padding: 0 10px;
+  .location-button {
+    height: 34px;
+    max-width: 195px;
+    padding: 0 11px;
     font-size: 12px;
-    max-width: 148px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-weight: 600;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid rgba(29, 42, 32, 0.12);
+    box-shadow: 0 1px 4px rgba(29, 42, 32, 0.06);
   }
 
-  /* Extra bottom breathing room above MobileNav + Chat with us pill */
-  .page-shell {
-    padding-bottom: 120px;
+  .location-popover {
+    right: 0;
+    width: 240px;
   }
 
-  /* Compact hero on mobile */
+  /* 2. Tight mobile Hero sizing */
   .hero.hero-compact {
-    padding-top: 22px;
-    padding-bottom: 18px;
+    padding-top: 14px;
+    padding-bottom: 10px;
   }
 
   .hero.hero-compact h1 {
-    font-size: clamp(36px, 10vw, 48px);
-    line-height: 1.04;
+    font-size: 28px;
+    line-height: 1.12;
   }
 
-  .hero-lede-list li {
-    font-size: 13.5px;
+  .hero-lede-kicker {
+    margin-top: 6px !important;
+    font-size: 13.5px !important;
   }
 
-  .hero-compact-visual {
-    min-height: 245px;
-    margin-top: 6px;
+  .hero-search-inline {
+    margin-top: 14px;
   }
 
-  .hero-photo.hero-photo-compact {
-    width: min(100%, 248px);
-    height: 232px;
+  .search-card.search-card-single {
+    height: 48px;
+    padding: 4px 6px 4px 14px;
+    gap: 8px;
+    border-radius: 14px;
   }
 
-  .hero-compact-visual .hero-float-pill {
-    font-size: 10.5px;
-    padding: 6px 10px;
-    max-width: calc(100% - 12px);
+  .search-card.search-card-single .search-input-stage,
+  .search-card.search-card-single .search-control-input input {
+    height: 36px;
+    line-height: 36px;
   }
 
-  .hero-compact-visual .hero-float-tl {
-    top: 10px;
-    left: 4px;
+  .search-rotating-placeholder {
+    font-size: 14px;
   }
 
-  .hero-compact-visual .hero-float-tr {
-    top: 46px;
-    right: 4px;
-    transform: rotate(1deg);
+  .search-card.search-card-single .search-submit {
+    flex: 0 0 36px !important;
+    width: 36px !important;
+    height: 36px !important;
+    padding: 0 !important;
+    border-radius: 10px;
+    background: transparent !important;
+    color: var(--forest) !important;
   }
 
-  .hero-compact-visual .hero-float-bl {
-    bottom: 12px;
-    left: 4px;
+  .search-card.search-card-single .search-submit span {
+    display: none !important;
   }
 
-  .hero-compact-visual .hero-float-br {
-    bottom: 8px;
-    right: 4px;
+  /* Horizontal swipe trust pills on mobile */
+  .mobile-trust-strip {
+    flex-wrap: nowrap;
+    margin: 12px -16px 0;
+    padding: 0 16px 2px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
   }
 
-  .hero-sticker.hero-sticker-compact {
-    width: 86px;
-    height: 86px;
-    padding: 10px;
-    right: 4px;
-    bottom: 14px;
+  .mobile-trust-strip::-webkit-scrollbar {
+    display: none;
   }
 
-  .hero-sticker.hero-sticker-compact span,
-  .hero-sticker.hero-sticker-compact strong {
-    font-size: 10.5px;
-    line-height: 1.2;
+  .mobile-trust-strip span {
+    padding: 6px 11px;
+    font-size: 11.5px;
   }
 
-  /* 5-category grid: balanced 2-column grid on mobile */
+  .mobile-see-all {
+    font-size: 12.5px;
+  }
+
+  .categories-section .section-head,
+  .listings-section .section-head {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .categories-section .section-head h2.eyebrow,
+  .listings-section .section-head h2.eyebrow {
+    font-size: 10.5px !important;
+    letter-spacing: 0.08em !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .listings-section .section-head .text-link {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 650;
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  /* 3. Horizontal swipe carousel for Categories on mobile */
+  .hero.hero-compact + .categories-section {
+    padding-top: 14px;
+    padding-bottom: 10px;
+  }
+
   .category-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex !important;
+    flex-wrap: nowrap !important;
     gap: 10px;
+    margin: 0 -16px;
+    padding: 2px 16px 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    scrollbar-width: none;
+  }
+
+  .category-grid::-webkit-scrollbar {
+    display: none;
   }
 
   .category-card,
   .category-card:first-child {
-    grid-column: auto;
-    min-height: 220px;
-    border-radius: 18px;
+    flex: 0 0 124px;
+    width: 124px;
+    padding: 12px 11px;
+    border-radius: 16px;
+    gap: 8px;
+    scroll-snap-align: start;
   }
 
-  .category-top {
-    padding: 12px 12px 0;
-  }
-
-  .category-content {
-    left: 12px;
-    right: 12px;
-    bottom: 12px;
+  .mobile-cat-icon-box {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
   }
 
   .category-content h3 {
-    font-size: 20px;
-  }
-
-  .category-content > p {
-    font-size: 11px;
-    line-height: 1.35;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    font-size: 12.5px;
   }
 
   .category-foot {
-    margin-top: 10px;
-    padding-top: 10px;
+    margin-top: 3px;
+    font-size: 11px;
+  }
+
+  /* Mobile sizing for dark-forest FOR LENDERS card */
+  .lender-promo-card {
+    margin-top: 12px;
+    padding: 18px 18px;
+    border-radius: 20px;
+    gap: 14px;
+  }
+
+  .lender-promo-badge {
+    font-size: 9.5px;
+    padding: 4px 10px;
+    margin-bottom: 8px;
+  }
+
+  .lender-promo-copy h3 {
+    font-size: 19px;
+  }
+
+  .lender-promo-copy p {
+    font-size: 12px;
+  }
+
+  .lender-promo-arrow {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+  }
+
+  /* 4. 2-column Listing Cards on mobile */
+  .listings-section {
+    padding-top: 12px;
+    padding-bottom: 24px;
+  }
+
+  .listing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .listing-card {
+    border-radius: 16px;
+  }
+
+  .listing-card-media {
+    aspect-ratio: auto;
+    height: 126px;
+  }
+
+  .mobile-rating-pill {
+    left: 8px;
+    bottom: 8px;
+    padding: 3px 7px;
+    border-radius: 8px;
     font-size: 10.5px;
   }
 
-  .category-arrow {
-    width: 28px;
-    height: 28px;
+  .heart-button {
+    width: 30px;
+    height: 30px;
+    top: 8px;
+    right: 8px;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 2px 6px rgba(19, 51, 38, 0.12);
   }
 
-  /* Rotating Search Bar */
-  .search-card.search-card-single {
-    grid-template-columns: 1fr;
-    gap: 8px;
-    padding: 8px;
-    border-radius: 18px;
+  .heart-button svg {
+    width: 14px;
+    height: 14px;
   }
 
-  .search-card.search-card-single .search-submit {
-    width: 100%;
-    height: 44px;
-    justify-content: center;
+  .listing-card-body {
+    padding: 10px 11px 11px;
   }
 
-  .search-rotating-placeholder {
+  .listing-card h3 {
+    font-size: 13.5px;
+    line-height: 1.28;
+  }
+
+  .mobile-card-distance {
+    margin-top: 5px;
+    font-size: 11px;
+  }
+
+  .listing-card-footer {
+    margin-top: 9px;
+  }
+
+  .listing-card .price strong {
     font-size: 14.5px;
   }
 
-  /* Browse page compact top & tabs */
+  .listing-card .price span {
+    font-size: 11px;
+  }
+
+  .mobile-verified-pill {
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 10.5px;
+  }
+
+  /* 5. Compact bottom tab bar with iOS & Android safe-area + circular WhatsApp button */
+  .mobile-nav {
+    height: auto;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: rgba(255, 253, 247, 0.96);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid rgba(29, 42, 32, 0.08);
+  }
+
+  .mobile-nav a {
+    font-size: 10px;
+    gap: 2px;
+  }
+
+  .mobile-nav svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .mobile-nav-plus {
+    width: 38px;
+    height: 38px;
+    margin-top: -12px;
+    box-shadow: 0 5px 14px rgba(19, 51, 38, 0.24);
+  }
+
+  .mobile-nav-list > span:last-child {
+    display: block;
+    font-size: 10px;
+    font-weight: 650;
+    color: var(--forest);
+  }
+
+  .whatsapp-fab {
+    right: 12px;
+    bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+    width: 44px !important;
+    height: 44px !important;
+    padding: 0 !important;
+    justify-content: center;
+    gap: 0;
+    box-shadow: 0 6px 18px rgba(20, 80, 45, 0.28);
+  }
+
+  .whatsapp-fab-label {
+    display: none !important;
+  }
+
+  .whatsapp-fab svg {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+  }
+
+  /* 6. Native Bottom-Sheet animation for mobile modals */
+  .checkout-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .checkout-modal,
+  .edit-listing-modal {
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+    padding: 18px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+    border-radius: 22px 22px 0 0;
+    animation: rhSlideUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .edit-listing-modal-head h3 {
+    font-size: 19px;
+  }
+
+  .edit-modal-stepper {
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .edit-modal-stepper button {
+    padding: 8px 8px;
+    font-size: 11.5px;
+    gap: 6px;
+  }
+
+  .edit-listing-actions {
+    flex-direction: column-reverse;
+  }
+
+  .edit-listing-actions .button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* 7. Browse, Detail, ListItem & Dashboard mobile ergonomics */
   .browse-page-compact .category-tabs {
     flex-wrap: nowrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
     padding-bottom: 4px;
     margin-bottom: 14px;
   }
@@ -11240,7 +12203,6 @@ body {
     white-space: nowrap;
   }
 
-  /* Booking card & quick date buttons on ListingDetail */
   .quick-dates {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -11253,7 +12215,6 @@ body {
     text-align: center;
   }
 
-  /* List Item Step 1 pills */
   .listing-type-toggle {
     grid-template-columns: 1fr;
     gap: 10px;
@@ -11264,7 +12225,6 @@ body {
     padding: 12px 16px;
   }
 
-  /* Step 3 & Edit Modal Pricing Table: fit cleanly on 360px screens */
   .pricing-table-card {
     padding: 14px 12px;
     overflow-x: auto;
@@ -11300,7 +12260,7 @@ body {
   }
 
   .earnings-delight-banner {
-    padding: 14px 14px;
+    padding: 14px;
     gap: 12px;
   }
 
@@ -11314,39 +12274,6 @@ body {
     font-size: 18px;
   }
 
-  /* Edit Listing 2-Step Modal: full mobile viewport safety */
-  .edit-listing-modal {
-    width: calc(100vw - 16px);
-    max-height: calc(100dvh - 24px);
-    padding: 16px;
-    border-radius: 18px;
-  }
-
-  .edit-listing-modal-head h3 {
-    font-size: 19px;
-  }
-
-  .edit-modal-stepper {
-    gap: 6px;
-    margin-bottom: 14px;
-  }
-
-  .edit-modal-stepper button {
-    padding: 8px 8px;
-    font-size: 11.5px;
-    gap: 6px;
-  }
-
-  .edit-listing-actions {
-    flex-direction: column-reverse;
-  }
-
-  .edit-listing-actions .button {
-    width: 100%;
-    justify-content: center;
-  }
-
-  /* Dashboard booking / listing rows & conflict alert */
   .listing-manage-actions {
     gap: 8px 14px;
   }
@@ -11361,36 +12288,162 @@ body {
     justify-content: center;
   }
 
-  /* Compact Chat with us pill above MobileNav */
-  .whatsapp-fab {
-    right: 12px;
-    bottom: 74px;
-    height: 40px;
-    padding: 0 12px 0 10px;
+  /* 8. Compact App-Feel Account / Dashboard page on Mobile */
+  .dashboard-page {
+    padding-top: 8px;
+  }
+
+  .dashboard-head {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 16px;
+    margin: 6px 0 12px;
+    border-radius: 18px;
+    border: 1px solid rgba(19, 51, 38, 0.08);
+    background: #ffffff;
+    box-shadow: 0 2px 10px rgba(19, 51, 38, 0.04);
+  }
+
+  .dashboard-head .eyebrow {
+    font-size: 9.5px;
+    margin-bottom: 3px;
+    letter-spacing: 0.08em;
+  }
+
+  .dashboard-head .eyebrow::before {
+    display: none;
+  }
+
+  .dashboard-head h1 {
+    font-size: 22px;
+    line-height: 1.15;
+  }
+
+  .dashboard-head p {
+    margin-top: 2px;
+    font-size: 12px;
+  }
+
+  .dashboard-head-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
     gap: 6px;
+    flex-shrink: 0;
   }
 
-  .whatsapp-fab svg {
-    width: 20px;
-    height: 20px;
+  /* "+ List an item" already lives in the center "+" bottom tab */
+  .dashboard-head-actions .button-primary {
+    display: none !important;
   }
 
-  .whatsapp-fab-label {
+  .dashboard-head-actions .button {
+    height: 32px;
+    padding: 0 10px;
     font-size: 11.5px;
-  }
-}
-
-@media (max-width: 390px) {
-  .container {
-    width: calc(100% - 24px);
+    border-radius: 10px;
+    gap: 4px;
   }
 
-  .category-grid {
-    grid-template-columns: 1fr;
+  .stat-grid,
+  .stat-grid.stat-grid-5 {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 8px;
+    margin: 0 -16px 12px;
+    padding: 2px 16px 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    scrollbar-width: none;
   }
 
-  .category-card,
-  .category-card:first-child {
-    min-height: 190px;
+  .stat-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .stat-card {
+    flex: 0 0 auto;
+    min-width: 112px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: 1px solid rgba(19, 51, 38, 0.08);
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgba(19, 51, 38, 0.04);
+  }
+
+  .stat-icon {
+    width: 26px;
+    height: 26px;
+    margin-bottom: 6px;
+    border-radius: 8px;
+  }
+
+  .stat-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .stat-label {
+    font-size: 9.5px;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+
+  .stat-card strong {
+    font-size: 20px;
+    line-height: 1.15;
+    margin-top: 2px;
+  }
+
+  .stat-trend {
+    display: none;
+  }
+
+  .dashboard-tabs {
+    margin: 0 -16px;
+    padding: 0 16px;
+    gap: 2px;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+  }
+
+  .dashboard-tabs button {
+    padding: 9px 11px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .dashboard-content {
+    padding-top: 14px;
+  }
+
+  .dashboard-page .panel {
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  .dashboard-page .panel-head h3 {
+    font-size: 17px;
+  }
+
+  .account-info-card {
+    margin-top: 16px;
+    border-radius: 16px;
+  }
+
+  .account-info-row {
+    padding: 12px 14px;
+    gap: 12px;
+  }
+
+  .account-info-icon {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
   }
 }

@@ -88,7 +88,7 @@ export function Header() {
 
           <nav className="desktop-nav" aria-label="Primary navigation">
             <NavLink to="/browse">Browse</NavLink>
-            <Link to="/#how-it-works">How it works</Link>
+            <Link to="/dashboard?how=1">How it works</Link>
           </nav>
 
           <div className="header-actions">
