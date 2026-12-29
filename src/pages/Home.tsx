@@ -54,6 +54,12 @@ export function Home() {
               <div className="hero-search-inline fade-up delay-2">
                 <SearchBar />
               </div>
+
+              <div className="mobile-trust-strip" aria-label="Community highlights">
+                <span><BadgeCheck size={14} /> Verified neighbors</span>
+                <span><ShieldCheck size={14} /> Deposit protected</span>
+                <span><MapPin size={14} /> Gate / doorstep pickup</span>
+              </div>
             </div>
 
             <div className="hero-compact-visual fade-up delay-2">
@@ -96,8 +102,11 @@ export function Home() {
 
         <section className="section categories-section">
           <div className="container">
-            <div className="section-head">
+            <div className="section-head section-head-row">
               <h2 className="eyebrow section-title-single">Browse by popular categories</h2>
+              <Link to="/browse" className="mobile-see-all">
+                See all
+              </Link>
             </div>
 
             <div className="category-grid">
@@ -109,6 +118,9 @@ export function Home() {
                 >
                   <img src={category.image} alt="" loading="lazy" />
                   <div className="category-overlay" />
+                  <span className={`mobile-cat-icon-box category-choice-${category.accent}`} aria-hidden="true">
+                    <CategoryIcon icon={category.icon} size={20} />
+                  </span>
                   <div className="category-top">
                     <span className="category-number">0{index + 1}</span>
                     <span className="category-count">
