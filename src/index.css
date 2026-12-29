@@ -12002,4 +12002,163 @@ body {
     width: 100%;
     justify-content: center;
   }
+
+  /* 8. Compact App-Feel Account / Dashboard page on Mobile */
+  .dashboard-page {
+    padding-top: 8px;
+  }
+
+  .dashboard-head {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 16px;
+    margin: 6px 0 12px;
+    border-radius: 18px;
+    border: 1px solid rgba(19, 51, 38, 0.08);
+    background: #ffffff;
+    box-shadow: 0 2px 10px rgba(19, 51, 38, 0.04);
+  }
+
+  .dashboard-head .eyebrow {
+    font-size: 9.5px;
+    margin-bottom: 3px;
+    letter-spacing: 0.08em;
+  }
+
+  .dashboard-head .eyebrow::before {
+    display: none;
+  }
+
+  .dashboard-head h1 {
+    font-size: 22px;
+    line-height: 1.15;
+  }
+
+  .dashboard-head p {
+    margin-top: 2px;
+    font-size: 12px;
+  }
+
+  .dashboard-head-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  /* "+ List an item" already lives in the center "+" bottom tab */
+  .dashboard-head-actions .button-primary {
+    display: none !important;
+  }
+
+  .dashboard-head-actions .button {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 11.5px;
+    border-radius: 10px;
+    gap: 4px;
+  }
+
+  .stat-grid,
+  .stat-grid.stat-grid-5 {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 8px;
+    margin: 0 -16px 12px;
+    padding: 2px 16px 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    scrollbar-width: none;
+  }
+
+  .stat-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .stat-card {
+    flex: 0 0 auto;
+    min-width: 112px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: 1px solid rgba(19, 51, 38, 0.08);
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgba(19, 51, 38, 0.04);
+  }
+
+  .stat-icon {
+    width: 26px;
+    height: 26px;
+    margin-bottom: 6px;
+    border-radius: 8px;
+  }
+
+  .stat-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .stat-label {
+    font-size: 9.5px;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+
+  .stat-card strong {
+    font-size: 20px;
+    line-height: 1.15;
+    margin-top: 2px;
+  }
+
+  .stat-trend {
+    display: none;
+  }
+
+  .dashboard-tabs {
+    margin: 0 -16px;
+    padding: 0 16px;
+    gap: 2px;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+  }
+
+  .dashboard-tabs button {
+    padding: 9px 11px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .dashboard-content {
+    padding-top: 14px;
+  }
+
+  .dashboard-page .panel {
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  .dashboard-page .panel-head h3 {
+    font-size: 17px;
+  }
+
+  .account-info-card {
+    margin-top: 16px;
+    border-radius: 16px;
+  }
+
+  .account-info-row {
+    padding: 12px 14px;
+    gap: 12px;
+  }
+
+  .account-info-icon {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+  }
 }
