@@ -11028,10 +11028,210 @@ h2.eyebrow.section-title-single {
 }
 
 /* ==========================================================================
-   Native Mobile App-Feel Polish (feat/ui-mobile-friendly)
-   Decluttered sticky header (Logo + Location pill only), horizontal swipe
-   category strip, minimal listing cards, bottom-sheet modals, safe-area nav
+   Account Info & Settings Card + How RentHood Works Sheet
    ========================================================================== */
+
+.account-info-card {
+  margin-top: 24px;
+  border-radius: 20px;
+  border: 1px solid rgba(19, 51, 38, 0.08);
+  background: #ffffff;
+  box-shadow: 0 2px 12px rgba(19, 51, 38, 0.04);
+  overflow: hidden;
+}
+
+.account-info-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 18px;
+  border: 0;
+  border-bottom: 1px solid rgba(19, 51, 38, 0.07);
+  background: transparent;
+  text-align: left;
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+
+.account-info-row:last-child {
+  border-bottom: 0;
+}
+
+.account-info-row:hover {
+  background: rgba(232, 240, 235, 0.35);
+}
+
+.account-info-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+}
+
+.account-info-icon-pin {
+  background: #f5ebe8;
+  color: #d9725b;
+}
+
+.account-info-icon-shield {
+  background: #edf2ee;
+  color: #133326;
+}
+
+.account-info-icon-whatsapp {
+  background: #e5f6ec;
+  color: #1e8f4e;
+}
+
+.account-info-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.account-info-copy strong {
+  font-size: 14.5px;
+  font-weight: 650;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.account-info-copy span {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-info-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.account-info-action-green {
+  color: #168049;
+}
+
+.account-neighborhood-drawer {
+  padding: 14px 18px 16px;
+  background: rgba(247, 242, 231, 0.55);
+  border-bottom: 1px solid rgba(19, 51, 38, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.account-society-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.account-society-chip {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(19, 51, 38, 0.14);
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.account-society-chip.active {
+  background: var(--forest);
+  border-color: var(--forest);
+  color: var(--cream);
+}
+
+.how-sheet-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 16px 0;
+}
+
+.how-sheet-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(247, 242, 231, 0.7);
+  border: 1px solid rgba(19, 51, 38, 0.07);
+}
+
+.how-sheet-step-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  background: #e8f0eb;
+  color: #133326;
+}
+
+.how-sheet-step strong {
+  display: block;
+  font-size: 14px;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+
+.how-sheet-step p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.how-sheet-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #e8f0eb;
+  color: #133326;
+  font-size: 12.5px;
+  line-height: 1.45;
+  margin-bottom: 16px;
+}
+
+.how-sheet-rules span {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.how-sheet-rules svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+/* ==========================================================================
+   Native Mobile App-Feel & Cross-Device Compatibility (iOS & Android)
+   ========================================================================== */
+
+html,
+body {
+  overflow-x: clip;
+}
 
 /* Hide mobile-only app elements on desktop */
 .mobile-trust-strip,
@@ -11054,10 +11254,46 @@ h2.eyebrow.section-title-single {
   }
 }
 
+@media (max-width: 1120px) {
+  .category-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
 @media (max-width: 760px) {
   body {
     -webkit-tap-highlight-color: transparent;
-    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Prevent iOS Safari auto-zoom on form inputs */
+  .field input,
+  .field select,
+  .field textarea,
+  .table-price-input input,
+  .link-import-row input,
+  .search-control-input input,
+  .filter-date-field input[type='date'] {
+    font-size: 16px;
+  }
+
+  /* Ensure flex/grid parents never expand beyond viewport width (fixes iOS & Android horizontal scroll) */
+  .container,
+  .hero-compact-grid,
+  .hero-compact-left,
+  .hero-search-inline,
+  .search-wrap {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .container {
+    width: calc(100% - 32px);
+  }
+
+  .page-shell {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   }
 
   /* 1. Decluttered sticky app header: Logo + Location Pill ONLY */
@@ -11080,6 +11316,10 @@ h2.eyebrow.section-title-single {
     gap: 8px;
   }
 
+  .header-actions {
+    gap: 6px;
+  }
+
   .logo-mark {
     width: 30px;
     height: 30px;
@@ -11093,7 +11333,9 @@ h2.eyebrow.section-title-single {
   .header-actions .saved-button,
   .header-actions .account-header-btn,
   .header-actions .header-list-button,
-  .header-actions .mobile-menu-button {
+  .header-actions .mobile-menu-button,
+  .header-actions .icon-button[aria-label*='Saved'],
+  .header-actions .button-primary {
     display: none !important;
   }
 
@@ -11114,10 +11356,10 @@ h2.eyebrow.section-title-single {
     width: 240px;
   }
 
-  /* 2. Tight, app-first Hero: Headline + Search immediately above the fold */
+  /* 2. Tight, app-first Hero: Headline + Search + Trust Pills */
   .hero.hero-compact {
     padding-top: 14px;
-    padding-bottom: 12px;
+    padding-bottom: 10px;
   }
 
   .hero-compact-grid {
@@ -11125,7 +11367,7 @@ h2.eyebrow.section-title-single {
   }
 
   .hero-compact-visual {
-    display: none;
+    display: none !important;
   }
 
   .hero.hero-compact h1 {
@@ -11135,7 +11377,7 @@ h2.eyebrow.section-title-single {
   }
 
   .hero-lede-kicker {
-    margin-top: 8px !important;
+    margin-top: 6px !important;
     margin-bottom: 0 !important;
     font-size: 13.5px !important;
     color: var(--muted) !important;
@@ -11148,19 +11390,25 @@ h2.eyebrow.section-title-single {
 
   .hero-search-inline {
     margin-top: 14px;
+    width: 100%;
   }
 
   .search-wrap {
     margin-top: 0;
+    width: 100%;
   }
 
   .search-card.search-card-single {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 6px;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    gap: 8px;
     padding: 4px 6px 4px 14px;
-    height: 46px;
+    height: 48px;
     border-radius: 14px;
     border: 1px solid rgba(19, 51, 38, 0.1);
     background: #ffffff;
@@ -11168,8 +11416,9 @@ h2.eyebrow.section-title-single {
   }
 
   .search-card.search-card-single .search-field {
-    flex: 1;
+    flex: 1 1 auto;
     min-width: 0;
+    width: 100%;
     padding: 0;
   }
 
@@ -11177,40 +11426,70 @@ h2.eyebrow.section-title-single {
     display: none;
   }
 
+  .search-card.search-card-single .search-control-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+  }
+
   .search-card.search-card-single .search-control svg {
     width: 16px;
     height: 16px;
+    flex: 0 0 16px;
     color: var(--muted);
+  }
+
+  .search-card.search-card-single .search-input-stage {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 36px;
+    display: flex;
+    align-items: center;
+  }
+
+  .search-card.search-card-single .search-control-input input {
+    width: 100%;
+    height: 36px;
+    font-size: 16px;
+    line-height: 36px;
+    padding: 0;
   }
 
   .search-rotating-placeholder {
     font-size: 14px;
+    line-height: 1.2;
+    max-width: 100%;
   }
 
   .search-card.search-card-single .search-submit {
-    width: 36px;
-    height: 36px;
-    margin-top: 0;
-    padding: 0;
+    flex: 0 0 36px !important;
+    width: 36px !important;
+    height: 36px !important;
+    margin: 0 !important;
+    padding: 0 !important;
     border-radius: 10px;
-    background: transparent;
-    color: var(--forest);
-    flex-shrink: 0;
+    background: transparent !important;
+    color: var(--forest) !important;
   }
 
   .search-card.search-card-single .search-submit span {
-    display: none;
+    display: none !important;
   }
 
-  /* Horizontal sage trust pills under search (matching mobile app mockup) */
+  /* Horizontal sage trust pills under search (smooth iOS & Android swipe) */
   .mobile-trust-strip {
     display: flex;
     flex-wrap: nowrap;
     gap: 8px;
-    margin-top: 12px;
+    margin: 12px -16px 0;
+    padding: 0 16px 2px;
     overflow-x: auto;
+    overflow-y: hidden;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
   }
 
   .mobile-trust-strip::-webkit-scrollbar {
@@ -11239,31 +11518,72 @@ h2.eyebrow.section-title-single {
   .mobile-see-all {
     display: inline-flex;
     align-items: center;
+    flex: 0 0 auto;
+    white-space: nowrap;
     font-size: 12.5px;
     font-weight: 650;
     color: var(--forest);
     text-decoration: none;
   }
 
-  /* 3. Horizontal swipe carousel for Categories (clean white icon tiles matching mockup) */
-  .hero.hero-compact + .categories-section {
-    padding-top: 16px;
-    padding-bottom: 12px;
+  /* Single-line Section Headers on Mobile (never stack or wrap awkwardly) */
+  .categories-section .section-head,
+  .listings-section .section-head {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: nowrap !important;
+    gap: 8px;
+    margin-bottom: 10px;
+    text-align: left !important;
   }
 
-  .categories-section .section-head {
-    margin-bottom: 10px;
-    align-items: center;
+  .categories-section .section-head h2.eyebrow,
+  .listings-section .section-head h2.eyebrow {
+    margin: 0 !important;
+    font-size: 10.5px !important;
+    letter-spacing: 0.08em !important;
+    line-height: 1.25 !important;
+    text-align: left !important;
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .categories-section .section-head h2.eyebrow::before,
+  .listings-section .section-head h2.eyebrow::before {
+    display: none !important;
+  }
+
+  .listings-section .section-head .text-link {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 650;
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  /* 3. Horizontal swipe carousel for Categories (clean white icon tiles) */
+  .hero.hero-compact + .categories-section {
+    padding-top: 14px;
+    padding-bottom: 10px;
   }
 
   .category-grid {
     display: flex !important;
-    flex-wrap: nowrap;
+    flex-wrap: nowrap !important;
     gap: 10px;
+    margin: 0 -16px;
+    padding: 2px 16px 8px;
     overflow-x: auto;
+    overflow-y: hidden;
     scroll-snap-type: x proximity;
     -webkit-overflow-scrolling: touch;
-    padding: 2px 2px 6px;
+    touch-action: pan-x;
     scrollbar-width: none;
   }
 
@@ -11273,8 +11593,8 @@ h2.eyebrow.section-title-single {
 
   .category-card,
   .category-card:first-child {
-    flex: 0 0 116px;
-    width: 116px;
+    flex: 0 0 124px;
+    width: 124px;
     min-height: auto !important;
     height: auto;
     padding: 12px 11px;
@@ -11316,7 +11636,7 @@ h2.eyebrow.section-title-single {
 
   .category-content h3 {
     font-family: inherit;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 700;
     line-height: 1.25;
     color: #133326;
@@ -11335,19 +11655,10 @@ h2.eyebrow.section-title-single {
     font-weight: 500;
   }
 
-  /* 4. Ultra-clean 2-column app Listing Cards (matching mobile mockup) */
+  /* 4. Ultra-clean 2-column app Listing Cards */
   .listings-section {
-    padding-top: 14px;
+    padding-top: 12px;
     padding-bottom: 24px;
-  }
-
-  .listings-section .section-head {
-    margin-bottom: 12px;
-    align-items: center;
-  }
-
-  .listings-section .section-head .text-link {
-    font-size: 12px;
   }
 
   .listing-grid {
@@ -11364,7 +11675,7 @@ h2.eyebrow.section-title-single {
 
   .listing-card-media {
     aspect-ratio: auto;
-    height: 128px;
+    height: 126px;
   }
 
   .listing-card-badges,
@@ -11490,7 +11801,17 @@ h2.eyebrow.section-title-single {
     font-weight: 650;
   }
 
-  /* 5. Compact bottom tab bar with iOS safe-area & smaller circular WhatsApp button */
+  /* Keep mobile Home crisp & app-like (How RentHood Works now lives in Account tab) */
+  .how-section,
+  .earn-section,
+  .safety-section,
+  .testimonials-section,
+  .faq-section,
+  .final-cta {
+    display: none;
+  }
+
+  /* 5. Compact bottom tab bar with iOS & Android safe-area + circular WhatsApp button */
   .mobile-nav {
     height: auto;
     padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
@@ -11524,16 +11845,16 @@ h2.eyebrow.section-title-single {
   .whatsapp-fab {
     right: 12px;
     bottom: calc(70px + env(safe-area-inset-bottom, 0px));
-    width: 44px;
-    height: 44px;
-    padding: 0;
+    width: 44px !important;
+    height: 44px !important;
+    padding: 0 !important;
     justify-content: center;
     gap: 0;
     box-shadow: 0 6px 18px rgba(20, 80, 45, 0.28);
   }
 
   .whatsapp-fab-label {
-    display: none;
+    display: none !important;
   }
 
   .whatsapp-fab svg {
@@ -11553,216 +11874,41 @@ h2.eyebrow.section-title-single {
     width: 100%;
     max-width: 100%;
     max-height: 92dvh;
+    padding: 18px 16px calc(20px + env(safe-area-inset-bottom, 0px));
     border-radius: 22px 22px 0 0;
     animation: rhSlideUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-  }
-}
-
-/* ==========================================================================
-   Mobile Compatibility Pass (360px - 1120px)
-   Ensures all refreshed UI flows stay crisp, tap-friendly, and overflow-free
-   ========================================================================== */
-
-html,
-body {
-  overflow-x: clip;
-}
-
-@media (max-width: 1120px) {
-  .category-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
-  }
-}
-
-@media (max-width: 760px) {
-  /* Prevent iOS Safari auto-zoom on form focus */
-  .field input,
-  .field select,
-  .field textarea,
-  .table-price-input input,
-  .link-import-row input,
-  .search-control-input input,
-  .filter-date-field input[type='date'] {
-    font-size: 16px;
   }
 
-  /* Keep top header uncluttered on mobile (List & Saved live in bottom nav) */
-  .header-inner {
-    gap: 8px;
+  .edit-listing-modal-head h3 {
+    font-size: 19px;
   }
 
-  .header-actions {
+  .edit-modal-stepper {
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .edit-modal-stepper button {
+    padding: 8px 8px;
+    font-size: 11.5px;
     gap: 6px;
   }
 
-  .header-actions .icon-button[aria-label*='Saved'],
-  .header-actions .button-primary {
-    display: none;
+  .edit-listing-actions {
+    flex-direction: column-reverse;
   }
 
-  .account-header-btn {
-    height: 36px;
-    padding: 0 10px;
-    font-size: 12.5px;
-    max-width: 140px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .society-switcher-btn {
-    height: 36px;
-    padding: 0 10px;
-    font-size: 12px;
-    max-width: 148px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* Extra bottom breathing room above MobileNav + Chat with us pill */
-  .page-shell {
-    padding-bottom: 120px;
-  }
-
-  /* Compact hero on mobile */
-  .hero.hero-compact {
-    padding-top: 22px;
-    padding-bottom: 18px;
-  }
-
-  .hero.hero-compact h1 {
-    font-size: clamp(36px, 10vw, 48px);
-    line-height: 1.04;
-  }
-
-  .hero-lede-list li {
-    font-size: 13.5px;
-  }
-
-  .hero-compact-visual {
-    min-height: 245px;
-    margin-top: 6px;
-  }
-
-  .hero-photo.hero-photo-compact {
-    width: min(100%, 248px);
-    height: 232px;
-  }
-
-  .hero-compact-visual .hero-float-pill {
-    font-size: 10.5px;
-    padding: 6px 10px;
-    max-width: calc(100% - 12px);
-  }
-
-  .hero-compact-visual .hero-float-tl {
-    top: 10px;
-    left: 4px;
-  }
-
-  .hero-compact-visual .hero-float-tr {
-    top: 46px;
-    right: 4px;
-    transform: rotate(1deg);
-  }
-
-  .hero-compact-visual .hero-float-bl {
-    bottom: 12px;
-    left: 4px;
-  }
-
-  .hero-compact-visual .hero-float-br {
-    bottom: 8px;
-    right: 4px;
-  }
-
-  .hero-sticker.hero-sticker-compact {
-    width: 86px;
-    height: 86px;
-    padding: 10px;
-    right: 4px;
-    bottom: 14px;
-  }
-
-  .hero-sticker.hero-sticker-compact span,
-  .hero-sticker.hero-sticker-compact strong {
-    font-size: 10.5px;
-    line-height: 1.2;
-  }
-
-  /* 5-category grid: balanced 2-column grid on mobile */
-  .category-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-
-  .category-card,
-  .category-card:first-child {
-    grid-column: auto;
-    min-height: 220px;
-    border-radius: 18px;
-  }
-
-  .category-top {
-    padding: 12px 12px 0;
-  }
-
-  .category-content {
-    left: 12px;
-    right: 12px;
-    bottom: 12px;
-  }
-
-  .category-content h3 {
-    font-size: 20px;
-  }
-
-  .category-content > p {
-    font-size: 11px;
-    line-height: 1.35;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  .category-foot {
-    margin-top: 10px;
-    padding-top: 10px;
-    font-size: 10.5px;
-  }
-
-  .category-arrow {
-    width: 28px;
-    height: 28px;
-  }
-
-  /* Rotating Search Bar */
-  .search-card.search-card-single {
-    grid-template-columns: 1fr;
-    gap: 8px;
-    padding: 8px;
-    border-radius: 18px;
-  }
-
-  .search-card.search-card-single .search-submit {
+  .edit-listing-actions .button {
     width: 100%;
-    height: 44px;
     justify-content: center;
   }
 
-  .search-rotating-placeholder {
-    font-size: 14.5px;
-  }
-
-  /* Browse page compact top & tabs */
+  /* 7. Browse, Detail, ListItem & Dashboard mobile ergonomics */
   .browse-page-compact .category-tabs {
     flex-wrap: nowrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
     padding-bottom: 4px;
     margin-bottom: 14px;
   }
@@ -11772,7 +11918,6 @@ body {
     white-space: nowrap;
   }
 
-  /* Booking card & quick date buttons on ListingDetail */
   .quick-dates {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -11785,7 +11930,6 @@ body {
     text-align: center;
   }
 
-  /* List Item Step 1 pills */
   .listing-type-toggle {
     grid-template-columns: 1fr;
     gap: 10px;
@@ -11796,7 +11940,6 @@ body {
     padding: 12px 16px;
   }
 
-  /* Step 3 & Edit Modal Pricing Table: fit cleanly on 360px screens */
   .pricing-table-card {
     padding: 14px 12px;
     overflow-x: auto;
@@ -11832,7 +11975,7 @@ body {
   }
 
   .earnings-delight-banner {
-    padding: 14px 14px;
+    padding: 14px;
     gap: 12px;
   }
 
@@ -11846,39 +11989,6 @@ body {
     font-size: 18px;
   }
 
-  /* Edit Listing 2-Step Modal: full mobile viewport safety */
-  .edit-listing-modal {
-    width: calc(100vw - 16px);
-    max-height: calc(100dvh - 24px);
-    padding: 16px;
-    border-radius: 18px;
-  }
-
-  .edit-listing-modal-head h3 {
-    font-size: 19px;
-  }
-
-  .edit-modal-stepper {
-    gap: 6px;
-    margin-bottom: 14px;
-  }
-
-  .edit-modal-stepper button {
-    padding: 8px 8px;
-    font-size: 11.5px;
-    gap: 6px;
-  }
-
-  .edit-listing-actions {
-    flex-direction: column-reverse;
-  }
-
-  .edit-listing-actions .button {
-    width: 100%;
-    justify-content: center;
-  }
-
-  /* Dashboard booking / listing rows & conflict alert */
   .listing-manage-actions {
     gap: 8px 14px;
   }
@@ -11891,38 +12001,5 @@ body {
   .lender-conflict-actions .button {
     width: 100%;
     justify-content: center;
-  }
-
-  /* Compact Chat with us pill above MobileNav */
-  .whatsapp-fab {
-    right: 12px;
-    bottom: 74px;
-    height: 40px;
-    padding: 0 12px 0 10px;
-    gap: 6px;
-  }
-
-  .whatsapp-fab svg {
-    width: 20px;
-    height: 20px;
-  }
-
-  .whatsapp-fab-label {
-    font-size: 11.5px;
-  }
-}
-
-@media (max-width: 390px) {
-  .container {
-    width: calc(100% - 24px);
-  }
-
-  .category-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .category-card,
-  .category-card:first-child {
-    min-height: 190px;
   }
 }
