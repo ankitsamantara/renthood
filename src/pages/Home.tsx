@@ -139,17 +139,6 @@ export function Home() {
                 </Link>
               ))}
             </div>
-
-            <Link to="/list" className="lender-promo-card">
-              <div className="lender-promo-copy">
-                <span className="lender-promo-badge">FOR LENDERS</span>
-                <h3>Idle shelf? Earn ₹2,150+/mo lending nearby</h3>
-                <p>List toys, games, tools or books in 1 min →</p>
-              </div>
-              <span className="lender-promo-arrow" aria-hidden="true">
-                <ArrowRight size={20} />
-              </span>
-            </Link>
           </div>
         </section>
 
@@ -167,6 +156,17 @@ export function Home() {
                 <ListingCard key={listing.id} listing={listing} />
               ))}
             </div>
+
+            <Link to="/list" className="lender-promo-card">
+              <div className="lender-promo-copy">
+                <span className="lender-promo-badge">FOR LENDERS</span>
+                <h3>Idle shelf? Earn ₹2,150+/mo lending nearby</h3>
+                <p>List toys, games, tools or books in 1 min →</p>
+              </div>
+              <span className="lender-promo-arrow" aria-hidden="true">
+                <ArrowRight size={20} />
+              </span>
+            </Link>
 
             <div className="listings-footnote">
               <span><Sparkles size={15} /> New things are added by neighbours every day.</span>
