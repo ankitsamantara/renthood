@@ -45,6 +45,9 @@ export function ListingCard({ listing, compact = false }: { listing: Listing; co
         <span className="listing-distance">
           <MapPin size={12} /> {distanceLabel}
         </span>
+        <span className="mobile-rating-pill" aria-hidden="true">
+          <Star size={11} fill="currentColor" /> {listing.rating.toFixed(1)}
+        </span>
       </div>
 
       <div className="listing-card-body">
@@ -59,6 +62,13 @@ export function ListingCard({ listing, compact = false }: { listing: Listing; co
           <h3>{listing.title}</h3>
         </Link>
         <p className="listing-subtitle">{displaySubtitle}</p>
+
+        <div className="mobile-card-distance">
+          <MapPin size={11} />
+          <span>
+            {listing.distanceKm === 0 ? 'Same society' : `${listing.distanceKm} km`} · {listing.location}
+          </span>
+        </div>
 
         {listingSociety && (
           <div className="listing-card-location-row">
@@ -87,10 +97,11 @@ export function ListingCard({ listing, compact = false }: { listing: Listing; co
             ) : (
               <>
                 <strong>{formatINR(listing.pricePerDay)}</strong>
-                <span>/ day</span>
+                <span>/day</span>
               </>
             )}
           </div>
+          <span className="mobile-verified-pill">Verified</span>
           <div className="owner-mini">
             <span className="avatar avatar-small">{listing.owner.initials}</span>
             <span>{listing.owner.name.split(' ')[0]}</span>
