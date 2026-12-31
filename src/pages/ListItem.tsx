@@ -90,6 +90,7 @@ export function ListItem() {
   const [linkNote, setLinkNote] = useState('')
   const [image, setImage] = useState('')
   const [mrp, setMrp] = useState<number>(DEFAULT_CATEGORY_MRP[validInitialCategory ?? 'kids-toys'])
+  const [mrpInput, setMrpInput] = useState<string>(String(DEFAULT_CATEGORY_MRP[validInitialCategory ?? 'kids-toys']))
   const [mrpFromLink, setMrpFromLink] = useState(false)
   const crvPricing = useMemo(
     () => calculateCrvPricing(category ?? 'kids-toys', condition || 'Very good', mrp),
@@ -221,7 +222,9 @@ export function ListItem() {
   function chooseCategory(next: CategorySlug) {
     setCategory(next)
     if (!mrpFromLink) {
-      setMrp(DEFAULT_CATEGORY_MRP[next] ?? 2000)
+      const nextMrp = DEFAULT_CATEGORY_MRP[next] ?? 2000
+      setMrp(nextMrp)
+      setMrpInput(String(nextMrp))
     }
     setError('')
   }
@@ -282,8 +285,10 @@ export function ListItem() {
         setImage(data.image)
         setUploadedName('Fetched from product link')
       }
-      if (typeof data.mrp === 'number' && data.mrp >= 50) {
-        setMrp(Math.round(data.mrp))
+      if (typeof data.mrp === 'number' && data.mrp >= 20) {
+        const rounded = Math.round(data.mrp)
+        setMrp(rounded)
+        setMrpInput(String(rounded))
         setMrpFromLink(true)
       }
       setLinkNote(data.note || 'Details filled! Review or edit any field below.')
@@ -822,15 +827,20 @@ export function ListItem() {
                       <label className="field field-full">
                         <span>Retail price / MRP (₹, optional)</span>
                         <input
-                          type="number"
-                          min={100}
-                          max={500000}
-                          step={50}
-                          value={mrp}
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          value={mrpInput}
                           onChange={(event) => {
-                            const next = Number(event.target.value)
-                            setMrp(Number.isFinite(next) ? Math.max(100, next) : 100)
+                            const digits = event.target.value.replace(/\D/g, '').slice(0, 6)
+                            setMrpInput(digits)
                             setMrpFromLink(false)
+                            if (digits) {
+                              const parsed = Number(digits)
+                              if (Number.isFinite(parsed) && parsed > 0) {
+                                setMrp(parsed)
+                              }
+                            }
                           }}
                           placeholder="e.g. 2200"
                         />
@@ -882,18 +892,21 @@ export function ListItem() {
                               <div className="table-price-input">
                                 <span>₹</span>
                                 <input
-                                  type="number"
-                                  min={30}
-                                  max={crvPricing.maxDaily}
-                                  step={10}
-                                  value={price}
+                                  type="text"
+                                  inputMode="numeric"
+                                  pattern="[0-9]*"
+                                  value={price === 0 ? '' : String(price)}
                                   onChange={(event) => {
-                                    const next = Math.min(crvPricing.maxDaily, Math.max(0, Number(event.target.value) || 0))
+                                    const digits = event.target.value.replace(/\D/g, '').slice(0, 6)
+                                    const next = digits ? Number(digits) : 0
                                     setPrice(next)
-                                    setThreeDayPrice(Math.round((next * 2.5) / 10) * 10)
-                                    setWeeklyPrice(Math.round((next * 3.5) / 10) * 10)
-                                    setMonthlyPrice(Math.round((next * 9) / 10) * 10)
+                                    if (next > 0) {
+                                      setThreeDayPrice(Math.round((next * 2.5) / 10) * 10)
+                                      setWeeklyPrice(Math.round((next * 3.5) / 10) * 10)
+                                      setMonthlyPrice(Math.round((next * 9) / 10) * 10)
+                                    }
                                   }}
+                                  placeholder="0"
                                   aria-label="Daily rental price"
                                 />
                               </div>
@@ -905,14 +918,15 @@ export function ListItem() {
                               <div className="table-price-input">
                                 <span>₹</span>
                                 <input
-                                  type="number"
-                                  min={0}
-                                  max={crvPricing.crv}
-                                  step={50}
-                                  value={deposit}
-                                  onChange={(event) =>
-                                    setDeposit(Math.min(crvPricing.crv, Math.max(0, Number(event.target.value) || 0)))
-                                  }
+                                  type="text"
+                                  inputMode="numeric"
+                                  pattern="[0-9]*"
+                                  value={deposit === 0 ? '' : String(deposit)}
+                                  onChange={(event) => {
+                                    const digits = event.target.value.replace(/\D/g, '').slice(0, 6)
+                                    setDeposit(digits ? Number(digits) : 0)
+                                  }}
+                                  placeholder="0"
                                   aria-label="Daily security deposit"
                                 />
                               </div>
@@ -930,12 +944,15 @@ export function ListItem() {
                               <div className="table-price-input">
                                 <span>₹</span>
                                 <input
-                                  type="number"
-                                  min={40}
-                                  max={crvPricing.crv * 3}
-                                  step={10}
-                                  value={threeDayPrice}
-                                  onChange={(event) => setThreeDayPrice(Math.max(0, Number(event.target.value) || 0))}
+                                  type="text"
+                                  inputMode="numeric"
+                                  pattern="[0-9]*"
+                                  value={threeDayPrice === 0 ? '' : String(threeDayPrice)}
+                                  onChange={(event) => {
+                                    const digits = event.target.value.replace(/\D/g, '').slice(0, 6)
+                                    setThreeDayPrice(digits ? Number(digits) : 0)
+                                  }}
+                                  placeholder="0"
                                   aria-label="3-day rental price"
                                 />
                               </div>
@@ -947,14 +964,15 @@ export function ListItem() {
                               <div className="table-price-input">
                                 <span>₹</span>
                                 <input
-                                  type="number"
-                                  min={0}
-                                  max={crvPricing.crv}
-                                  step={50}
-                                  value={threeDayDeposit}
-                                  onChange={(event) =>
-                                    setThreeDayDeposit(Math.min(crvPricing.crv, Math.max(0, Number(event.target.value) || 0)))
-                                  }
+                                  type="text"
+                                  inputMode="numeric"
+                                  pattern="[0-9]*"
+                                  value={threeDayDeposit === 0 ? '' : String(threeDayDeposit)}
+                                  onChange={(event) => {
+                                    const digits = event.target.value.replace(/\D/g, '').slice(0, 6)
+                                    setThreeDayDeposit(digits ? Number(digits) : 0)
+                                  }}
+                                  placeholder="0"
                                   aria-label="3-day security deposit"
                                 />
                               </div>
@@ -972,12 +990,15 @@ export function ListItem() {
                               <div className="table-price-input">
                                 <span>₹</span>
                                 <input
-                                  type="number"
-                                  min={50}
-                                  max={crvPricing.crv * 4}
-                                  step={10}
-                                  value={weeklyPrice}
-                                  onChange={(event) => setWeeklyPrice(Math.max(0, Number(event.target.value) || 0))}
+                                  type="text"
+                                  inputMode="numeric"
+                                  pattern="[0-9]*"
+                                  value={weeklyPrice === 0 ? '' : String(weeklyPrice)}
+                                  onChange={(event) => {
+                                    const digits = event.target.value.replace(/\D/g, '').slice(0, 6)
+                                    setWeeklyPrice(digits ? Number(digits) : 0)
+                                  }}
+                                  placeholder="0"
                                   aria-label="Weekly rental price"
                                 />
                               </div>
@@ -989,14 +1010,15 @@ export function ListItem() {
                               <div className="table-price-input">
                                 <span>₹</span>
                                 <input
-                                  type="number"
-                                  min={0}
-                                  max={crvPricing.crv}
-                                  step={50}
-                                  value={weeklyDeposit}
-                                  onChange={(event) =>
-                                    setWeeklyDeposit(Math.min(crvPricing.crv, Math.max(0, Number(event.target.value) || 0)))
-                                  }
+                                  type="text"
+                                  inputMode="numeric"
+                                  pattern="[0-9]*"
+                                  value={weeklyDeposit === 0 ? '' : String(weeklyDeposit)}
+                                  onChange={(event) => {
+                                    const digits = event.target.value.replace(/\D/g, '').slice(0, 6)
+                                    setWeeklyDeposit(digits ? Number(digits) : 0)
+                                  }}
+                                  placeholder="0"
                                   aria-label="Weekly security deposit"
                                 />
                               </div>
@@ -1014,12 +1036,15 @@ export function ListItem() {
                               <div className="table-price-input">
                                 <span>₹</span>
                                 <input
-                                  type="number"
-                                  min={100}
-                                  max={crvPricing.crv * 10}
-                                  step={10}
-                                  value={monthlyPrice}
-                                  onChange={(event) => setMonthlyPrice(Math.max(0, Number(event.target.value) || 0))}
+                                  type="text"
+                                  inputMode="numeric"
+                                  pattern="[0-9]*"
+                                  value={monthlyPrice === 0 ? '' : String(monthlyPrice)}
+                                  onChange={(event) => {
+                                    const digits = event.target.value.replace(/\D/g, '').slice(0, 6)
+                                    setMonthlyPrice(digits ? Number(digits) : 0)
+                                  }}
+                                  placeholder="0"
                                   aria-label="Monthly rental price"
                                 />
                               </div>
@@ -1031,14 +1056,15 @@ export function ListItem() {
                               <div className="table-price-input">
                                 <span>₹</span>
                                 <input
-                                  type="number"
-                                  min={0}
-                                  max={crvPricing.crv}
-                                  step={50}
-                                  value={monthlyDeposit}
-                                  onChange={(event) =>
-                                    setMonthlyDeposit(Math.min(crvPricing.crv, Math.max(0, Number(event.target.value) || 0)))
-                                  }
+                                  type="text"
+                                  inputMode="numeric"
+                                  pattern="[0-9]*"
+                                  value={monthlyDeposit === 0 ? '' : String(monthlyDeposit)}
+                                  onChange={(event) => {
+                                    const digits = event.target.value.replace(/\D/g, '').slice(0, 6)
+                                    setMonthlyDeposit(digits ? Number(digits) : 0)
+                                  }}
+                                  placeholder="0"
                                   aria-label="Monthly security deposit"
                                 />
                               </div>

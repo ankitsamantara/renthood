@@ -265,9 +265,9 @@ export function calculateCrvPricing(
   condition: string,
   rawMrp: number,
 ): CrvPricing {
-  const mrp = Math.max(100, Math.round(Number.isFinite(rawMrp) && rawMrp > 0 ? rawMrp : DEFAULT_CATEGORY_MRP[category] ?? 2000))
-  const multiplier = CONDITION_MULTIPLIERS[condition as ItemCondition] ?? 0.75
-  const crv = Math.max(100, Math.round((mrp * multiplier) / 10) * 10)
+  const mrp = Math.max(20, Math.round(Number.isFinite(rawMrp) && rawMrp > 0 ? rawMrp : DEFAULT_CATEGORY_MRP[category] ?? 2000))
+  const multiplier = CONDITION_MULTIPLIERS[condition] ?? 0.75
+  const crv = Math.max(20, Math.round((mrp * multiplier) / 10) * 10)
 
   const isLowRisk = category === 'books' || category === 'board-games' || category === 'kids-toys'
   const riskTier: CrvPricing['riskTier'] = isLowRisk ? 'Low Risk' : 'Medium Risk'
