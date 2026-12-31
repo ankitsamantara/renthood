@@ -124,6 +124,19 @@ export function ListingDetail() {
     .filter((item) => item.category === listing.category && item.id !== listing.id)
     .slice(0, 3)
 
+  const reviewCount = Math.max(0, Math.floor(listing.reviewCount || 0))
+  const visibleReviews = reviews.slice(0, Math.min(reviewCount, reviews.length))
+  const fiveStarCount =
+    reviewCount > 0
+      ? Math.max(0, Math.min(reviewCount, Math.round(reviewCount * Math.max(0, Math.min(1, listing.rating - 4)))))
+      : 0
+  const fourStarCount = Math.max(0, reviewCount - fiveStarCount)
+  const starBreakdown = [5, 4, 3, 2, 1].map((star) => {
+    const count = star === 5 ? fiveStarCount : star === 4 ? fourStarCount : 0
+    const pct = reviewCount > 0 ? Math.round((count / reviewCount) * 100) : 0
+    return { star, count, pct }
+  })
+
   function updateDate(field: 'start' | 'end', value: string) {
     setDurationPreset('custom')
     setDates((current) => {
@@ -187,8 +200,15 @@ export function ListingDetail() {
             <h1>{listing.title}</h1>
             <div className="detail-meta">
               <span className="rating-inline">
-                <Star size={14} fill="currentColor" /> {listing.rating.toFixed(1)}
-                <em>({listing.reviewCount} reviews)</em>
+                <Star size={14} fill="currentColor" />{' '}
+                {reviewCount > 0 ? (
+                  <>
+                    {listing.rating.toFixed(1)}
+                    <em>({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})</em>
+                  </>
+                ) : (
+                  <em>New listing</em>
+                )}
               </span>
               <span>
                 <MapPin size={14} /> {listingSociety.name} · {listing.location}
@@ -278,47 +298,66 @@ export function ListingDetail() {
             <section className="detail-section">
               <div className="section-head-row detail-review-head">
                 <h2>Neighbour reviews</h2>
-                <span className="rating-inline"><Star size={15} fill="currentColor" /> {listing.rating.toFixed(1)} · {listing.reviewCount} reviews</span>
+                {reviewCount > 0 && (
+                  <span className="rating-inline">
+                    <Star size={15} fill="currentColor" /> {listing.rating.toFixed(1)} · {reviewCount}{' '}
+                    {reviewCount === 1 ? 'review' : 'reviews'}
+                  </span>
+                )}
               </div>
-              <div className="review-summary">
-                <div className="review-score">
-                  <strong>{listing.rating.toFixed(1)}</strong>
+              {reviewCount === 0 ? (
+                <div className="review-empty-card">
+                  <Star size={18} />
                   <div>
-                    {Array.from({ length: 5 }).map((_, index) => (
-                      <Star key={index} size={14} fill="currentColor" />
-                    ))}
+                    <strong>No neighbour reviews yet</strong>
+                    <p>Be the first in {listingSociety.name} to borrow this item and share a review.</p>
                   </div>
-                  <span>from {listing.reviewCount} neighbours</span>
                 </div>
-                <div className="review-bars">
-                  {[5, 4, 3, 2, 1].map((star) => (
-                    <div key={star}>
-                      <span>{star}</span>
-                      <div><i style={{ width: star === 5 ? '86%' : star === 4 ? '11%' : '3%' }} /></div>
-                      <em>{star === 5 ? '86%' : star === 4 ? '11%' : '3%'}</em>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="review-list">
-                {reviews.map((review) => (
-                  <article key={review.name} className="review-card">
-                    <span className="avatar avatar-small">{review.initials}</span>
-                    <div>
-                      <div className="review-card-head">
-                        <strong>{review.name}</strong>
-                        <span>{review.date}</span>
-                      </div>
-                      <div className="review-stars">
+              ) : (
+                <>
+                  <div className="review-summary">
+                    <div className="review-score">
+                      <strong>{listing.rating.toFixed(1)}</strong>
+                      <div>
                         {Array.from({ length: 5 }).map((_, index) => (
-                          <Star key={index} size={11} fill="currentColor" />
+                          <Star key={index} size={14} fill="currentColor" />
                         ))}
                       </div>
-                      <p>{review.text}</p>
+                      <span>
+                        from {reviewCount} {reviewCount === 1 ? 'neighbour' : 'neighbours'}
+                      </span>
                     </div>
-                  </article>
-                ))}
-              </div>
+                    <div className="review-bars">
+                      {starBreakdown.map(({ star, count, pct }) => (
+                        <div key={star}>
+                          <span>{star}</span>
+                          <div><i style={{ width: `${pct}%` }} /></div>
+                          <em>{count}</em>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="review-list">
+                    {visibleReviews.map((review) => (
+                      <article key={review.name} className="review-card">
+                        <span className="avatar avatar-small">{review.initials}</span>
+                        <div>
+                          <div className="review-card-head">
+                            <strong>{review.name}</strong>
+                            <span>{review.date}</span>
+                          </div>
+                          <div className="review-stars">
+                            {Array.from({ length: 5 }).map((_, index) => (
+                              <Star key={index} size={11} fill="currentColor" />
+                            ))}
+                          </div>
+                          <p>{review.text}</p>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </>
+              )}
             </section>
 
             <section className="owner-card">
