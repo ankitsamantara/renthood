@@ -15,6 +15,7 @@ import {
   Share2,
   ShieldCheck,
   Star,
+  X,
 } from 'lucide-react'
 import { CheckoutModal } from '../components/CheckoutModal'
 import { ListingCard } from '../components/ListingCard'
@@ -77,6 +78,8 @@ export function ListingDetail() {
   } = useApp()
   const listing = id ? getListing(id) : undefined
   const [dates, setDates] = useState(defaultDates)
+  const [durationPreset, setDurationPreset] = useState<'3days' | 'weekend' | 'week' | 'custom'>('3days')
+  const [rentSheetOpen, setRentSheetOpen] = useState(false)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [today] = useState(() => toISODate(new Date()))
 
@@ -122,12 +125,40 @@ export function ListingDetail() {
     .slice(0, 3)
 
   function updateDate(field: 'start' | 'end', value: string) {
+    setDurationPreset('custom')
     setDates((current) => {
       if (field === 'start' && value > current.end) {
         return { start: value, end: value }
       }
       return { ...current, [field]: value }
     })
+  }
+
+  function selectPreset(preset: '3days' | 'weekend' | 'week') {
+    setDurationPreset(preset)
+    if (preset === '3days') {
+      setDates(defaultDates())
+    } else if (preset === 'weekend') {
+      setDates(nextWeekend())
+    } else {
+      const startDate = new Date()
+      setDates({
+        start: toISODate(startDate),
+        end: toISODate(new Date(startDate.getTime() + 6 * 86_400_000)),
+      })
+    }
+  }
+
+  function openCheckout() {
+    if (!listing || !validDates) return
+    trackEvent('checkout_opened', {
+      listingId: listing.id,
+      societyId: listing.societyId,
+      category: listing.category,
+      total: quote?.total ?? listing.pricePerDay,
+    })
+    setRentSheetOpen(false)
+    setCheckoutOpen(true)
   }
 
   async function share() {
@@ -354,25 +385,24 @@ export function ListingDetail() {
               </div>
 
               <div className="quick-dates">
-                <button type="button" onClick={() => setDates(defaultDates())}>3 days</button>
                 <button
                   type="button"
-                  onClick={() => {
-                    const weekend = nextWeekend()
-                    setDates(weekend)
-                  }}
+                  className={cn(durationPreset === '3days' && 'active')}
+                  onClick={() => selectPreset('3days')}
+                >
+                  3 days
+                </button>
+                <button
+                  type="button"
+                  className={cn(durationPreset === 'weekend' && 'active')}
+                  onClick={() => selectPreset('weekend')}
                 >
                   This weekend
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    const startDate = new Date()
-                    setDates({
-                      start: toISODate(startDate),
-                      end: toISODate(new Date(startDate.getTime() + 6 * 86_400_000)),
-                    })
-                  }}
+                  className={cn(durationPreset === 'week' && 'active')}
+                  onClick={() => selectPreset('week')}
                 >
                   1 week
                 </button>
@@ -399,15 +429,7 @@ export function ListingDetail() {
                   type="button"
                   className="button button-primary booking-cta"
                   disabled={!validDates}
-                  onClick={() => {
-                    trackEvent('checkout_opened', {
-                      listingId: listing.id,
-                      societyId: listing.societyId,
-                      category: listing.category,
-                      total: quote?.total ?? listing.pricePerDay,
-                    })
-                    setCheckoutOpen(true)
-                  }}
+                  onClick={openCheckout}
                 >
                   Rent & pay <ArrowRight size={17} />
                 </button>
@@ -452,6 +474,171 @@ export function ListingDetail() {
           </section>
         )}
       </div>
+
+      {/* Sticky bottom Rent & Pay bar (mobile & tablet) */}
+      <div className="sticky-rent-bar" role="region" aria-label="Rent and pay">
+        <button
+          type="button"
+          className="sticky-rent-price"
+          onClick={() => setRentSheetOpen(true)}
+        >
+          <span className="sticky-rent-rate">
+            {listing.listingType === 'donate' || listing.pricePerDay === 0 ? (
+              <>
+                <strong>Free</strong>
+                <span>donation</span>
+              </>
+            ) : (
+              <>
+                <strong>{formatINR(listing.pricePerDay)}</strong>
+                <span>/day</span>
+              </>
+            )}
+          </span>
+          <span className="sticky-rent-summary">
+            {quote && validDates
+              ? `${quote.days} ${quote.days === 1 ? 'day' : 'days'} · Total ${formatINR(quote.total)}`
+              : 'Select rental dates'}
+          </span>
+        </button>
+
+        {isWithinRadius ? (
+          <button
+            type="button"
+            className="button button-primary sticky-rent-cta"
+            onClick={() => setRentSheetOpen(true)}
+          >
+            Rent &amp; pay <ArrowRight size={16} />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="button button-primary sticky-rent-cta"
+            onClick={() => setSociety(listing.societyId)}
+          >
+            Switch society <ArrowRight size={16} />
+          </button>
+        )}
+      </div>
+
+      {/* Slide-up duration & confirmation sheet */}
+      {rentSheetOpen && (
+        <div
+          className="checkout-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="rent-sheet-title"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setRentSheetOpen(false)
+          }}
+        >
+          <div className="edit-listing-modal rent-duration-sheet">
+            <div className="rent-sheet-handle" aria-hidden="true" />
+            <div className="edit-listing-modal-head">
+              <div className="rent-sheet-item">
+                <img src={listing.image} alt={listing.title} />
+                <div>
+                  <span className="eyebrow">How long are you planning?</span>
+                  <h3 id="rent-sheet-title">{listing.title}</h3>
+                  <p>
+                    {listing.listingType === 'donate' || listing.pricePerDay === 0
+                      ? 'Free society donation (₹0)'
+                      : `${formatINR(listing.pricePerDay)}/day · + ${formatINR(listing.deposit)} refundable deposit`}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label="Close rental options"
+                onClick={() => setRentSheetOpen(false)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="rent-sheet-presets" role="group" aria-label="Rental duration presets">
+              <button
+                type="button"
+                className={cn(durationPreset === '3days' && 'active')}
+                onClick={() => selectPreset('3days')}
+              >
+                <strong>3 days</strong>
+                <span>Most popular</span>
+              </button>
+              <button
+                type="button"
+                className={cn(durationPreset === 'weekend' && 'active')}
+                onClick={() => selectPreset('weekend')}
+              >
+                <strong>This weekend</strong>
+                <span>Sat – Sun</span>
+              </button>
+              <button
+                type="button"
+                className={cn(durationPreset === 'week' && 'active')}
+                onClick={() => selectPreset('week')}
+              >
+                <strong>1 week</strong>
+                <span>7 days</span>
+              </button>
+            </div>
+
+            <div className="date-fields" style={{ marginTop: 12 }}>
+              <label>
+                <span>Pickup</span>
+                <input
+                  type="date"
+                  min={today}
+                  value={dates.start}
+                  onChange={(event) => updateDate('start', event.target.value)}
+                />
+              </label>
+              <label>
+                <span>Return</span>
+                <input
+                  type="date"
+                  min={dates.start || today}
+                  value={dates.end}
+                  onChange={(event) => updateDate('end', event.target.value)}
+                />
+              </label>
+            </div>
+
+            {!validDates && (
+              <p className="date-error"><Info size={14} /> Choose a return date on or after pickup.</p>
+            )}
+
+            {quote && validDates && (
+              <div className="booking-quote">
+                <div>
+                  <span>{formatINR(listing.pricePerDay)} × {quote.days} {quote.days === 1 ? 'day' : 'days'}</span>
+                  <strong>{formatINR(quote.subtotal)}</strong>
+                </div>
+                <div><span>Service fee</span><strong>{formatINR(quote.serviceFee)}</strong></div>
+                <div><span>Refundable deposit</span><strong>{formatINR(quote.deposit)}</strong></div>
+                <div className="booking-total">
+                  <span>Total</span>
+                  <strong>{formatINR(quote.total)}</strong>
+                </div>
+              </div>
+            )}
+
+            <button
+              type="button"
+              className="button button-primary booking-cta"
+              disabled={!validDates}
+              onClick={openCheckout}
+            >
+              Confirm &amp; pay {quote && validDates ? formatINR(quote.total) : ''} <ArrowRight size={17} />
+            </button>
+
+            <p className="booking-cancel">
+              <CalendarDays size={14} /> Free cancellation up to 1 day before renting (upto 23:59 hrs)
+            </p>
+          </div>
+        </div>
+      )}
 
       {checkoutOpen && (
         <CheckoutModal
