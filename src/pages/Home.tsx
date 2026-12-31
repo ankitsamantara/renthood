@@ -13,7 +13,6 @@ import {
   Package,
   Search,
   ShieldCheck,
-  Sparkles,
   Star,
 } from 'lucide-react'
 import { SearchBar } from '../components/SearchBar'
@@ -167,11 +166,6 @@ export function Home() {
                 <ArrowRight size={20} />
               </span>
             </Link>
-
-            <div className="listings-footnote">
-              <span><Sparkles size={15} /> New things are added by neighbours every day.</span>
-              <Link to="/list">Have something to list? <ArrowRight size={14} /></Link>
-            </div>
           </div>
         </section>
 

@@ -534,22 +534,16 @@ export function ListingDetail() {
         >
           <div className="edit-listing-modal rent-duration-sheet">
             <div className="rent-sheet-handle" aria-hidden="true" />
-            <div className="edit-listing-modal-head">
-              <div className="rent-sheet-item">
-                <img src={listing.image} alt={listing.title} />
-                <div>
-                  <span className="eyebrow">How long are you planning?</span>
-                  <h3 id="rent-sheet-title">{listing.title}</h3>
-                  <p>
-                    {listing.listingType === 'donate' || listing.pricePerDay === 0
-                      ? 'Free society donation (₹0)'
-                      : `${formatINR(listing.pricePerDay)}/day · + ${formatINR(listing.deposit)} refundable deposit`}
-                  </p>
-                </div>
+            <div className="rent-sheet-header">
+              <div>
+                <h3 id="rent-sheet-title">{listing.title}</h3>
+                <p>
+                  {listingSociety.name} · {listing.location} · Lent by {listing.owner.name}
+                </p>
               </div>
               <button
                 type="button"
-                className="icon-button"
+                className="rent-sheet-close"
                 aria-label="Close rental options"
                 onClick={() => setRentSheetOpen(false)}
               >
@@ -563,30 +557,30 @@ export function ListingDetail() {
                 className={cn(durationPreset === '3days' && 'active')}
                 onClick={() => selectPreset('3days')}
               >
-                <strong>3 days</strong>
-                <span>Most popular</span>
+                3 days
               </button>
               <button
                 type="button"
                 className={cn(durationPreset === 'weekend' && 'active')}
                 onClick={() => selectPreset('weekend')}
               >
-                <strong>This weekend</strong>
-                <span>Sat – Sun</span>
+                This weekend
               </button>
               <button
                 type="button"
                 className={cn(durationPreset === 'week' && 'active')}
                 onClick={() => selectPreset('week')}
               >
-                <strong>1 week</strong>
-                <span>7 days</span>
+                1 week
               </button>
             </div>
 
-            <div className="date-fields" style={{ marginTop: 12 }}>
-              <label>
-                <span>Pickup</span>
+            <div className="rent-sheet-dates">
+              <label className="rent-sheet-date-box">
+                <span className="rent-sheet-date-label">
+                  <span>PICKUP</span>
+                  <CalendarDays size={14} aria-hidden="true" />
+                </span>
                 <input
                   type="date"
                   min={today}
@@ -594,8 +588,11 @@ export function ListingDetail() {
                   onChange={(event) => updateDate('start', event.target.value)}
                 />
               </label>
-              <label>
-                <span>Return</span>
+              <label className="rent-sheet-date-box">
+                <span className="rent-sheet-date-label">
+                  <span>RETURN</span>
+                  <CalendarDays size={14} aria-hidden="true" />
+                </span>
                 <input
                   type="date"
                   min={dates.start || today}
@@ -610,31 +607,36 @@ export function ListingDetail() {
             )}
 
             {quote && validDates && (
-              <div className="booking-quote">
+              <div className="rent-sheet-quote-card">
                 <div>
                   <span>{formatINR(listing.pricePerDay)} × {quote.days} {quote.days === 1 ? 'day' : 'days'}</span>
                   <strong>{formatINR(quote.subtotal)}</strong>
                 </div>
                 <div><span>Service fee</span><strong>{formatINR(quote.serviceFee)}</strong></div>
                 <div><span>Refundable deposit</span><strong>{formatINR(quote.deposit)}</strong></div>
-                <div className="booking-total">
+                <div className="rent-sheet-quote-total">
                   <span>Total</span>
                   <strong>{formatINR(quote.total)}</strong>
                 </div>
               </div>
             )}
 
+            <div className="rent-sheet-trust">
+              <ShieldCheck size={16} aria-hidden="true" />
+              <span>RentHood Verified Payment Protection · 100% Deposit Refund</span>
+            </div>
+
             <button
               type="button"
-              className="button button-primary booking-cta"
+              className="button button-primary rent-sheet-cta"
               disabled={!validDates}
               onClick={openCheckout}
             >
               Confirm &amp; pay {quote && validDates ? formatINR(quote.total) : ''} <ArrowRight size={17} />
             </button>
 
-            <p className="booking-cancel">
-              <CalendarDays size={14} /> Free cancellation up to 1 day before renting (upto 23:59 hrs)
+            <p className="rent-sheet-cancel">
+              Free cancellation up to 1 day before renting (upto 23:59 hrs)
             </p>
           </div>
         </div>
