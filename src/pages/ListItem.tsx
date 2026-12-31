@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
+  CalendarDays,
   Camera,
   Check,
   CircleCheck,
@@ -60,6 +61,9 @@ export function ListItem() {
   const areas = listingSociety.pickupSpots
 
   const [step, setStep] = useState(1)
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [step])
   const [listingType, setListingType] = useState<ListingType>('rent')
   const [category, setCategory] = useState<CategorySlug | null>(validInitialCategory)
   const [title, setTitle] = useState('')
@@ -397,8 +401,8 @@ export function ListItem() {
             </h1>
             <p>
               {isPending
-                ? `“${published.title}” has been sent to our admin team for validation. Once approved, it will appear publicly in ${activeSociety.name} listings and you can broadcast it from your account.`
-                : `“${published.title}” is now visible to neighbours within 1 km of ${activeSociety.name}. Broadcast it in your society WhatsApp group to get your first booking faster!`}
+                ? `“${published.title}” has been sent to our admin team for validation. Once approved, it will appear publicly in nearby listings and you can share it from your account.`
+                : `“${published.title}” is now visible to neighbours nearby. Share it in your society WhatsApp group to get your first booking faster!`}
             </p>
             <div className="publish-success-card">
               <img src={published.image} alt="" />
@@ -420,7 +424,7 @@ export function ListItem() {
                     Track status in My Account <ArrowRight size={17} />
                   </Link>
                   <Link to="/browse" className="button button-outline">
-                    Browse {activeSociety.name}
+                    Browse
                   </Link>
                 </>
               ) : (
@@ -1082,9 +1086,12 @@ export function ListItem() {
                     />
                     <span className="toggle-switch"><i /></span>
                   </label>
-                  <div className="availability-date-grid">
-                    <label className="field">
-                      <span>Available from</span>
+                  <div className="rent-sheet-dates">
+                    <label className="rent-sheet-date-box">
+                      <span className="rent-sheet-date-label">
+                        <span>AVAILABLE FROM</span>
+                        <CalendarDays size={14} aria-hidden="true" />
+                      </span>
                       <input
                         type="date"
                         min={todayIso}
@@ -1097,8 +1104,11 @@ export function ListItem() {
                         }}
                       />
                     </label>
-                    <label className="field">
-                      <span>Available until (optional)</span>
+                    <label className="rent-sheet-date-box">
+                      <span className="rent-sheet-date-label">
+                        <span>UNTIL (OPTIONAL)</span>
+                        <CalendarDays size={14} aria-hidden="true" />
+                      </span>
                       <input
                         type="date"
                         min={availableFrom || todayIso}
