@@ -15,6 +15,7 @@ import {
   Share2,
   ShieldCheck,
   Star,
+  X,
 } from 'lucide-react'
 import { CheckoutModal } from '../components/CheckoutModal'
 import { ListingCard } from '../components/ListingCard'
@@ -77,6 +78,8 @@ export function ListingDetail() {
   } = useApp()
   const listing = id ? getListing(id) : undefined
   const [dates, setDates] = useState(defaultDates)
+  const [durationPreset, setDurationPreset] = useState<'3days' | 'weekend' | 'week' | 'custom'>('3days')
+  const [rentSheetOpen, setRentSheetOpen] = useState(false)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [today] = useState(() => toISODate(new Date()))
 
@@ -121,13 +124,54 @@ export function ListingDetail() {
     .filter((item) => item.category === listing.category && item.id !== listing.id)
     .slice(0, 3)
 
+  const reviewCount = Math.max(0, Math.floor(listing.reviewCount || 0))
+  const visibleReviews = reviews.slice(0, Math.min(reviewCount, reviews.length))
+  const fiveStarCount =
+    reviewCount > 0
+      ? Math.max(0, Math.min(reviewCount, Math.round(reviewCount * Math.max(0, Math.min(1, listing.rating - 4)))))
+      : 0
+  const fourStarCount = Math.max(0, reviewCount - fiveStarCount)
+  const starBreakdown = [5, 4, 3, 2, 1].map((star) => {
+    const count = star === 5 ? fiveStarCount : star === 4 ? fourStarCount : 0
+    const pct = reviewCount > 0 ? Math.round((count / reviewCount) * 100) : 0
+    return { star, count, pct }
+  })
+
   function updateDate(field: 'start' | 'end', value: string) {
+    setDurationPreset('custom')
     setDates((current) => {
       if (field === 'start' && value > current.end) {
         return { start: value, end: value }
       }
       return { ...current, [field]: value }
     })
+  }
+
+  function selectPreset(preset: '3days' | 'weekend' | 'week') {
+    setDurationPreset(preset)
+    if (preset === '3days') {
+      setDates(defaultDates())
+    } else if (preset === 'weekend') {
+      setDates(nextWeekend())
+    } else {
+      const startDate = new Date()
+      setDates({
+        start: toISODate(startDate),
+        end: toISODate(new Date(startDate.getTime() + 6 * 86_400_000)),
+      })
+    }
+  }
+
+  function openCheckout() {
+    if (!listing || !validDates) return
+    trackEvent('checkout_opened', {
+      listingId: listing.id,
+      societyId: listing.societyId,
+      category: listing.category,
+      total: quote?.total ?? listing.pricePerDay,
+    })
+    setRentSheetOpen(false)
+    setCheckoutOpen(true)
   }
 
   async function share() {
@@ -156,8 +200,15 @@ export function ListingDetail() {
             <h1>{listing.title}</h1>
             <div className="detail-meta">
               <span className="rating-inline">
-                <Star size={14} fill="currentColor" /> {listing.rating.toFixed(1)}
-                <em>({listing.reviewCount} reviews)</em>
+                <Star size={14} fill="currentColor" />{' '}
+                {reviewCount > 0 ? (
+                  <>
+                    {listing.rating.toFixed(1)}
+                    <em>({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})</em>
+                  </>
+                ) : (
+                  <em>New listing</em>
+                )}
               </span>
               <span>
                 <MapPin size={14} /> {listingSociety.name} · {listing.location}
@@ -247,47 +298,66 @@ export function ListingDetail() {
             <section className="detail-section">
               <div className="section-head-row detail-review-head">
                 <h2>Neighbour reviews</h2>
-                <span className="rating-inline"><Star size={15} fill="currentColor" /> {listing.rating.toFixed(1)} · {listing.reviewCount} reviews</span>
+                {reviewCount > 0 && (
+                  <span className="rating-inline">
+                    <Star size={15} fill="currentColor" /> {listing.rating.toFixed(1)} · {reviewCount}{' '}
+                    {reviewCount === 1 ? 'review' : 'reviews'}
+                  </span>
+                )}
               </div>
-              <div className="review-summary">
-                <div className="review-score">
-                  <strong>{listing.rating.toFixed(1)}</strong>
+              {reviewCount === 0 ? (
+                <div className="review-empty-card">
+                  <Star size={18} />
                   <div>
-                    {Array.from({ length: 5 }).map((_, index) => (
-                      <Star key={index} size={14} fill="currentColor" />
-                    ))}
+                    <strong>No neighbour reviews yet</strong>
+                    <p>Be the first in {listingSociety.name} to borrow this item and share a review.</p>
                   </div>
-                  <span>from {listing.reviewCount} neighbours</span>
                 </div>
-                <div className="review-bars">
-                  {[5, 4, 3, 2, 1].map((star) => (
-                    <div key={star}>
-                      <span>{star}</span>
-                      <div><i style={{ width: star === 5 ? '86%' : star === 4 ? '11%' : '3%' }} /></div>
-                      <em>{star === 5 ? '86%' : star === 4 ? '11%' : '3%'}</em>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="review-list">
-                {reviews.map((review) => (
-                  <article key={review.name} className="review-card">
-                    <span className="avatar avatar-small">{review.initials}</span>
-                    <div>
-                      <div className="review-card-head">
-                        <strong>{review.name}</strong>
-                        <span>{review.date}</span>
-                      </div>
-                      <div className="review-stars">
+              ) : (
+                <>
+                  <div className="review-summary">
+                    <div className="review-score">
+                      <strong>{listing.rating.toFixed(1)}</strong>
+                      <div>
                         {Array.from({ length: 5 }).map((_, index) => (
-                          <Star key={index} size={11} fill="currentColor" />
+                          <Star key={index} size={14} fill="currentColor" />
                         ))}
                       </div>
-                      <p>{review.text}</p>
+                      <span>
+                        from {reviewCount} {reviewCount === 1 ? 'neighbour' : 'neighbours'}
+                      </span>
                     </div>
-                  </article>
-                ))}
-              </div>
+                    <div className="review-bars">
+                      {starBreakdown.map(({ star, count, pct }) => (
+                        <div key={star}>
+                          <span>{star}</span>
+                          <div><i style={{ width: `${pct}%` }} /></div>
+                          <em>{count}</em>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="review-list">
+                    {visibleReviews.map((review) => (
+                      <article key={review.name} className="review-card">
+                        <span className="avatar avatar-small">{review.initials}</span>
+                        <div>
+                          <div className="review-card-head">
+                            <strong>{review.name}</strong>
+                            <span>{review.date}</span>
+                          </div>
+                          <div className="review-stars">
+                            {Array.from({ length: 5 }).map((_, index) => (
+                              <Star key={index} size={11} fill="currentColor" />
+                            ))}
+                          </div>
+                          <p>{review.text}</p>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </>
+              )}
             </section>
 
             <section className="owner-card">
@@ -354,25 +424,24 @@ export function ListingDetail() {
               </div>
 
               <div className="quick-dates">
-                <button type="button" onClick={() => setDates(defaultDates())}>3 days</button>
                 <button
                   type="button"
-                  onClick={() => {
-                    const weekend = nextWeekend()
-                    setDates(weekend)
-                  }}
+                  className={cn(durationPreset === '3days' && 'active')}
+                  onClick={() => selectPreset('3days')}
+                >
+                  3 days
+                </button>
+                <button
+                  type="button"
+                  className={cn(durationPreset === 'weekend' && 'active')}
+                  onClick={() => selectPreset('weekend')}
                 >
                   This weekend
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    const startDate = new Date()
-                    setDates({
-                      start: toISODate(startDate),
-                      end: toISODate(new Date(startDate.getTime() + 6 * 86_400_000)),
-                    })
-                  }}
+                  className={cn(durationPreset === 'week' && 'active')}
+                  onClick={() => selectPreset('week')}
                 >
                   1 week
                 </button>
@@ -399,15 +468,7 @@ export function ListingDetail() {
                   type="button"
                   className="button button-primary booking-cta"
                   disabled={!validDates}
-                  onClick={() => {
-                    trackEvent('checkout_opened', {
-                      listingId: listing.id,
-                      societyId: listing.societyId,
-                      category: listing.category,
-                      total: quote?.total ?? listing.pricePerDay,
-                    })
-                    setCheckoutOpen(true)
-                  }}
+                  onClick={openCheckout}
                 >
                   Rent & pay <ArrowRight size={17} />
                 </button>
@@ -452,6 +513,173 @@ export function ListingDetail() {
           </section>
         )}
       </div>
+
+      {/* Sticky bottom Rent & Pay bar (mobile & tablet) */}
+      <div className="sticky-rent-bar" role="region" aria-label="Rent and pay">
+        <button
+          type="button"
+          className="sticky-rent-price"
+          onClick={() => setRentSheetOpen(true)}
+        >
+          <span className="sticky-rent-rate">
+            {listing.listingType === 'donate' || listing.pricePerDay === 0 ? (
+              <>
+                <strong>Free</strong>
+                <span>donation</span>
+              </>
+            ) : (
+              <>
+                <strong>{formatINR(listing.pricePerDay)}</strong>
+                <span>/day</span>
+              </>
+            )}
+          </span>
+          <span className="sticky-rent-summary">
+            {quote && validDates
+              ? `${quote.days} ${quote.days === 1 ? 'day' : 'days'} · Total ${formatINR(quote.total)}`
+              : 'Select rental dates'}
+          </span>
+        </button>
+
+        {isWithinRadius ? (
+          <button
+            type="button"
+            className="button button-primary sticky-rent-cta"
+            onClick={() => setRentSheetOpen(true)}
+          >
+            Rent &amp; pay <ArrowRight size={16} />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="button button-primary sticky-rent-cta"
+            onClick={() => setSociety(listing.societyId)}
+          >
+            Switch society <ArrowRight size={16} />
+          </button>
+        )}
+      </div>
+
+      {/* Slide-up duration & confirmation sheet */}
+      {rentSheetOpen && (
+        <div
+          className="checkout-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="rent-sheet-title"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setRentSheetOpen(false)
+          }}
+        >
+          <div className="edit-listing-modal rent-duration-sheet">
+            <div className="rent-sheet-handle" aria-hidden="true" />
+            <div className="rent-sheet-header">
+              <div>
+                <h3 id="rent-sheet-title">{listing.title}</h3>
+                <p>
+                  {listingSociety.name} · {listing.location} · Lent by {listing.owner.name}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="rent-sheet-close"
+                aria-label="Close rental options"
+                onClick={() => setRentSheetOpen(false)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="rent-sheet-presets" role="group" aria-label="Rental duration presets">
+              <button
+                type="button"
+                className={cn(durationPreset === '3days' && 'active')}
+                onClick={() => selectPreset('3days')}
+              >
+                3 days
+              </button>
+              <button
+                type="button"
+                className={cn(durationPreset === 'weekend' && 'active')}
+                onClick={() => selectPreset('weekend')}
+              >
+                This weekend
+              </button>
+              <button
+                type="button"
+                className={cn(durationPreset === 'week' && 'active')}
+                onClick={() => selectPreset('week')}
+              >
+                1 week
+              </button>
+            </div>
+
+            <div className="rent-sheet-dates">
+              <label className="rent-sheet-date-box">
+                <span className="rent-sheet-date-label">
+                  <span>PICKUP</span>
+                  <CalendarDays size={14} aria-hidden="true" />
+                </span>
+                <input
+                  type="date"
+                  min={today}
+                  value={dates.start}
+                  onChange={(event) => updateDate('start', event.target.value)}
+                />
+              </label>
+              <label className="rent-sheet-date-box">
+                <span className="rent-sheet-date-label">
+                  <span>RETURN</span>
+                  <CalendarDays size={14} aria-hidden="true" />
+                </span>
+                <input
+                  type="date"
+                  min={dates.start || today}
+                  value={dates.end}
+                  onChange={(event) => updateDate('end', event.target.value)}
+                />
+              </label>
+            </div>
+
+            {!validDates && (
+              <p className="date-error"><Info size={14} /> Choose a return date on or after pickup.</p>
+            )}
+
+            {quote && validDates && (
+              <div className="rent-sheet-quote-card">
+                <div>
+                  <span>{formatINR(listing.pricePerDay)} × {quote.days} {quote.days === 1 ? 'day' : 'days'}</span>
+                  <strong>{formatINR(quote.subtotal)}</strong>
+                </div>
+                <div><span>Service fee</span><strong>{formatINR(quote.serviceFee)}</strong></div>
+                <div><span>Refundable deposit</span><strong>{formatINR(quote.deposit)}</strong></div>
+                <div className="rent-sheet-quote-total">
+                  <span>Total</span>
+                  <strong>{formatINR(quote.total)}</strong>
+                </div>
+              </div>
+            )}
+
+            <div className="rent-sheet-trust">
+              <ShieldCheck size={16} aria-hidden="true" />
+              <span>RentHood Verified Payment Protection · 100% Deposit Refund</span>
+            </div>
+
+            <button
+              type="button"
+              className="button button-primary rent-sheet-cta"
+              disabled={!validDates}
+              onClick={openCheckout}
+            >
+              Confirm &amp; pay {quote && validDates ? formatINR(quote.total) : ''} <ArrowRight size={17} />
+            </button>
+
+            <p className="rent-sheet-cancel">
+              Free cancellation up to 1 day before renting (upto 23:59 hrs)
+            </p>
+          </div>
+        </div>
+      )}
 
       {checkoutOpen && (
         <CheckoutModal

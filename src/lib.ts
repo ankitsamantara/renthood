@@ -167,12 +167,11 @@ export function formatDateRange(start: string, end: string) {
 }
 
 export const CONDITIONS = [
-  'Brand new',
-  'Like new',
-  'Excellent',
-  'Very good',
-  'Good',
-  'Gently used',
+  'Unopened · Sealed box',
+  'Barely used · Original box & all parts',
+  'Lightly used · Clean, all parts intact',
+  'Moderately used · Normal wear, works great',
+  'Heavily used · Visible wear, fully functional',
 ] as const
 
 export type ItemCondition = (typeof CONDITIONS)[number]
@@ -186,49 +185,50 @@ export const PREFIXED_RATES: Record<
   Record<ItemCondition, { price: number; deposit: number }>
 > = {
   'kids-toys': {
-    'Brand new': { price: 249, deposit: 600 },
-    'Like new': { price: 219, deposit: 500 },
-    Excellent: { price: 199, deposit: 500 },
-    'Very good': { price: 179, deposit: 400 },
-    Good: { price: 149, deposit: 300 },
-    'Gently used': { price: 129, deposit: 250 },
+    'Unopened · Sealed box': { price: 249, deposit: 600 },
+    'Barely used · Original box & all parts': { price: 219, deposit: 500 },
+    'Lightly used · Clean, all parts intact': { price: 179, deposit: 400 },
+    'Moderately used · Normal wear, works great': { price: 149, deposit: 300 },
+    'Heavily used · Visible wear, fully functional': { price: 129, deposit: 250 },
   },
   'board-games': {
-    'Brand new': { price: 179, deposit: 450 },
-    'Like new': { price: 159, deposit: 400 },
-    Excellent: { price: 149, deposit: 350 },
-    'Very good': { price: 129, deposit: 300 },
-    Good: { price: 109, deposit: 250 },
-    'Gently used': { price: 99, deposit: 200 },
+    'Unopened · Sealed box': { price: 179, deposit: 450 },
+    'Barely used · Original box & all parts': { price: 159, deposit: 400 },
+    'Lightly used · Clean, all parts intact': { price: 129, deposit: 300 },
+    'Moderately used · Normal wear, works great': { price: 109, deposit: 250 },
+    'Heavily used · Visible wear, fully functional': { price: 99, deposit: 200 },
   },
   'diy-tools': {
-    'Brand new': { price: 299, deposit: 1000 },
-    'Like new': { price: 269, deposit: 900 },
-    Excellent: { price: 249, deposit: 800 },
-    'Very good': { price: 219, deposit: 700 },
-    Good: { price: 179, deposit: 500 },
-    'Gently used': { price: 149, deposit: 400 },
+    'Unopened · Sealed box': { price: 299, deposit: 1000 },
+    'Barely used · Original box & all parts': { price: 269, deposit: 900 },
+    'Lightly used · Clean, all parts intact': { price: 219, deposit: 700 },
+    'Moderately used · Normal wear, works great': { price: 179, deposit: 500 },
+    'Heavily used · Visible wear, fully functional': { price: 149, deposit: 400 },
   },
   other: {
-    'Brand new': { price: 199, deposit: 500 },
-    'Like new': { price: 179, deposit: 450 },
-    Excellent: { price: 159, deposit: 400 },
-    'Very good': { price: 139, deposit: 350 },
-    Good: { price: 119, deposit: 250 },
-    'Gently used': { price: 99, deposit: 200 },
+    'Unopened · Sealed box': { price: 199, deposit: 500 },
+    'Barely used · Original box & all parts': { price: 179, deposit: 450 },
+    'Lightly used · Clean, all parts intact': { price: 139, deposit: 350 },
+    'Moderately used · Normal wear, works great': { price: 119, deposit: 250 },
+    'Heavily used · Visible wear, fully functional': { price: 99, deposit: 200 },
   },
   books: {
-    'Brand new': { price: 79, deposit: 250 },
-    'Like new': { price: 69, deposit: 200 },
-    Excellent: { price: 59, deposit: 200 },
-    'Very good': { price: 49, deposit: 150 },
-    Good: { price: 39, deposit: 100 },
-    'Gently used': { price: 29, deposit: 100 },
+    'Unopened · Sealed box': { price: 79, deposit: 250 },
+    'Barely used · Original box & all parts': { price: 69, deposit: 200 },
+    'Lightly used · Clean, all parts intact': { price: 49, deposit: 150 },
+    'Moderately used · Normal wear, works great': { price: 39, deposit: 100 },
+    'Heavily used · Visible wear, fully functional': { price: 29, deposit: 100 },
   },
 }
 
-export const CONDITION_MULTIPLIERS: Record<ItemCondition, number> = {
-  'Brand new': 1.0,
+export const CONDITION_MULTIPLIERS: Record<string, number> = {
+  'Unopened · Sealed box': 0.95,
+  'Barely used · Original box & all parts': 0.85,
+  'Lightly used · Clean, all parts intact': 0.75,
+  'Moderately used · Normal wear, works great': 0.65,
+  'Heavily used · Visible wear, fully functional': 0.5,
+  // Legacy labels kept for existing listings
+  'Brand new': 0.95,
   'Like new': 0.85,
   Excellent: 0.8,
   'Very good': 0.75,
@@ -265,9 +265,9 @@ export function calculateCrvPricing(
   condition: string,
   rawMrp: number,
 ): CrvPricing {
-  const mrp = Math.max(100, Math.round(Number.isFinite(rawMrp) && rawMrp > 0 ? rawMrp : DEFAULT_CATEGORY_MRP[category] ?? 2000))
-  const multiplier = CONDITION_MULTIPLIERS[condition as ItemCondition] ?? 0.75
-  const crv = Math.max(100, Math.round((mrp * multiplier) / 10) * 10)
+  const mrp = Math.max(20, Math.round(Number.isFinite(rawMrp) && rawMrp > 0 ? rawMrp : DEFAULT_CATEGORY_MRP[category] ?? 2000))
+  const multiplier = CONDITION_MULTIPLIERS[condition] ?? 0.75
+  const crv = Math.max(20, Math.round((mrp * multiplier) / 10) * 10)
 
   const isLowRisk = category === 'books' || category === 'board-games' || category === 'kids-toys'
   const riskTier: CrvPricing['riskTier'] = isLowRisk ? 'Low Risk' : 'Medium Risk'
@@ -322,7 +322,7 @@ export function multiDaySubtotal(pricePerDay: number, days: number) {
 
 export function prefixedRateFor(category: CategorySlug, condition: string): { price: number; deposit: number } {
   const table = PREFIXED_RATES[category] ?? PREFIXED_RATES.other
-  return table[condition as ItemCondition] ?? table['Very good']
+  return table[condition as ItemCondition] ?? table['Lightly used · Clean, all parts intact']
 }
 
 export function quoteFor(listing: Listing, start: string, end: string): Quote {

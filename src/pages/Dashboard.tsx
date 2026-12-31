@@ -1523,18 +1523,21 @@ export function Dashboard() {
                                   <div className="table-price-input">
                                     <span>₹</span>
                                     <input
-                                      type="number"
-                                      min={30}
-                                      max={25000}
-                                      step={10}
-                                      value={editPrice}
+                                      type="text"
+                                      inputMode="numeric"
+                                      pattern="[0-9]*"
+                                      value={editPrice === 0 ? '' : String(editPrice)}
                                       onChange={(event) => {
-                                        const next = Math.max(0, Number(event.target.value) || 0)
+                                        const digits = event.target.value.replace(/\D/g, '').slice(0, 6)
+                                        const next = digits ? Number(digits) : 0
                                         setEditPrice(next)
-                                        setEditThreeDayPrice(Math.round((next * 2.5) / 10) * 10)
-                                        setEditWeeklyPrice(Math.round((next * 3.5) / 10) * 10)
-                                        setEditMonthlyPrice(Math.round((next * 9) / 10) * 10)
+                                        if (next > 0) {
+                                          setEditThreeDayPrice(Math.round((next * 2.5) / 10) * 10)
+                                          setEditWeeklyPrice(Math.round((next * 3.5) / 10) * 10)
+                                          setEditMonthlyPrice(Math.round((next * 9) / 10) * 10)
+                                        }
                                       }}
+                                      placeholder="0"
                                       aria-label="Daily rental price"
                                     />
                                   </div>
@@ -1546,12 +1549,15 @@ export function Dashboard() {
                                   <div className="table-price-input">
                                     <span>₹</span>
                                     <input
-                                      type="number"
-                                      min={0}
-                                      max={50000}
-                                      step={50}
-                                      value={editDeposit}
-                                      onChange={(event) => setEditDeposit(Math.max(0, Number(event.target.value) || 0))}
+                                      type="text"
+                                      inputMode="numeric"
+                                      pattern="[0-9]*"
+                                      value={editDeposit === 0 ? '' : String(editDeposit)}
+                                      onChange={(event) => {
+                                        const digits = event.target.value.replace(/\D/g, '').slice(0, 6)
+                                        setEditDeposit(digits ? Number(digits) : 0)
+                                      }}
+                                      placeholder="0"
                                       aria-label="Daily security deposit"
                                     />
                                   </div>
@@ -1569,12 +1575,15 @@ export function Dashboard() {
                                   <div className="table-price-input">
                                     <span>₹</span>
                                     <input
-                                      type="number"
-                                      min={40}
-                                      max={50000}
-                                      step={10}
-                                      value={editThreeDayPrice}
-                                      onChange={(event) => setEditThreeDayPrice(Math.max(0, Number(event.target.value) || 0))}
+                                      type="text"
+                                      inputMode="numeric"
+                                      pattern="[0-9]*"
+                                      value={editThreeDayPrice === 0 ? '' : String(editThreeDayPrice)}
+                                      onChange={(event) => {
+                                        const digits = event.target.value.replace(/\D/g, '').slice(0, 6)
+                                        setEditThreeDayPrice(digits ? Number(digits) : 0)
+                                      }}
+                                      placeholder="0"
                                       aria-label="3-day rental price"
                                     />
                                   </div>
@@ -1586,12 +1595,15 @@ export function Dashboard() {
                                   <div className="table-price-input">
                                     <span>₹</span>
                                     <input
-                                      type="number"
-                                      min={0}
-                                      max={50000}
-                                      step={50}
-                                      value={editThreeDayDeposit}
-                                      onChange={(event) => setEditThreeDayDeposit(Math.max(0, Number(event.target.value) || 0))}
+                                      type="text"
+                                      inputMode="numeric"
+                                      pattern="[0-9]*"
+                                      value={editThreeDayDeposit === 0 ? '' : String(editThreeDayDeposit)}
+                                      onChange={(event) => {
+                                        const digits = event.target.value.replace(/\D/g, '').slice(0, 6)
+                                        setEditThreeDayDeposit(digits ? Number(digits) : 0)
+                                      }}
+                                      placeholder="0"
                                       aria-label="3-day security deposit"
                                     />
                                   </div>
@@ -1609,12 +1621,15 @@ export function Dashboard() {
                                   <div className="table-price-input">
                                     <span>₹</span>
                                     <input
-                                      type="number"
-                                      min={50}
-                                      max={100000}
-                                      step={10}
-                                      value={editWeeklyPrice}
-                                      onChange={(event) => setEditWeeklyPrice(Math.max(0, Number(event.target.value) || 0))}
+                                      type="text"
+                                      inputMode="numeric"
+                                      pattern="[0-9]*"
+                                      value={editWeeklyPrice === 0 ? '' : String(editWeeklyPrice)}
+                                      onChange={(event) => {
+                                        const digits = event.target.value.replace(/\D/g, '').slice(0, 6)
+                                        setEditWeeklyPrice(digits ? Number(digits) : 0)
+                                      }}
+                                      placeholder="0"
                                       aria-label="Weekly rental price"
                                     />
                                   </div>
@@ -1626,12 +1641,15 @@ export function Dashboard() {
                                   <div className="table-price-input">
                                     <span>₹</span>
                                     <input
-                                      type="number"
-                                      min={0}
-                                      max={50000}
-                                      step={50}
-                                      value={editWeeklyDeposit}
-                                      onChange={(event) => setEditWeeklyDeposit(Math.max(0, Number(event.target.value) || 0))}
+                                      type="text"
+                                      inputMode="numeric"
+                                      pattern="[0-9]*"
+                                      value={editWeeklyDeposit === 0 ? '' : String(editWeeklyDeposit)}
+                                      onChange={(event) => {
+                                        const digits = event.target.value.replace(/\D/g, '').slice(0, 6)
+                                        setEditWeeklyDeposit(digits ? Number(digits) : 0)
+                                      }}
+                                      placeholder="0"
                                       aria-label="Weekly security deposit"
                                     />
                                   </div>
@@ -1649,12 +1667,15 @@ export function Dashboard() {
                                   <div className="table-price-input">
                                     <span>₹</span>
                                     <input
-                                      type="number"
-                                      min={100}
-                                      max={200000}
-                                      step={10}
-                                      value={editMonthlyPrice}
-                                      onChange={(event) => setEditMonthlyPrice(Math.max(0, Number(event.target.value) || 0))}
+                                      type="text"
+                                      inputMode="numeric"
+                                      pattern="[0-9]*"
+                                      value={editMonthlyPrice === 0 ? '' : String(editMonthlyPrice)}
+                                      onChange={(event) => {
+                                        const digits = event.target.value.replace(/\D/g, '').slice(0, 6)
+                                        setEditMonthlyPrice(digits ? Number(digits) : 0)
+                                      }}
+                                      placeholder="0"
                                       aria-label="Monthly rental price"
                                     />
                                   </div>
@@ -1666,12 +1687,15 @@ export function Dashboard() {
                                   <div className="table-price-input">
                                     <span>₹</span>
                                     <input
-                                      type="number"
-                                      min={0}
-                                      max={50000}
-                                      step={50}
-                                      value={editMonthlyDeposit}
-                                      onChange={(event) => setEditMonthlyDeposit(Math.max(0, Number(event.target.value) || 0))}
+                                      type="text"
+                                      inputMode="numeric"
+                                      pattern="[0-9]*"
+                                      value={editMonthlyDeposit === 0 ? '' : String(editMonthlyDeposit)}
+                                      onChange={(event) => {
+                                        const digits = event.target.value.replace(/\D/g, '').slice(0, 6)
+                                        setEditMonthlyDeposit(digits ? Number(digits) : 0)
+                                      }}
+                                      placeholder="0"
                                       aria-label="Monthly security deposit"
                                     />
                                   </div>
