@@ -11,7 +11,7 @@ export const seedListings = [
     "pricePerDay": 69,
     "deposit": 200,
     "image": "/images/board-tacocat.jpg",
-    "location": "D1804",
+    "location": "Tower D",
     "distanceKm": 0,
     "rating": 5,
     "reviewCount": 0,
@@ -32,7 +32,7 @@ export const seedListings = [
       "Ages 8+",
       "Complete card deck"
     ],
-    "handover": "Pickup from D1804, Godrej 24. Coordinate on WhatsApp after booking.",
+    "handover": "Pickup from Godrej 24, Tower D. Exact flat shared on WhatsApp after booking.",
     "badge": "Society listing",
     "availableToday": true
   },
@@ -45,7 +45,7 @@ export const seedListings = [
     "pricePerDay": 149,
     "deposit": 350,
     "image": "/images/board-azul.jpg",
-    "location": "D1804",
+    "location": "Tower D",
     "distanceKm": 0,
     "rating": 4.9,
     "reviewCount": 2,
@@ -66,7 +66,7 @@ export const seedListings = [
       "Ages 8+",
       "Complete tile set"
     ],
-    "handover": "Pickup from D1804, Godrej 24. Coordinate on WhatsApp after booking.",
+    "handover": "Pickup from Godrej 24, Tower D. Exact flat shared on WhatsApp after booking.",
     "badge": "Community favourite",
     "availableToday": true
   },
@@ -79,7 +79,7 @@ export const seedListings = [
     "pricePerDay": 109,
     "deposit": 250,
     "image": "/images/board-dobble.jpg",
-    "location": "D1804",
+    "location": "Tower D",
     "distanceKm": 0,
     "rating": 4.9,
     "reviewCount": 2,
@@ -100,7 +100,7 @@ export const seedListings = [
       "Ages 6+",
       "Metal tin included"
     ],
-    "handover": "Pickup from D1804, Godrej 24. Coordinate on WhatsApp after booking.",
+    "handover": "Pickup from Godrej 24, Tower D. Exact flat shared on WhatsApp after booking.",
     "badge": "Most used",
     "availableToday": true
   },
@@ -113,7 +113,7 @@ export const seedListings = [
     "pricePerDay": 129,
     "deposit": 300,
     "image": "/images/board-sushigo.jpg",
-    "location": "D1804",
+    "location": "Tower D",
     "distanceKm": 0,
     "rating": 4.9,
     "reviewCount": 2,
@@ -134,7 +134,7 @@ export const seedListings = [
       "Ages 8+",
       "Metal tin box"
     ],
-    "handover": "Pickup from D1804, Godrej 24. Coordinate on WhatsApp after booking.",
+    "handover": "Pickup from Godrej 24, Tower D. Exact flat shared on WhatsApp after booking.",
     "badge": "Society listing",
     "availableToday": true
   },
@@ -147,7 +147,7 @@ export const seedListings = [
     "pricePerDay": 79,
     "deposit": 250,
     "image": "/images/diy-screwdriver-set.jpg",
-    "location": "D1804",
+    "location": "Tower D",
     "distanceKm": 0,
     "rating": 5,
     "reviewCount": 0,
@@ -168,7 +168,7 @@ export const seedListings = [
       "Magnetic grip",
       "Home & DIY"
     ],
-    "handover": "Pickup from D1804, Godrej 24. Coordinate on WhatsApp after booking.",
+    "handover": "Pickup from Godrej 24, Tower D. Exact flat shared on WhatsApp after booking.",
     "badge": "Most used",
     "availableToday": true
   },
@@ -181,7 +181,7 @@ export const seedListings = [
     "pricePerDay": 129,
     "deposit": 400,
     "image": "/images/diy-ladder.jpg",
-    "location": "D1804",
+    "location": "Tower D",
     "distanceKm": 0,
     "rating": 5,
     "reviewCount": 0,
@@ -202,7 +202,7 @@ export const seedListings = [
       "Lightweight",
       "Lift-friendly"
     ],
-    "handover": "Pickup from D1804, Godrej 24. Coordinate on WhatsApp after booking.",
+    "handover": "Pickup from Godrej 24, Tower D. Exact flat shared on WhatsApp after booking.",
     "badge": "Society listing",
     "availableToday": true
   },
@@ -215,7 +215,7 @@ export const seedListings = [
     "pricePerDay": 99,
     "deposit": 300,
     "image": "/images/other-whiteboard.jpg",
-    "location": "D1804",
+    "location": "Tower D",
     "distanceKm": 0,
     "rating": 5,
     "reviewCount": 0,
@@ -236,7 +236,7 @@ export const seedListings = [
       "Duster included",
       "Easy to carry"
     ],
-    "handover": "Pickup from D1804, Godrej 24. Coordinate on WhatsApp after booking.",
+    "handover": "Pickup from Godrej 24, Tower D. Exact flat shared on WhatsApp after booking.",
     "badge": "Society listing",
     "availableToday": true
   },
@@ -249,7 +249,7 @@ export const seedListings = [
     "pricePerDay": 49,
     "deposit": 200,
     "image": "https://covers.openlibrary.org/b/isbn/9781591847786-L.jpg",
-    "location": "D1804",
+    "location": "Tower D",
     "distanceKm": 0,
     "rating": 5,
     "reviewCount": 0,
@@ -270,7 +270,7 @@ export const seedListings = [
       "Clean pages",
       "Quick weekend read"
     ],
-    "handover": "Pickup from D1804, Godrej 24. Coordinate on WhatsApp after booking.",
+    "handover": "Pickup from Godrej 24, Tower D. Exact flat shared on WhatsApp after booking.",
     "badge": "Society listing",
     "availableToday": true
   },
@@ -282,8 +282,8 @@ export const seedListings = [
     "category": "books",
     "pricePerDay": 49,
     "deposit": 200,
-    "image": "https://covers.openlibrary.org/b/isbn/9780063142404-L.jpg",
-    "location": "D1804",
+    "image": "/images/book-independence.jpg",
+    "location": "Tower D",
     "distanceKm": 0,
     "rating": 5,
     "reviewCount": 0,
@@ -304,7 +304,7 @@ export const seedListings = [
       "Paperback",
       "Bestseller"
     ],
-    "handover": "Pickup from D1804, Godrej 24. Coordinate on WhatsApp after booking.",
+    "handover": "Pickup from Godrej 24, Tower D. Exact flat shared on WhatsApp after booking.",
     "badge": "Society listing",
     "availableToday": true
   },
@@ -317,7 +317,7 @@ export const seedListings = [
     "pricePerDay": 49,
     "deposit": 200,
     "image": "https://covers.openlibrary.org/b/isbn/9780099590088-L.jpg",
-    "location": "D1804",
+    "location": "Tower D",
     "distanceKm": 0,
     "rating": 5,
     "reviewCount": 0,
@@ -338,7 +338,7 @@ export const seedListings = [
       "Clean pages",
       "Paperback"
     ],
-    "handover": "Pickup from D1804, Godrej 24. Coordinate on WhatsApp after booking.",
+    "handover": "Pickup from Godrej 24, Tower D. Exact flat shared on WhatsApp after booking.",
     "badge": "Community favourite",
     "availableToday": true
   },
@@ -351,7 +351,7 @@ export const seedListings = [
     "pricePerDay": 39,
     "deposit": 150,
     "image": "https://covers.openlibrary.org/b/isbn/9780751527377-L.jpg",
-    "location": "D1804",
+    "location": "Tower D",
     "distanceKm": 0,
     "rating": 5,
     "reviewCount": 0,
@@ -372,7 +372,7 @@ export const seedListings = [
       "Clean pages",
       "Paperback"
     ],
-    "handover": "Pickup from D1804, Godrej 24. Coordinate on WhatsApp after booking.",
+    "handover": "Pickup from Godrej 24, Tower D. Exact flat shared on WhatsApp after booking.",
     "badge": "Society listing",
     "availableToday": true
   },
@@ -385,7 +385,7 @@ export const seedListings = [
     "pricePerDay": 49,
     "deposit": 200,
     "image": "https://covers.openlibrary.org/b/isbn/9780735211292-L.jpg",
-    "location": "D1804",
+    "location": "Tower D",
     "distanceKm": 0,
     "rating": 5,
     "reviewCount": 0,
@@ -406,7 +406,7 @@ export const seedListings = [
       "Clean pages",
       "Paperback"
     ],
-    "handover": "Pickup from D1804, Godrej 24. Coordinate on WhatsApp after booking.",
+    "handover": "Pickup from Godrej 24, Tower D. Exact flat shared on WhatsApp after booking.",
     "badge": "Most used",
     "availableToday": true
   },
@@ -418,8 +418,8 @@ export const seedListings = [
     "category": "books",
     "pricePerDay": 49,
     "deposit": 200,
-    "image": "https://covers.openlibrary.org/b/isbn/9780670099986-L.jpg",
-    "location": "D1804",
+    "image": "/images/book-play-to-potential.jpg",
+    "location": "Tower D",
     "distanceKm": 0,
     "rating": 5,
     "reviewCount": 0,
@@ -440,7 +440,7 @@ export const seedListings = [
       "Clean pages",
       "Non-fiction"
     ],
-    "handover": "Pickup from D1804, Godrej 24. Coordinate on WhatsApp after booking.",
+    "handover": "Pickup from Godrej 24, Tower D. Exact flat shared on WhatsApp after booking.",
     "badge": "Society listing",
     "availableToday": true
   },
@@ -452,8 +452,8 @@ export const seedListings = [
     "category": "books",
     "pricePerDay": 79,
     "deposit": 300,
-    "image": "https://covers.openlibrary.org/b/isbn/9781491903063-L.jpg",
-    "location": "D1804",
+    "image": "/images/book-ddia.jpg",
+    "location": "Tower D",
     "distanceKm": 0,
     "rating": 5,
     "reviewCount": 0,
@@ -474,7 +474,7 @@ export const seedListings = [
       "Clean pages",
       "Tech classic"
     ],
-    "handover": "Pickup from D1804, Godrej 24. Coordinate on WhatsApp after booking.",
+    "handover": "Pickup from Godrej 24, Tower D. Exact flat shared on WhatsApp after booking.",
     "badge": "Community favourite",
     "availableToday": true
   },

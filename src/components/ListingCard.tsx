@@ -66,7 +66,9 @@ export function ListingCard({ listing, compact = false }: { listing: Listing; co
         <div className="mobile-card-distance">
           <MapPin size={11} />
           <span>
-            {listing.distanceKm === 0 ? 'Same society' : `${listing.distanceKm} km`} · {listing.location}
+            {listing.distanceKm === 0
+              ? `${listingSociety?.name ?? 'Same society'} · ${listing.location}`
+              : `${listing.distanceKm} km · ${listingSociety?.name ?? listing.location}`}
           </span>
         </div>
 
